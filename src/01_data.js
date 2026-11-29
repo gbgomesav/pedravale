@@ -26,7 +26,7 @@ const CLASSES = {
 const SK = {
   investida: { name: 'Investida', icon: 'D:105', cost: 12, cd: 6, dmg: 'fis', heavy: 2, mult: r => 1.4 + .25 * (r - 1), desc: r => `Avança 7 m atingindo tudo no caminho com ${pct(SK.investida.mult(r))} do ATK. Imune a dano durante o avanço. Quebra guarda.` },
   giro: { name: 'Giro de Lâmina', icon: 'D:106', cost: 18, cd: 7, dmg: 'fis', mult: r => 1.5 + .3 * (r - 1), desc: r => `Gira a lâmina e atinge todos ao redor com ${pct(SK.giro.mult(r))} do ATK.` },
-  grito: { name: 'Grito de Guerra', icon: 'T:95', cost: 22, cd: 18, buff: r => .2 + .06 * (r - 1), desc: r => `Por 8 s: +${pct(SK.grito.buff(r))} de ATK e +30% de DEF. Recupera 10% da vida.` },
+  grito: { name: 'Grito de Guerra', icon: 'T:95', cost: 22, cd: 18, buff: r => .2 + .06 * (r - 1), desc: r => `Por 8 s: +${pct(SK.grito.buff(r))} de ATK e +30% de DEF. Recupera 15% da vida.` },
   sismo: { name: 'Golpe Sísmico', icon: 'T:128', cost: 30, cd: 11, dmg: 'fis', heavy: 3, mult: r => 2.6 + .5 * (r - 1), stun: r => 1.2 + .2 * r, desc: r => `Golpe no chão à frente: ${pct(SK.sismo.mult(r))} do ATK em área e atordoa por ${SK.sismo.stun(r).toFixed(1)} s. Quebra postura e guarda.` },
   ferro: { name: 'Pele de Ferro', icon: 'D:101', passive: 1, desc: r => `+${8 * r}% de vida máxima e +${3 * r} de DEF.` },
   sangue: { name: 'Sede de Sangue', icon: 'D:115', passive: 1, desc: r => `Recupera ${2 * r}% do dano causado como vida.` },
@@ -113,9 +113,9 @@ const CROPS = {
   sem_nabo: { name: 'Sementes de Nabo', icon: 'F:21', crop: 'nabo', time: 240, yield: [2, 3], price: 8 }
 };
 Object.entries(CROPS).forEach(([k, c]) => itm(k, c.name, c.icon, 'seed', Math.ceil(c.price / 2)));
-itm('pocao_vida', 'Poção de Vida', 'D:115', 'pot', 8, { heal: .35, desc: 'Recupera 35% da vida. Recarga compartilhada de 12 s.' });
-itm('pocao_energia', 'Poção de Energia', 'D:116', 'pot', 8, { mana: .4, desc: 'Recupera 40% da energia. Recarga compartilhada de 12 s.' });
-itm('pocao_maior', 'Poção Maior', 'D:114', 'pot', 30, { heal: .6, mana: .6, desc: 'Recupera 60% da vida e da energia. Recarga compartilhada de 12 s.' });
+itm('pocao_vida', 'Poção de Vida', 'i_LifePot', 'pot', 8, { heal: .35, desc: 'Recupera 35% da vida. Recarga compartilhada de 12 s.' });
+itm('pocao_energia', 'Poção de Energia', 'i_WaterPot', 'pot', 8, { mana: .4, desc: 'Recupera 40% da energia. Recarga compartilhada de 12 s.' });
+itm('pocao_maior', 'Poção Maior', 'i_Medipack', 'pot', 30, { heal: .6, mana: .6, desc: 'Recupera 60% da vida e da energia. Recarga compartilhada de 12 s.' });
 itm('antidoto', 'Antídoto', 'D:126', 'pot', 10, { cure: 1, desc: 'Remove veneno, queimadura, lentidão e enraizamento.' });
 itm('kit_fogueira', 'Kit de Fogueira', 'fogueira', 'misc', 8, { desc: 'Monta uma fogueira onde você estiver: cozinha pratos simples e ilumina a noite.' });
 
@@ -199,9 +199,9 @@ for (const [ak, A] of Object.entries(ARMOR)) {
 
 /* ---------- ferramentas ---------- */
 const TOOLS = {
-  machado: { name: 'Machado', icon: 'T:127', prof: 'lenhador', tiers: ['Simples', 'de Ferro', 'de Prata'] },
-  picareta: { name: 'Picareta', icon: 'T:115', prof: 'mineracao', tiers: ['Simples', 'de Ferro', 'de Prata'] },
-  foice: { name: 'Foice', icon: 'F:88', prof: 'coleta', tiers: ['Simples', 'de Ferro', 'de Prata'] },
+  machado: { name: 'Machado', icon: 'i_Axe', prof: 'lenhador', tiers: ['Simples', 'de Ferro', 'de Prata'] },
+  picareta: { name: 'Picareta', icon: 'i_Pickaxe', prof: 'mineracao', tiers: ['Simples', 'de Ferro', 'de Prata'] },
+  foice: { name: 'Foice', icon: 'i_Sickle', prof: 'coleta', tiers: ['Simples', 'de Ferro', 'de Prata'] },
   vara: { name: 'Vara de Pesca', icon: 'vara', prof: 'pesca', tiers: ['Simples', 'Reforçada', 'de Prata'] }
 };
 const TOOL_COST = { 2: { lingote_ferro: 3, tabua: 2 }, 3: { lingote_prata: 3, tabua_carvalho: 2 } };

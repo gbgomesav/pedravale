@@ -10,7 +10,8 @@ const ART = {
     ciclope: 'cyclope', demonio: 'beast', rei_gosma: 'giantslime', mae_aranha: 'spider_y', golem_antigo: 'goldstatue', bruxa_mae: 'giantfrog', lich: 'sorcerer'
   },
   mobTint: { lobo_alfa: 0xd9b8ff },
-  mobScale: { rei_gosma: .27, bruxa_mae: .5 }, // chefes com folhas grandes (62 e 40 px)
+  mobScale: { rei_gosma: .34, bruxa_mae: .46 }, // chefes com folhas grandes (62 e 40 px): ficam em escala 1
+  crownY: { rei_gosma: 22, lich: 15 }, // altura da cabeça para apoiar a coroa
   // árvores 2x2 do TilesetNature: [topo-esq, topo-dir, base-esq, base-dir]
   tree: { round: [0, 1, 24, 25], pine: [2, 3, 26, 27], dead: [4, 5, 28, 29], twisted: [6, 7, 30, 31], oak: [16, 17, 40, 41], moss: [18, 19, 42, 43] },
   node: {

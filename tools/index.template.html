@@ -55,7 +55,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #feed .ico{width:16px;height:16px}
 #feed .el{color:var(--gold)} #feed .st{color:var(--sky)}
 @keyframes fd{0%,80%{opacity:1}100%{opacity:0}}
-#streak{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);color:var(--sky);font-size:18px;text-shadow:2px 2px 0 var(--ink)}
+#streak{position:absolute;top:calc(env(safe-area-inset-top,0px) + 58px);left:calc(50% + 20px);transform:translateX(-50%);color:var(--sky);font-size:16px;text-shadow:2px 2px 0 var(--ink);white-space:nowrap}
 
 /* topo direito */
 #topbtns{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:max(10px,env(safe-area-inset-right,0px));display:flex;gap:5px}
@@ -67,10 +67,10 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #mini{width:92px;height:92px;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--grey);image-rendering:pixelated;display:block;background:var(--ink2)}
 #clock{display:flex;align-items:center;gap:3px;font-size:14px;white-space:nowrap;width:max-content;margin-left:auto;color:var(--white);text-shadow:1px 1px 0 var(--ink);margin-top:2px;justify-content:flex-end}
 #clock .ico{width:16px;height:16px}
-#zoneT{position:absolute;top:26vh;left:50%;transform:translateX(-50%);text-align:center;transition:opacity .6s;width:max-content;max-width:70vw;pointer-events:none}
+#zoneT{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 24vh);left:50%;transform:translateX(-50%);text-align:center;transition:opacity .6s;width:max-content;max-width:70vw;pointer-events:none}
 #zoneT b{display:block;font-family:var(--fh);font-weight:normal;font-size:44px;line-height:1;color:var(--white);text-shadow:3px 3px 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
 #zoneT small{font-size:20px;color:var(--gold);text-shadow:2px 2px 0 var(--ink)}
-#bossbar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);width:min(380px,40vw);text-align:center}
+#bossbar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(50% + 20px);transform:translateX(-50%);width:min(380px,29vw);text-align:center}
 #bossbar b{font-weight:normal;font-size:18px;color:var(--yellow);text-shadow:2px 2px 0 var(--ink)}
 #bossbar .bar{height:14px}#bossbar .bar i{background:linear-gradient(#c06a10 60%,#904a08 60%)}
 #bossbar .bar.post{height:6px;margin-top:2px}#bossbar .bar.post i{background:var(--pale)}

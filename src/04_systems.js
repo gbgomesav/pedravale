@@ -64,7 +64,7 @@ function gainXP(n, src) {
   P.xp += n;
   while (P.lvl < MAXL && P.xp >= xpNeed(P.lvl)) {
     P.xp -= xpNeed(P.lvl); P.lvl++; P.points++; P.free += 3;
-    calcStats(); P.hp = P.st.hp; P.mp = P.st.mp;
+    calcStats(); P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .3); P.mp = Math.min(P.st.mp, P.mp + P.st.mp * .3); // antes: cura total a cada nível
     G.banner(`Nível ${P.lvl}`, '+3 pontos de atributo e +1 ponto de habilidade'); sfx('lvl');
     burst(P.x, P.y - 8, 0xfeae34, 24, 60, 90, .9); ringFx(P.x, P.y - 4, 50, 0xfeae34, .7);
     bus.emit('level', P.lvl); G.save(true);
@@ -88,7 +88,7 @@ function updateChannel(dt) { const c = G.channel; if (!c) return; c.t += dt; if 
 function findInteract() {
   const m = G.map, tx = P.x / 16, ty = (P.y - 4) / 16; let best = null, bd = 1.9;
   const consider = (o, x, y, r = 1.9) => { const d = Math.hypot(x + .5 - tx, y + .5 - ty); if (d < Math.min(bd, r)) { bd = d; best = o; } };
-  for (const n of m.nodes) if (!n.depleted && !n.fake) consider({ kind: 'node', n }, n.x, n.y, NODES[n.type].water ? 2.2 : 1.9);
+  for (const n of m.nodes) if (!n.depleted && !n.fake && !NODES[n.type].fake) consider({ kind: 'node', n }, n.x + (n.w ? .5 : 0), n.y, NODES[n.type].water ? 2.2 : n.w ? 2.1 : 1.9);
   for (const s of m.stations) consider({ kind: 'station', s }, s.x, s.y, 2);
   for (const n of m.npcs) consider({ kind: 'npc', id: n.id }, n.x, n.y - .3, 1.8);
   m.plots.forEach((p, i) => consider({ kind: 'plot', i }, p.x, p.y, 1.4));
@@ -98,11 +98,11 @@ function findInteract() {
 }
 function interactLabel(o) {
   if (!o) return null;
-  if (o.kind === 'node') { const N = NODES[o.n.type]; return { icon: TOOLS[N.tool].icon, text: N.name }; }
-  if (o.kind === 'station') return o.s.key === 'quadro' ? { icon: 'T:83', text: 'Quadro de Contratos' } : { icon: 'D:74', text: STATIONS[o.s.key].name };
+  if (o.kind === 'node') { const N = NODES[o.n.type], T = TOOLS[N.tool]; return T ? { icon: T.icon, text: N.name } : null; }
+  if (o.kind === 'station') return o.s.key === 'quadro' ? { icon: 'NH:102', text: 'Quadro de Contratos' } : { icon: 'i_Anvil', text: STATIONS[o.s.key].name };
   if (o.kind === 'npc') return { icon: NPCS[o.id].spr, text: NPCS[o.id].name };
-  if (o.kind === 'plot') return { icon: 'F:0', text: 'Canteiro' };
-  if (o.kind === 'way') return { icon: 'pedra_guia', text: 'Pedra-guia' };
+  if (o.kind === 'plot') return { icon: 'i_Seed1', text: 'Canteiro' };
+  if (o.kind === 'way') return { icon: 'ND:43', text: 'Pedra-guia' };
   if (o.kind === 'fire') return { icon: 'fogueira', text: 'Fogueira' };
 }
 function interact(o) {
@@ -116,10 +116,11 @@ function interact(o) {
 }
 function gather(n) {
   const N = NODES[n.type], T = TOOLS[N.tool];
+  if (!T || n.fake || N.fake) return;
   if ((P.tools[N.tool] || 0) < N.tier) { G.toast(P.tools[N.tool] ? `Precisa de ${T.name} ${T.tiers[N.tier - 1]} para ${N.name}` : `Você precisa de uma ${T.name}. ${N.tool === 'vara' ? 'Fale com o Pescador Zé na vila.' : ''}`); sfx('error'); return; }
   const p = prof(N.prof), fx = P.st.fx || {};
   const dur = (N.water ? 2.6 : N.prof === 'coleta' ? 1.1 : 1.6) / (1 + .03 * (p.l - 1) + (fx.gatherS || 0) + .15 * (P.tools[N.tool] - N.tier));
-  faceTo(n.x * 16 + 8, n.y * 16 + 8);
+  faceTo(n.x * 16 + (n.w ? 16 : 8), n.y * 16 + 8);
   startChannel({ dur, label: N.name, icon: T.icon, done: () => finishGather(n) });
   sfx(N.prof === 'lenhador' ? 'chop' : N.prof === 'mineracao' ? 'mine' : N.water ? 'splash' : 'pluck');
 }
@@ -130,7 +131,7 @@ function finishGather(n) {
   addItem(N.item, q); bus.emit('gather', { id: N.item, n: q });
   if (N.rare && Math.random() < N.rare[1] * (1 + .05 * p.l)) { if (GEAR[N.rare[0]]) giveGear(N.rare[0], 0); else addItem(N.rare[0], 1); G.toast('Achado raro!'); sfx('rare'); }
   gainProf(N.prof, 2 + N.tier);
-  burst(n.x * 16 + 8, n.y * 16 + 6, N.prof === 'lenhador' ? 0x8a5a30 : N.prof === 'mineracao' ? 0x8b9bb4 : N.water ? 0x9fe2ff : 0x65a556, 8, 40, 40, .5);
+  burst(n.x * 16 + (n.w ? 16 : 8), n.y * 16 + 6, N.prof === 'lenhador' ? 0x8a5a30 : N.prof === 'mineracao' ? 0x8b9bb4 : N.water ? 0x9fe2ff : 0x65a556, 8, 40, 40, .5);
   n.hits--;
   if (n.hits <= 0) { n.depleted = 1; n.regrow = G.time + N.regrow * (G.map.id === 'vila' ? .4 : 1); setNodeTile(n); }
   sfx('pop');
@@ -328,7 +329,7 @@ function harvest(i) {
 G.streak = { n: 0, t: 0 };
 bus.on('kill', m => {
   if (G.mode !== 'play') return;
-  const D = DIFFS[P.diff], fx = P.st.fx || {}, diff = P.lvl - m.lvl;
+  const D = DIFFS[m.diff || P.diff], fx = P.st.fx || {}, diff = P.lvl - m.lvl; // dificuldade do momento em que o monstro nasceu
   const f = diff > 3 ? Math.max(.1, 1 - (diff - 3) * .2) : diff < -3 ? 1.25 : 1;
   G.streak.n = G.streak.t > 0 ? G.streak.n + 1 : 1; G.streak.t = 6;
   const sm = 1 + Math.min(.3, (G.streak.n - 1) * .02);
@@ -340,7 +341,13 @@ bus.on('kill', m => {
   }
   if (m.def.beast && !m.minor) { const p = prof('esfolar'); gainProf('esfolar', 2); if (Math.random() < .08 + .02 * p.l) { const extra = m.def.drops[0][0]; addItem(extra, 1, 1); got.push(`${ITEMS[extra].name} (esfolar)`); } }
   if (m.elite) { P.stats.elites++; questProgress('elite', null, 1); const g2 = pick(Object.keys(GEAR).filter(k => GEAR[k].cost && Math.abs(GEAR[k].lvl - m.lvl) <= 4 && (!GEAR[k].cls || GEAR[k].cls === P.cls))); if (g2 && chance(.35)) { const it = giveGear(g2, randi(1, 2)); got.push(`<b>${GEAR[g2].name}</b>`); } }
-  if (m.def.boss) { const g2 = Object.keys(GEAR).filter(k => GEAR[k].cls === P.cls && GEAR[k].tier === Math.min(5, Math.ceil(m.lvl / 5))); if (g2.length) { const it = giveGear(pick(g2), randi(2, 3)); got.push(`<b>${GEAR[it.key].name}</b>`); } }
+  if (m.def.boss) { // equipamento do chefe: 1 por dia (antes: a cada 4 min)
+    const today = new Date().toDateString(); P.bossLoot = P.bossLoot || {};
+    const g2 = Object.keys(GEAR).filter(k => GEAR[k].cls === P.cls && GEAR[k].tier === Math.min(5, Math.ceil(m.lvl / 5)));
+    if (P.bossLoot[m.type] !== today && g2.length) { const it = giveGear(pick(g2), randi(2, 3)); got.push(`<b>${GEAR[it.key].name}</b>`); P.bossLoot[m.type] = today; }
+    else { addItem('cristal_mana', 1, 1); got.push('Cristal de Mana (equipamento do chefe: 1 por dia)'); }
+  }
+  if (P.cls === 'esp' && !P.dead) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .02); // espadachim: 2% da vida por abate
   P.stats.kills++; P.best[m.type] = (P.best[m.type] || 0) + 1;
   const bk = P.best[m.type]; if (bk === 10) { gainXP(m.xp * 5); G.toast(`Bestiário: ${m.def.name} (10 abates) +XP`); } if (bk === 30) { P.gold += 100 + m.lvl * 10; G.toast(`Bestiário: ${m.def.name} completo! +ouro`); }
   G.feed(`<b>${esc(m.def.name)}</b>${m.elite ? ' <span class="el">Elite</span>' : ''} +${fmt(xp)} XP${gold ? ` · +${gold} ouro` : ''}${got.length ? ' · ' + got.join(' · ') : ''}${G.streak.n > 2 ? ` · <span class="st">sequência ×${G.streak.n}</span>` : ''}`);

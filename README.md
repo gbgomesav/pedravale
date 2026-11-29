@@ -7,15 +7,17 @@ RPG de ação em pixel art, em visão de cima, para celular e computador. Três 
 | Caminho | Conteúdo |
 |---|---|
 | `src/` | Código do jogo (dados, mundo, combate, sistemas, interface, principal) |
-| `tools/atlas.py` | Junta as folhas da Kenney e desenha os sprites extras no mesmo estilo; gera `assets/atlas.png` |
+| `tools/na_pack.py` | Copia do pacote Ninja Adventure só o que o jogo usa (atores, efeitos, retratos, ícones, músicas) |
+| `tools/atlas.py` | Junta os tilesets do Ninja Adventure e as folhas da Kenney, desenha sprites extras e calcula as transições automáticas; gera `assets/atlas.png` |
 | `tools/build.py` | Gera `dist/` (versão do artefato no Claude) e `docs/` (site instalável) |
 | `docs/` | **Site publicado** (GitHub Pages: pasta `/docs`) |
-| `assets/` | Atlas, fontes e sons |
-| `LICENSES/` | Licenças da Kenney (CC0) e das fontes (OFL) |
+| `assets/` | Atlas, atores animados, efeitos, retratos, ícones, músicas, fontes e sons |
+| `LICENSES/` | Licenças do Ninja Adventure e da Kenney (CC0) e das fontes (OFL) |
 
 ## Gerar
 
 ```
+python3 tools/na_pack.py "<pasta do Ninja Adventure>"   # só ao trocar a arte
 python3 tools/build.py          # usa o atlas existente
 python3 tools/build.py --atlas  # redesenha o atlas
 ```
@@ -26,7 +28,12 @@ Settings → Pages → Deploy from a branch → `main` / `/docs`.
 
 ## Créditos
 
-- Arte, fontes Kenney Pixel/High e sons: [Kenney](https://kenney.nl), domínio público (CC0).
-- Monstros e ícones extras desenhados por código no estilo e na paleta da Kenney (`tools/atlas.py`).
+- Cenários, personagens, monstros, efeitos, retratos, ícones de habilidade e músicas: [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack), de Pixel-boy e AAA, domínio público (CC0).
+- Ícones de itens, fontes Kenney Pixel/High e sons: [Kenney](https://kenney.nl), domínio público (CC0).
+- Ícones extras (materiais, comidas, armaduras) desenhados por código (`tools/atlas.py`).
 - Fonte Pixelify Sans: SIL Open Font License 1.1.
 - Motor: [Phaser](https://phaser.io) 3.90 (MIT).
+
+## Relatório de erros
+
+O jogo registra no aparelho qualquer erro contornado durante a partida (Menu > Relatório de erros > Copiar relatório).

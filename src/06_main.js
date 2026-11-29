@@ -66,7 +66,15 @@ class Boot extends Phaser.Scene {
 }
 class World extends Phaser.Scene {
   constructor() { super('world'); }
-  create() {
+  create() { // protegido: um erro aqui congelaria o jogo para sempre (a cena é recriada a cada troca de mapa)
+    this.ready = false;
+    try { this.build(); this.failN = 0; this.ready = true; }
+    catch (e) {
+      G.logErr(e, 'create'); G.changing = false; this.failN = (this.failN || 0) + 1;
+      if (G.mode === 'play' && P && this.failN < 2) { P.region = 'vila'; G.spawnHow = 'spawn'; G.toast && G.toast('Erro ao abrir o mapa. Voltando à vila (registrado no Menu).', 3500); setTimeout(() => G.restartWorld(), 0); }
+    }
+  }
+  build() {
     G.scene = this; G.changing = false;
     G.mobs = []; G.projs = []; G.tele = []; G.areas = []; G.floats = []; G.fx = []; G.parts = []; G.corpses = []; G.traps = []; G.fires = [];
     const id = G.mode === 'play' ? P.region : 'vila', m = getMap(id); G.map = m;
@@ -100,11 +108,11 @@ class World extends Phaser.Scene {
     const W = Math.round(innerWidth * G.dpr), H = Math.round(innerHeight * G.dpr);
     if (this.scale.width !== W || this.scale.height !== H) this.scale.resize(W, H);
     const c = this.game.canvas; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px';
-    const z = Math.max(2, Math.round(Math.min(H / 230, W / 170)));
+    let z = Math.max(2, Math.floor(H / 250)); if (W / z < 380) z = Math.max(2, Math.floor(W / 380)); // pelo menos ~250 px de mundo na altura
     this.cameras.main.setZoom(z); this.cameras.main.setSize(W, H); G.zoom = z;
   }
   update(t, delta) {
-    if (G.changing) return; // troca de mapa em andamento: não mexe em nada até a cena recriar
+    if (G.changing || !this.ready) return; // troca de mapa em andamento (ou cena que falhou ao montar): não mexe em nada
     try { this.step(delta); }
     catch (e) { G.logErr(e, 'update'); if (!this.errShown) { this.errShown = 1; G.toast && G.toast('Um erro foi contornado e registrado (Menu > Relatório de erros).', 3500); } }
   }
@@ -132,7 +140,8 @@ class World extends Phaser.Scene {
     for (const f of G.fires) if (f.spr) { f.spr.setScale(1 + Math.sin(G.time * 12) * .05); if (f.t <= .1) { f.spr.destroy(); f.spr = null; } }
     updateWeather(this, dt);
     const cam = this.cameras.main, k = 1 - Math.pow(.0005, dt); // câmera suave, presa ao pixel da tela
-    this.camX += (P.x - this.camX) * k; this.camY += (P.y - 8 - this.camY) * k;
+    const mv = moveVec(), la = 1 - Math.pow(.05, dt); this.lookX = (this.lookX || 0) + (mv.x * 26 - (this.lookX || 0)) * la; this.lookY = (this.lookY || 0) + (mv.y * 18 - (this.lookY || 0)) * la; // olha um pouco à frente
+    this.camX += (P.x + this.lookX - this.camX) * k; this.camY += (P.y - 8 + this.lookY - this.camY) * k;
     cam.centerOn(this.camX, this.camY); cam.scrollX = snap(cam.scrollX); cam.scrollY = snap(cam.scrollY);
     if (G.shake > 0) { cam.shake(60, G.shake * .006, true); G.shake = Math.max(0, G.shake - dt * 3); }
     updateLight(this);
@@ -152,8 +161,13 @@ G.gotoRegion = (id, how) => {
   G.restartWorld();
 };
 G.restartWorld = () => { const sc = G.game && G.game.scene.getScene('world'); if (!sc) return; G.changing = true; sc.scene.restart(); };
-G.recall = () => { if (G.map.id === 'vila') { G.toast('Você já está na vila.'); return; } startChannel({ dur: 3, label: 'Voltando à vila…', icon: 'pedra_guia', done: () => G.gotoRegion('vila', 'way') }); };
-G.respawn = () => { $('dead').hidden = true; P.dead = false; P.hp = P.st.hp; P.mp = P.st.mp; P.status = {}; P.stats.deaths++; G.toast(`Você acordou na vila. Perdeu ${P.lostGold || 0} de ouro.`); G.gotoRegion('vila', 'spawn'); };
+const RECALL_CD = 60; // recarga do Voltar à vila: deixava de ser atalho de cura
+G.recall = () => {
+  if (G.map.id === 'vila') { G.toast('Você já está na vila.'); return; }
+  const left = Math.ceil(RECALL_CD - (G.time - (G.recallAt ?? -999))); if (left > 0) { G.toast(`Voltar à vila disponível em ${left} s.`); return; }
+  startChannel({ dur: 3, label: 'Voltando à vila…', icon: 'ND:43', done: () => { G.recallAt = G.time; G.gotoRegion('vila', 'way'); } });
+};
+G.respawn = () => { $('dead').hidden = true; P.dead = false; P.hp = Math.round(P.st.hp * .4); P.mp = Math.round(P.st.mp * .4); /* renasce com 40%: morrer deixa de ser cura grátis */ P.status = {}; P.stats.deaths++; G.toast(`Você acordou na vila. Perdeu ${P.lostGold || 0} de ouro.`); G.gotoRegion('vila', 'spawn'); };
 G.startGame = data => {
   const base = newPlayer(data.cls, data.name, data.diff || 'normal', data.slot || 0);
   P = Object.assign(base, JSON.parse(JSON.stringify(data)));
@@ -176,6 +190,13 @@ G.toTitle = () => {
 addEventListener('visibilitychange', () => { if (document.hidden) G.save(true); });
 addEventListener('pagehide', () => G.save(true));
 
+/* o laço do Phaser para de vez se o quadro lançar exceção; o envoltório registra e segue */
+function guardLoop(game) {
+  const raf = game.loop && game.loop.raf; if (!raf || raf.__guard) return; raf.__guard = 1;
+  const safe = cb => cb.__safe ? cb : Object.assign(function (t) { try { cb(t); } catch (e) { G.logErr(e, 'laço'); } }, { __safe: 1 });
+  if (raf.callback) raf.callback = safe(raf.callback);
+  const start = raf.start.bind(raf); raf.start = (cb, f, d) => start(safe(cb), f, d);
+}
 window.addEventListener('load', () => {
   setupUI();
   const game = new Phaser.Game({
@@ -184,6 +205,15 @@ window.addEventListener('load', () => {
     audio: { disableWebAudio: false }, scene: [Boot, World], banner: false, fps: { target: 60 }
   });
   G.game = game;
+  game.events.once('ready', () => guardLoop(game));
+  let lastF = -1, still = 0; // vigia: se o laço parar por qualquer motivo, registra e religa
+  setInterval(() => {
+    const L = game.loop; if (!L || document.hidden || !L.running) { still = 0; lastF = -1; return; }
+    if (L.frame !== lastF) { lastF = L.frame; still = 0; return; }
+    if (++still < 3) return; still = 0;
+    G.logErr('laço do jogo parado; religado pelo vigia', 'vigia');
+    try { guardLoop(game); const step = L.hasFpsLimit ? L.stepLimitFPS.bind(L) : L.step.bind(L); L.raf.stop(); L.raf.start(step, L.forceSetTimeOut, L._target); } catch (e) { }
+  }, 1000);
   addEventListener('resize', () => { const s = game.scene.getScene('world'); if (s && s.sys.isActive()) s.fitZoom(); });
   window.__pv = { G, get P() { return P; }, tryCast, dodge, interact, giveGear, addItem, gainXP, makeMob, hitMob };
 });

@@ -320,7 +320,7 @@ function genVillage() {
   station('cozinha', 39, 10, 'NH:361', 'NH:359'); m.lights.push({ x: 39, y: 10, r: 36, flick: 1 });
   station('alquimia', 42, 26, 'ND:28', 'NH:450');
   station('tear', 30, 27, 'NH:609', 'NH:326');
-  station('curtume', 33, 27, 'NH:514', 'couro_cru');
+  station('curtume', 33, 27, 'NH:514', 'NH:516');
   station('bancada', 18, 27, 'NH:326', 'NH:138');
   // decoração
   setProp(m, 25, 18, 'ND:26'); m.lights.push({ x: 25, y: 18, r: 30 });
@@ -377,9 +377,10 @@ function nudge(e, axis, d, r) {
   }
   return false;
 }
-function los(ax, ay, bx, by) {
+function waterAt(x, y) { const m = G.map, tx = Math.floor(x / 16), ty = Math.floor(y / 16); return inb(m, tx, ty) && m.water[ty * m.w + tx] === 1; }
+function los(ax, ay, bx, by) { // água não bloqueia a visão (projéteis passam por cima)
   const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 6);
-  for (let i = 1; i < n; i++) { const t = i / n; if (solidAt(lerp(ax, bx, t), lerp(ay, by, t))) return false; }
+  for (let i = 1; i < n; i++) { const t = i / n, x = lerp(ax, bx, t), y = lerp(ay, by, t); if (solidAt(x, y) && !waterAt(x, y)) return false; }
   return true;
 }
 function tileFree(tx, ty) { const m = G.map; return inb(m, tx, ty) && !m.solid[ty * m.w + tx]; }
@@ -405,8 +406,9 @@ function fadeCanopy(scene) {
   const o = scene.overLayer; if (!o || !P) return;
   for (const t of scene.fadeT) t.alpha = 1;
   scene.fadeT = [];
-  const tx = Math.floor(P.x / 16), ty = Math.floor((P.y - 8) / 16);
-  for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - 1; x <= tx + 1; x++) { const t = o.getTileAt(x, y); if (t) { t.alpha = .45; scene.fadeT.push(t); } }
+  const fade = (px, py, rx, a) => { const tx = Math.floor(px / 16), ty = Math.floor((py - 8) / 16); for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - rx; x <= tx + rx; x++) { const t = o.getTileAt(x, y); if (t && t.alpha > a) { t.alpha = a; scene.fadeT.push(t); } } };
+  fade(P.x, P.y, 1, .45);
+  for (const m of G.mobs) if (!m.dead && m.state !== 'idle' && m.state !== 'hidden' && m.dp < 220) fade(m.x, m.y, 0, .5); // monstro em combate nunca some sob a copa
 }
 function setNodeTile(n) {
   const sc = G.scene; if (!sc || !sc.propLayer) return;
