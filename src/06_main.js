@@ -17,17 +17,47 @@ G.sound = (k, v = .5) => {
   const s = SYN[k]; if (!s || !sm.context) return;
   try { const ctx = sm.context, t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = s[2]; o.frequency.setValueAtTime(s[0], t); o.frequency.exponentialRampToValueAtTime(Math.max(40, s[0] * s[3]), t + s[1]); g.gain.setValueAtTime(.06 * v * 2, t); g.gain.exponentialRampToValueAtTime(.0001, t + s[1]); o.connect(g); g.connect(sm.destination || ctx.destination); o.start(t); o.stop(t + s[1] + .02); } catch (e) { }
 };
+/* ---------- registro de erros (fica no aparelho; Menu > Relatório de erros) ---------- */
+const EKEY = 'pedravale2_err';
+G.logErr = (e, where) => {
+  try {
+    const L = JSON.parse(store.get(EKEY) || '[]'), msg = String(e && e.message || e).slice(0, 200);
+    const last = L[L.length - 1]; if (last && last.m === msg) { last.n = (last.n || 1) + 1; last.t = Date.now(); }
+    else L.push({ t: Date.now(), m: msg, w: where, s: String(e && e.stack || '').split('\n').slice(0, 6).join(' | ').slice(0, 600), r: G.map && G.map.id, mode: G.mode });
+    store.set(EKEY, JSON.stringify(L.slice(-15)));
+  } catch (x) { }
+  console.error(e);
+};
+G.errReport = () => { try { return JSON.parse(store.get(EKEY) || '[]'); } catch (e) { return []; } };
+addEventListener('error', ev => G.logErr(ev.error || ev.message, 'window'));
+addEventListener('unhandledrejection', ev => G.logErr(ev.reason, 'promise'));
+/* ---------- música por região (Ninja Adventure, CC0) ---------- */
+const MUSIC = ['title', 'vila', 'campina', 'bosque', 'mina', 'pantano', 'ruinas', 'boss'];
+G.music = key => {
+  const sm = G.game && G.game.sound; if (!sm) return;
+  if (!G.settings.music) { if (G.curMusic) { G.curMusic.stop(); G.curMusic.destroy(); G.curMusic = null; } return; }
+  if (G.curMusic && G.curMusic.mkey === key) return;
+  if (G.curMusic) { try { G.curMusic.stop(); G.curMusic.destroy(); } catch (e) { } G.curMusic = null; }
+  try { const m = sm.add('mus_' + key, { loop: true, volume: key === 'boss' ? .4 : .3 }); m.mkey = key; m.play(); G.curMusic = m; } catch (e) { }
+};
+/* posições alinhadas ao pixel da tela: movimento suave sem tremer o sprite */
+G.zoom = 3;
+const snap = v => Math.round(v * G.zoom) / G.zoom;
 G.audioUnlock = () => { try { const sm = G.scene && G.scene.sound; if (sm && sm.context && sm.context.state === 'suspended') sm.context.resume(); } catch (e) { } };
 
 class Boot extends Phaser.Scene {
   constructor() { super('boot'); }
   preload() {
     this.load.spritesheet('atlas', 'assets/atlas.png', { frameWidth: 16, frameHeight: 16 });
+    loadArt(this);
+    for (const k of MUSIC) this.load.audio('mus_' + k, `assets/music/${k}.mp3`);
     for (const list of Object.values(SFX)) for (const k of list) this.load.audio(k, `assets/sfx/${k}.mp3`);
     const bar = document.getElementById('loadBar'); this.load.on('progress', v => { if (bar) bar.style.width = (v * 100) + '%'; });
   }
   create() {
     atlasImg = this.textures.get('atlas').getSourceImage();
+    G.faceImg = this.textures.get('faces').getSourceImage(); G.skillImg = this.textures.get('skills').getSourceImage();
+    makeAnims(this);
     document.querySelectorAll('img[data-ic]').forEach(i => i.src = iconURL(i.dataset.ic));
     document.getElementById('loading').hidden = true;
     G.mode = 'title'; renderTitle();
@@ -37,17 +67,17 @@ class Boot extends Phaser.Scene {
 class World extends Phaser.Scene {
   constructor() { super('world'); }
   create() {
-    G.scene = this;
+    G.scene = this; G.changing = false;
     G.mobs = []; G.projs = []; G.tele = []; G.areas = []; G.floats = []; G.fx = []; G.parts = []; G.corpses = []; G.traps = []; G.fires = [];
     const id = G.mode === 'play' ? P.region : 'vila', m = getMap(id); G.map = m;
     buildMapLayers(this, m);
-    const cam = this.cameras.main; cam.setBounds(0, 0, m.w * 16, m.h * 16); cam.roundPixels = true; this.fitZoom();
+    const cam = this.cameras.main; cam.setBounds(0, 0, m.w * 16, m.h * 16); cam.roundPixels = false; this.fitZoom();
     setupLight(this);
     this.npcSpr = [];
-    for (const n of m.npcs) { const s = this.add.sprite(n.x * 16 + 8, n.y * 16 + 16, 'atlas', fr(NPCS[n.id].spr)).setOrigin(.5, 1).setDepth(n.y * 16 + 16); this.add.ellipse(n.x * 16 + 8, n.y * 16 + 16, 10, 4, 0, .28).setDepth(2); this.npcSpr.push({ s, n }); m.solid[n.y * m.w + n.x] = 1; }
+    for (const n of m.npcs) { const s = actor(this, ART.npc[n.id], n.x * 16 + 8, n.y * 16 + 15).setDepth(n.y * 16 + 15); animate(s, 0, false); this.add.ellipse(n.x * 16 + 8, n.y * 16 + 15, 10, 4, 0, .28).setDepth(2); this.npcSpr.push({ s, n, d: 0 }); m.solid[n.y * m.w + n.x] = 1; }
     this.plotSpr = m.plots.map(p => this.add.sprite(p.x * 16 + 8, p.y * 16 + 16, 'atlas', 0).setOrigin(.5, 1).setDepth(p.y * 16 + 4).setVisible(false));
     G.drawPlots = () => { if (G.mode !== 'play') return; this.plotSpr.forEach((s, i) => { const st = plotState(i); if (st.empty) { s.setVisible(false); return; } const base = { cenoura: 0, nabo: 12, milho: 24, tomate: 36, repolho: 48, trigo: 60 }[st.C.crop]; s.setFrame(fr('F:' + (base + 4 + Math.min(2, Math.floor(st.f * 3))))).setVisible(true); }); };
-    if (G.mode !== 'play') { cam.centerOn(m.w * 8, m.h * 8); this.titleT = 0; return; }
+    if (G.mode !== 'play') { cam.centerOn(m.w * 8, m.h * 8); this.titleT = 0; G.music('title'); return; }
     // posição de chegada
     let sx = m.spawn.x * 16 + 8, sy = m.spawn.y * 16 + 12;
     const how = G.spawnHow || 'pos';
@@ -56,13 +86,14 @@ class World extends Phaser.Scene {
     else if (how === 'pos' && P.pos && P.region === m.id) { sx = P.pos[0]; sy = P.pos[1]; }
     if (blocked(sx, sy, PR)) { for (let r = 1; r < 8; r++) { let ok = false; for (let a = 0; a < 8; a++) { const x = sx + Math.cos(a / 8 * 6.28) * r * 12, y = sy + Math.sin(a / 8 * 6.28) * r * 12; if (!blocked(x, y, PR)) { sx = x; sy = y; ok = true; break; } } if (ok) break; } }
     P.x = sx; P.y = sy; G.spawnHow = 'pos';
-    makePlayerSprite(this); cam.startFollow(P.sprite, true, .18, .18); cam.centerOn(P.x, P.y);
+    makePlayerSprite(this); this.camX = P.x; this.camY = P.y - 8; cam.centerOn(this.camX, this.camY);
     setupSpawns();
     G.drawPlots();
     if (!P.visited[m.id]) { P.visited[m.id] = 1; }
     questProgress('reach', m.id, 1);
     G.zone(m.name, REGIONS[m.id].sub);
     renderActions(); renderTracker(); calcStats();
+    G.music(m.id);
     G.paused = !!G.panel; this.miniT = 0; this.trT = 0; this.saveT = 0; this.interT = 0; this.nodeT = 0;
   }
   fitZoom() {
@@ -70,9 +101,14 @@ class World extends Phaser.Scene {
     if (this.scale.width !== W || this.scale.height !== H) this.scale.resize(W, H);
     const c = this.game.canvas; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px';
     const z = Math.max(2, Math.round(Math.min(H / 230, W / 170)));
-    this.cameras.main.setZoom(z); this.cameras.main.setSize(W, H);
+    this.cameras.main.setZoom(z); this.cameras.main.setSize(W, H); G.zoom = z;
   }
   update(t, delta) {
+    if (G.changing) return; // troca de mapa em andamento: não mexe em nada até a cena recriar
+    try { this.step(delta); }
+    catch (e) { G.logErr(e, 'update'); if (!this.errShown) { this.errShown = 1; G.toast && G.toast('Um erro foi contornado e registrado (Menu > Relatório de erros).', 3500); } }
+  }
+  step(delta) {
     const dt = Math.min(delta / 1000, .05);
     if (G.mode !== 'play') { this.titleT += dt; const cam = this.cameras.main; cam.centerOn(G.map.w * 8 + Math.sin(this.titleT * .1) * 160, G.map.h * 8 + Math.cos(this.titleT * .13) * 90); updateLight(this); return; }
     updateParts(dt); updateFxList(dt);
@@ -88,11 +124,18 @@ class World extends Phaser.Scene {
     updateSpawns(dt * (G.bloodMoon && night ? 2 : 1));
     if ((this.nodeT -= dt) <= 0) { this.nodeT = 1; updateNodes(); G.drawPlots(); }
     if ((this.interT -= dt) <= 0) { this.interT = .15; G.inter = findInteract(); }
+    if (G.changing) return; // um canal (pedra-guia, voltar à vila) ou o renascimento trocou o mapa neste quadro
     if (!P.dead) for (const e of G.map.exits) { if (Math.hypot(P.x - (e.x * 16 + 8), P.y - (e.y * 16 + 8)) < 20) { G.gotoRegion(e.to, 'from:' + G.map.id); return; } }
-    for (const s of this.npcSpr) s.s.y = s.n.y * 16 + 16 - Math.abs(Math.sin(G.time * 2 + s.n.x)) * 1;
+    for (const s of this.npcSpr) { const dx = P.x - s.s.x, dy = P.y - s.s.y; if (dx * dx + dy * dy < 48 * 48) { const d = dirOf(Math.atan2(dy, dx), s.d); if (d !== s.d) { s.d = d; animate(s.s, d, false); } } }
+    fadeCanopy(this);
+    if (G.boss && !G.boss.dead && G.boss.state !== 'idle' && G.boss.state !== 'return' && G.boss.dp < 260) G.music('boss'); else G.music(G.map.id);
     for (const f of G.fires) if (f.spr) { f.spr.setScale(1 + Math.sin(G.time * 12) * .05); if (f.t <= .1) { f.spr.destroy(); f.spr = null; } }
-    updateWeather(this, dt); updateLight(this);
-    const cam = this.cameras.main; if (G.shake > 0) { cam.shake(60, G.shake * .006, true); G.shake = Math.max(0, G.shake - dt * 3); }
+    updateWeather(this, dt);
+    const cam = this.cameras.main, k = 1 - Math.pow(.0005, dt); // câmera suave, presa ao pixel da tela
+    this.camX += (P.x - this.camX) * k; this.camY += (P.y - 8 - this.camY) * k;
+    cam.centerOn(this.camX, this.camY); cam.scrollX = snap(cam.scrollX); cam.scrollY = snap(cam.scrollY);
+    if (G.shake > 0) { cam.shake(60, G.shake * .006, true); G.shake = Math.max(0, G.shake - dt * 3); }
+    updateLight(this);
     updateHUD(); drawOverlay(dt);
     if ((this.miniT -= dt) <= 0) { this.miniT = .15; drawMini(); }
     if ((this.trT -= dt) <= 0) { this.trT = .5; renderTracker(); }
@@ -100,11 +143,15 @@ class World extends Phaser.Scene {
   }
 }
 G.zone = (a, b) => { const z = $('zoneT'); z.innerHTML = `<b>${esc(a)}</b><small>${esc(b)}</small>`; z.style.opacity = 1; clearTimeout(G.zoneT); G.zoneT = setTimeout(() => z.style.opacity = 0, 3000); };
+/* Troca de mapa. Antes: G.scene = null + restart() dentro do update; o resto do quadro (updateSpawns)
+   lia G.scene.cameras, lançava erro e o laço do Phaser parava: o jogo congelava. Agora a cena continua
+   válida e uma trava (G.changing) faz o update parar até a cena nova ser criada. */
 G.gotoRegion = (id, how) => {
-  if (!P) return; G.cancelChannel('silent');
+  if (!P || G.changing) return; G.cancelChannel('silent');
   P.region = id; G.spawnHow = how; G.boss = null;
-  const sc = G.scene; G.scene = null; sc.scene.restart();
+  G.restartWorld();
 };
+G.restartWorld = () => { const sc = G.game && G.game.scene.getScene('world'); if (!sc) return; G.changing = true; sc.scene.restart(); };
 G.recall = () => { if (G.map.id === 'vila') { G.toast('Você já está na vila.'); return; } startChannel({ dur: 3, label: 'Voltando à vila…', icon: 'pedra_guia', done: () => G.gotoRegion('vila', 'way') }); };
 G.respawn = () => { $('dead').hidden = true; P.dead = false; P.hp = P.st.hp; P.mp = P.st.mp; P.status = {}; P.stats.deaths++; G.toast(`Você acordou na vila. Perdeu ${P.lostGold || 0} de ouro.`); G.gotoRegion('vila', 'spawn'); };
 G.startGame = data => {
@@ -119,12 +166,12 @@ G.startGame = data => {
   G.mode = 'play'; G.paused = false; G.panel = null; G.spawnHow = 'pos';
   $('title').hidden = true; $('hud').hidden = false; $('joy').hidden = false; $('touch').hidden = false;
   store.set('pedravale2_last', String(P.slot));
-  const sc = G.scene; G.scene = null; sc.scene.restart();
+  G.restartWorld();
   setTimeout(() => G.toast(P.lvl === 1 && !Object.keys(P.quests.done).length ? 'Fale com a Prefeita Lúcia (marcada com !) para começar.' : `Bem-vindo de volta, ${P.name}.`, 3500), 400);
 };
 G.toTitle = () => {
   G.mode = 'title'; G.paused = true; $('hud').hidden = true; $('joy').hidden = true; $('touch').hidden = true; G.closeAll(); G.mode = 'title';
-  P = null; G.boss = null; renderTitle(); const sc = G.scene; G.scene = null; if (sc) sc.scene.restart();
+  P = null; G.boss = null; renderTitle(); G.restartWorld();
 };
 addEventListener('visibilitychange', () => { if (document.hidden) G.save(true); });
 addEventListener('pagehide', () => G.save(true));
@@ -133,7 +180,7 @@ window.addEventListener('load', () => {
   setupUI();
   const game = new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', width: Math.round(innerWidth * G.dpr), height: Math.round(innerHeight * G.dpr), backgroundColor: '#1d1320',
-    pixelArt: true, roundPixels: true, antialias: false, scale: { mode: Phaser.Scale.NONE }, input: { keyboard: false, mouse: false, touch: false, gamepad: false },
+    pixelArt: true, roundPixels: false, antialias: false, scale: { mode: Phaser.Scale.NONE }, input: { keyboard: false, mouse: false, touch: false, gamepad: false },
     audio: { disableWebAudio: false }, scene: [Boot, World], banner: false, fps: { target: 60 }
   });
   G.game = game;

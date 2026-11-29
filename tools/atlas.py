@@ -429,7 +429,10 @@ def recolor(im, mp):
             if p[3] and p[:3] in src: px[x, y] = src[p[:3]] + (255,)
     return im
 
+NA = os.path.join(ROOT, 'assets', 'na')
 sheets = [('T', 'town.png'), ('D', 'dungeon.png'), ('F', 'farm.png'), ('B', 'battle.png'), ('U', 'ui.png')]
+# tilesets do Ninja Adventure (pixel-boy, CC0)
+sheets += [(k, os.path.join(NA, 'tiles', k + '.png')) for k in ('NF', 'NN', 'NW', 'NL', 'NH', 'ND', 'NR')]
 tiles, offsets = [], {}
 for key, fn in sheets:
     im = Image.open(os.path.join(SRC, fn)).convert('RGBA')
@@ -450,20 +453,65 @@ add('golem_antigo', recolor(CUSTOM['golem'], {'#8b9bb4': '#aab7cc', '#75e3ff': '
 add('lobo_alfa', recolor(CUSTOM['lobo'], {'#8b9bb4': '#5a6988', '#c0cbdc': '#8b9bb4', '#e4edf9': '#c0cbdc'}))
 add('gosma_grande', recolor(frame('D', 108), {'#69ffd4': '#8bd87d', '#43e1b3': '#65a556', '#25956a': '#479f4a'}))
 
+# ícones de itens do Ninja Adventure
+for f in sorted(os.listdir(os.path.join(NA, 'items'))):
+    add('i_' + os.path.splitext(f)[0], Image.open(os.path.join(NA, 'items', f)).convert('RGBA'))
+
+# ---------- transições automáticas (blob 8 vizinhos) ----------
+def classify(im, inner):
+    """Assinatura 3x3 do tile: 1 onde predomina o terreno 'inner' (terra/água)."""
+    px = im.load(); R = ((0, 5), (5, 11), (11, 16)); sig = []
+    for ry in R:
+        for rx in R:
+            tot = hit = 0
+            for y in range(*ry):
+                for x in range(*rx):
+                    p = px[x, y]
+                    if p[3] < 128: continue
+                    tot += 1; hit += 1 if inner(p) else 0
+            sig.append(1 if tot and hit / tot > .5 else 0)
+    return sig
+def blob_table(key, cols, rows, c0, c1, inner, exclude=()):
+    C = Image.open(dict(sheets)[key]).width // T
+    cands = []
+    for r in range(rows[0], rows[1]):
+        for c in range(c0, c1):
+            i = r * C + c
+            if i in exclude: continue
+            t = tiles[offsets[key] + i]
+            if sum(1 for p in t.get_flattened_data() if p[3] > 200) < 250: continue  # vazio ou com transparência
+            cands.append((i, classify(t, inner)))
+    full = [i for i, s in cands if sum(s) == 9]
+    table = []
+    for bits in range(256):
+        n, e, s_, w = bits & 1, bits >> 1 & 1, bits >> 2 & 1, bits >> 3 & 1
+        ne, se, sw, nw = bits >> 4 & 1, bits >> 5 & 1, bits >> 6 & 1, bits >> 7 & 1
+        want = [nw and n and w, n, ne and n and e, w, 1, e, sw and s_ and w, s_, se and s_ and e]
+        wt = [1, 3, 1, 3, 4, 3, 1, 3, 1]
+        best = min(cands, key=lambda c: (sum(wt[k] * (c[1][k] != want[k]) for k in range(9)), c[0]))
+        table.append(offsets[key] + best[0])
+    return {'t': table, 'full': [offsets[key] + i for i in full]}
+dirt = lambda p: p[0] > p[1] + 22
+AUTO = {
+    'dirt': blob_table('NL', 22, (7, 12), 0, 11, dirt, exclude=(242, 243)),
+    'cave': blob_table('NL', 22, (14, 19), 11, 22, lambda p: p[0] + p[1] + p[2] < 400),
+}
+
 names = sorted(CUSTOM)
 offsets['C'] = len(tiles)
 custom_idx = {}
 for n in names:
     custom_idx[n] = len(tiles); tiles.append(CUSTOM[n])
 
-COLS = 32
+COLS = 64
 rows = math.ceil(len(tiles) / COLS)
 atlas = Image.new('RGBA', (COLS * T, rows * T), (0, 0, 0, 0))
 for i, t in enumerate(tiles):
     atlas.paste(t, ((i % COLS) * T, (i // COLS) * T))
 out = os.path.join(ROOT, 'assets')
 atlas.save(os.path.join(out, 'atlas.png'), optimize=True)
-json.dump({'cols': COLS, 'tile': T, 'count': len(tiles), 'offsets': offsets, 'custom': custom_idx},
+NAJ = json.load(open(os.path.join(ROOT, 'assets', 'na.json')))
+json.dump({'cols': COLS, 'tile': T, 'count': len(tiles), 'offsets': offsets, 'custom': custom_idx, 'auto': AUTO, 'na': NAJ},
           open(os.path.join(out, 'atlas.json'), 'w'), separators=(',', ':'))
 # prévia ampliada dos sprites próprios
 Z = 4; pc = 16

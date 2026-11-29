@@ -47,7 +47,7 @@ function calcStats() {
     hp: 60 + A.VIT * 12 + (L - 1) * 8 + (g.hp || 0), mp: 30 + A.INT * 4 + A.ESP * 3 + (L - 1) * 3 + (g.mp || 0),
     atk: Object.entries(c.atkW).reduce((s, [k, w]) => s + A[k] * w, 0) + (g.atk || 0), atkm: A.INT * 2.2 + A.ESP * .6 + (g.atkm || 0),
     def: A.VIT * .8 + A.FOR * .2 + (g.def || 0), res: A.ESP * 1.2 + A.INT * .2 + (g.res || 0),
-    crit: .05 + A.DES * .004 + (g.crit || 0), critDmg: 1.5, aspd: 1 + A.DES * .006, spd: 72 * (1 + (g.spd || 0)), mpr: 1.5 + A.ESP * .18 + (g.mpr || 0),
+    crit: .05 + A.DES * .004 + (g.crit || 0), critDmg: 1.5, aspd: 1 + A.DES * .006, spd: 72 * (1 + (g.spd || 0)), mpr: .6 + A.ESP * .07 + (g.mpr || 0),
     dodge: A.DES * .002, range: 1, ls: g.ls || 0, shield: 0, skill: 0, poisonR: 0, A, fx
   };
   st.hp *= 1 + .08 * R('ferro'); st.def += 3 * R('ferro'); st.ls += .02 * R('sangue'); st.crit += .03 * R('afiada'); st.critDmg += .1 * R('afiada');
@@ -58,7 +58,6 @@ function calcStats() {
   st.hp = Math.round(st.hp); st.mp = Math.round(st.mp);
   P.st = st;
   if (P.hp !== undefined) { P.hp = Math.min(P.hp, st.hp); P.mp = Math.min(P.mp, st.mp); }
-  if (P.wpn) P.wpn.setFrame(fr(weaponIcon()));
 }
 function gainXP(n, src) {
   if (P.lvl >= MAXL) return;
@@ -217,14 +216,15 @@ function updateBuffs(dt) {
   for (const sl of ['food', 'drink']) { const b = P.buffs[sl]; if (b && b.t > 0) { b.t -= dt; if (b.t <= 0) { delete P.buffs[sl]; ch = true; G.toast(`O efeito de ${DISHES[b.id].name} acabou.`); } } }
   if (ch) calcStats();
 }
+const POT_CD = 12; // recarga compartilhada das poções (antes 1,5 s)
 function usePotion(id) {
   if (P.dead) return; if ((G.potCd || 0) > 0) return;
   if (!has(id)) return G.toast(`Sem ${ITEMS[id].name}. Faça na alquimia ou compre na loja.`);
-  const it = ITEMS[id]; takeItem(id); G.potCd = 1.5;
+  const it = ITEMS[id]; takeItem(id); G.potCd = POT_CD;
   if (it.heal) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * it.heal);
   if (it.mana) P.mp = Math.min(P.st.mp, P.mp + P.st.mp * it.mana);
   if (it.cure) { P.status.poison = null; P.status.burn = null; P.status.slow = 0; P.status.root = 0; P.status.freeze = 0; }
-  burst(P.x, P.y - 10, it.heal ? 0xff6a5a : 0x6aa2ff, 10, 25, 50); sfx('potion');
+  fxPlay('boost', P.x, P.y - 10, { follow: P, dy: -10, tint: it.heal ? 0xff9a8a : 0x9ab8ff }); sfx('potion');
 }
 function placeFire() {
   if (!takeItem('kit_fogueira')) return G.toast('Sem kit de fogueira.');

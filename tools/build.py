@@ -10,7 +10,7 @@ if '--atlas' in sys.argv or not os.path.exists('assets/atlas.png'):
     subprocess.run([sys.executable, 'tools/atlas.py'], check=True)
 
 atlas = json.load(open('assets/atlas.json'))
-js = "/* Crônicas de Pedravale — código do jogo. Arte, fontes e sons: Kenney (CC0). Motor: Phaser (MIT). */\n"
+js = "/* Crônicas de Pedravale — código do jogo. Arte: Ninja Adventure (Pixel-boy e AAA, CC0) e Kenney (CC0). Motor: Phaser (MIT). */\n"
 js += 'const ATLAS = ' + json.dumps(atlas, separators=(',', ':')) + ';\n'
 for f in sorted(glob.glob('src/*.js')):
     js += f'\n/* ---- {os.path.basename(f)} ---- */\n' + open(f, encoding='utf-8').read()
@@ -19,10 +19,14 @@ import base64
 for fn, mime in (('kenney-pixel.ttf', 'font/ttf'), ('kenney-high.ttf', 'font/ttf'), ('pixelify-sans.woff2', 'font/woff2')):
     tpl = tpl.replace(f'url(assets/fonts/{fn})', f'url(data:{mime};base64,' + base64.b64encode(open(f'assets/fonts/{fn}', 'rb').read()).decode() + ')')
 
+BUILD = hashlib.sha256(js.encode()).hexdigest()[:8]
+js = js.replace("'use strict';", f"'use strict';\nconst BUILD = '{BUILD}';", 1)
+ASSET_DIRS = {'sfx': '*.mp3', 'music': '*.mp3', 'actors': '*.png', 'fx': '*.png'}
 def copy_assets(out):
-    os.makedirs(f'{out}/assets/sfx', exist_ok=True)
-    shutil.copy('assets/atlas.png', f'{out}/assets/atlas.png')
-    for f in glob.glob('assets/sfx/*.mp3'): shutil.copy(f, f'{out}/assets/sfx/')
+    for d, pat in ASSET_DIRS.items():
+        os.makedirs(f'{out}/assets/{d}', exist_ok=True)
+        for f in glob.glob(f'assets/{d}/{pat}'): shutil.copy(f, f'{out}/assets/{d}/')
+    for f in ('atlas.png', 'faces.png', 'skills.png'): shutil.copy(f'assets/{f}', f'{out}/assets/{f}')
     open(f'{out}/game.js', 'w', encoding='utf-8').write(js)
 
 # ---------- artefato ----------
@@ -38,22 +42,22 @@ shutil.rmtree(D, ignore_errors=True); os.makedirs(f'{D}/icons')
 copy_assets(D)
 shutil.copy('tools/phaser.min.js', f'{D}/phaser.min.js')
 for f in glob.glob('LICENSES/*'): os.makedirs(f'{D}/LICENSES', exist_ok=True); shutil.copy(f, f'{D}/LICENSES/')
-# ícones: os três heróis da Kenney sobre fundo noturno
+# ícones: os três heróis (Ninja Adventure) sobre a grama, em fundo noturno
 src = Image.open('assets/atlas.png').convert('RGBA'); C = atlas['cols']
 def frame(name):
+    if name.startswith('A:'): return Image.open(f'assets/actors/{name[2:]}.png').convert('RGBA').crop((0, 0, 16, 16))
     k, i = name.split(':'); n = atlas['offsets'][k] + int(i)
     return src.crop(((n % C) * 16, (n // C) * 16, (n % C) * 16 + 16, (n // C) * 16 + 16))
 def icon(size, pad, rounded):
     im = Image.new('RGBA', (size, size), (38, 43, 68, 255))
     S = size * (1 - 2 * pad); cell = S / 3.2; z = int(cell // 16) or 1
-    heroes = [frame('D:96'), frame('D:84'), frame('D:112')]
+    heroes = [frame('A:knight'), frame('A:mage'), frame('A:hunter')]
     tot = 3 * 16 * z + 2 * z * 2; x0 = int((size - tot) / 2); y0 = int(size / 2 - 8 * z + z * 2)
-    grass = frame('T:0').resize((16 * z, 16 * z), Image.NEAREST)
+    grass = frame('NL:264').resize((16 * z, 16 * z), Image.NEAREST)
     for gx in range(-1, size // (16 * z) + 2):
         im.paste(grass, (gx * 16 * z, y0 + 14 * z))
     for i, h in enumerate(heroes):
         im.paste(h.resize((16 * z, 16 * z), Image.NEAREST), (x0 + i * (16 * z + 2 * z), y0), h.resize((16 * z, 16 * z), Image.NEAREST))
-    sword = frame('D:104').resize((10 * z, 10 * z), Image.NEAREST)
     if rounded:
         m = Image.new('L', (size, size), 0)
         from PIL import ImageDraw
@@ -93,8 +97,8 @@ j = page.index('<div id="game">')
 page = ('<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
         + page[:j] + '</head>\n<body>\n' + page[j:] + '\n</body>\n</html>\n')
 open(f'{D}/index.html', 'w', encoding='utf-8').write(page)
-assets = ['./', 'index.html', 'manifest.webmanifest', 'game.js', 'phaser.min.js', 'assets/atlas.png']
-assets += sorted('assets/sfx/' + os.path.basename(f) for f in glob.glob(f'{D}/assets/sfx/*.mp3'))
+assets = ['./', 'index.html', 'manifest.webmanifest', 'game.js', 'phaser.min.js', 'assets/atlas.png', 'assets/faces.png', 'assets/skills.png']
+for d, pat in ASSET_DIRS.items(): assets += sorted(f'assets/{d}/' + os.path.basename(f) for f in glob.glob(f'{D}/assets/{d}/{pat}'))
 assets += sorted('icons/' + os.path.basename(f) for f in glob.glob(f'{D}/icons/*'))
 h = hashlib.sha256()
 for a in assets[1:]: h.update(open(f'{D}/{a}', 'rb').read())

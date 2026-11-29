@@ -1,15 +1,26 @@
 /* ===== Mundo: geração de mapas, render, colisão, luz, clima ===== */
-const GROUND = { grass: ['T:0', 'T:1', 'T:2'], stone: 'T:43' };
-const PATH9 = { tl: 'T:12', t: 'T:13', tr: 'T:14', l: 'T:24', c: 'T:25', r: 'T:26', bl: 'T:36', b: 'T:37', br: 'T:38', itl: 'T:39', itr: 'T:40', ibl: 'T:41', ibr: 'T:42' };
-const WATER9 = { tl: 'B:18', t: 'B:19', tr: 'B:20', l: 'B:36', c: 'B:37', r: 'B:38', bl: 'B:54', b: 'B:55', br: 'B:56', itl: 'B:37', itr: 'B:37', ibl: 'B:37', ibr: 'B:37' };
+/* Cenários: Ninja Adventure (pixel-boy, CC0). Grama 'NL:264', terra com transição automática, água em 13 peças. */
+const WATER13 = { tl: 168, t: 169, tr: 170, l: 196, c: 197, r: 198, bl: 224, b: 225, br: 226, itl: 230, itr: 229, ibl: 202, ibr: 201 };
+const WATER9 = Object.fromEntries(Object.entries(WATER13).map(([k, v]) => [k, 'NW:' + v]));
+const SWAMP9 = Object.fromEntries(Object.entries(WATER13).map(([k, v]) => [k, 'NW:' + (v + 13)]));
 const BIOME = {
-  vila: { tint: 0, tree: ['T:16', 'T:4', 'T:5'] },
-  campina: { tint: 0, tree: ['T:16', 'T:4', 'T:5', 'T:3'] },
-  bosque: { tint: 0x9cbf98, tree: ['T:28', 'T:4', 'T:16', 'F:15'], pathTint: 0xc8b89a },
-  pantano: { tint: 0xb7b68a, tree: ['F:2', 'F:14', 'F:26', 'T:5'], pathTint: 0x9c8466, waterTint: 0x9ab58a },
-  ruinas: { tint: 0xb9b8a4, tree: ['F:38', 'F:2', 'T:15'], pathTint: 0xb0a898 },
+  vila: { tint: 0, trees: ['round', 'oak'] },
+  campina: { tint: 0, trees: ['round', 'oak', 'round'] },
+  bosque: { tint: 0xa9c49c, trees: ['pine', 'oak', 'moss', 'pine'], pathTint: 0xd9ccb4 },
+  pantano: { tint: 0xc4c094, trees: ['twisted', 'dead', 'moss'], pathTint: 0xb8a68a, swamp: 1 },
+  ruinas: { tint: 0xc6c2b2, trees: ['dead', 'pine', 'dead'], pathTint: 0xc8bcac },
   mina: { tint: 0 }
 };
+function grassTile(x, y, seed) { const h = hash2(x, y, seed); return h < .9 ? 'NL:264' : 'NL:' + (265 + Math.floor((h - .9) * 40)); }
+function autoBits(mask, w, h, x, y) {
+  const at = (xx, yy) => xx < 0 || yy < 0 || xx >= w || yy >= h ? 1 : mask[yy * w + xx] ? 1 : 0;
+  return at(x, y - 1) | at(x + 1, y) << 1 | at(x, y + 1) << 2 | at(x - 1, y) << 3 | at(x + 1, y - 1) << 4 | at(x + 1, y + 1) << 5 | at(x - 1, y + 1) << 6 | at(x - 1, y - 1) << 7;
+}
+function blobTile(set, mask, w, h, x, y) { // devolve índice do atlas já resolvido
+  const A = ATLAS.auto[set], b = autoBits(mask, w, h, x, y);
+  if (b === 255) return A.full[Math.floor(hash2(x, y, 77) * A.full.length)];
+  return A.t[b];
+}
 G.maps = {};
 
 function autotile(mask, w, h, x, y, set) {
@@ -33,7 +44,7 @@ function thin(mask, w, h) { // remove pontas de 1 tile que o autotile não cobre
 
 function newMap(id, w, h) {
   const n = w * h;
-  return { id, w, h, ground: new Array(n).fill('T:0'), gtint: new Uint32Array(n), props: new Array(n).fill(null), ptint: new Uint32Array(n), solid: new Uint8Array(n), water: new Uint8Array(n),
+  return { id, w, h, ground: new Array(n).fill('NL:264'), gtint: new Uint32Array(n), props: new Array(n).fill(null), ptint: new Uint32Array(n), over: new Array(n).fill(null), solid: new Uint8Array(n), water: new Uint8Array(n),
     path: new Uint8Array(n), nodes: [], camps: [], exits: [], npcs: [], stations: [], plots: [], lights: [], signs: [], waystone: null, arena: null, spawn: null };
 }
 const idx = (m, x, y) => y * m.w + x;
@@ -42,7 +53,7 @@ function setProp(m, x, y, f, solid = 1, tint = 0) { if (!inb(m, x, y)) return; c
 function free(m, x, y, pad = 0) {
   for (let yy = y - pad; yy <= y + pad; yy++) for (let xx = x - pad; xx <= x + pad; xx++) {
     if (!inb(m, xx, yy)) return false; const i = idx(m, xx, yy);
-    if (m.solid[i] || m.water[i] || m.props[i] || m.path[i] === 2) return false;
+    if (m.solid[i] || m.water[i] || m.props[i] || m.over[i] || m.path[i] === 2) return false;
   }
   return true;
 }
@@ -91,48 +102,42 @@ function genOutdoor(id) {
     for (let y = ay - 9; y <= ay + 9; y++) for (let x = ax - 9; x <= ax + 9; x++) if (inb(m, x, y) && Math.hypot(x - ax, y - ay) <= 8.5) m.water[idx(m, x, y)] = 0;
     carvePath(m, hub.x, hub.y, ax, ay, 1.4, rnd);
   }
+  if (R.biome === 'ruinas' || R.biome === 'campina') // praças de terra batida
+    for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) if (fbm(x / 6, y / 6, seed) > (R.biome === 'ruinas' ? .62 : .7)) m.path[idx(m, x, y)] = 1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m.water[idx(m, x, y)]) m.path[idx(m, x, y)] = 0;
   thin(m.water, W, H); thin(m.path, W, H);
   // chão
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = idx(m, x, y), h = hash2(x, y, seed);
-    if (R.biome === 'ruinas' && fbm(x / 6, y / 6, seed) > .64 && hash2(x, y, 8) < .7) m.ground[i] = GROUND.stone;
-    else m.ground[i] = h < .05 && R.biome !== 'pantano' && R.biome !== 'ruinas' ? 'T:2' : h < .3 ? 'T:1' : 'T:0';
-    m.gtint[i] = B.tint;
-    if (m.path[i]) { m.ground[i] = autotile(m.path, W, H, x, y, PATH9); m.gtint[i] = B.pathTint || 0; }
-    if (m.water[i]) { m.ground[i] = autotile(m.water, W, H, x, y, WATER9); m.gtint[i] = B.waterTint || 0; m.solid[i] = 1; }
+    const i = idx(m, x, y);
+    m.ground[i] = grassTile(x, y, seed); m.gtint[i] = B.tint;
+    if (m.path[i]) { m.ground[i] = blobTile('dirt', m.path, W, H, x, y); m.gtint[i] = B.pathTint || 0; }
+    if (m.water[i]) { m.ground[i] = autotile(m.water, W, H, x, y, B.swamp ? SWAMP9 : WATER9); m.gtint[i] = B.swamp ? 0 : B.tint; m.solid[i] = 1; }
   }
-  // borda de árvores/rochas (com aberturas nas saídas)
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const edge = Math.min(x, y, W - 1 - x, H - 1 - y);
-    if (edge > 1 && !(edge === 2 && hash2(x, y, 5) < .5)) continue;
-    const i = idx(m, x, y); if (m.path[i]) continue;
-    setProp(m, x, y, B.tree[Math.floor(hash2(x, y, 3) * B.tree.length)], 1);
-  }
+  borderForest(m, B, seed);
   for (const e of m.exits) { // marcações das saídas
     m.signs.push({ x: e.ix + (e.d === 'n' || e.d === 's' ? 3 : 0), y: e.iy + (e.d === 'e' || e.d === 'w' ? -3 : 0), text: `${REGIONS[e.to].name}`, sub: REGIONS[e.to].sub });
   }
   // arena: anel decorativo
   if (m.arena) {
-    const a = m.arena, deco = R.biome === 'ruinas' ? 'T:123' : R.biome === 'pantano' ? 'F:2' : 'no_pedra';
+    const a = m.arena, deco = R.biome === 'ruinas' ? 'ND:27' : R.biome === 'pantano' ? 'NN:390' : 'NN:342';
     for (let k = 0; k < 14; k++) {
       const t = k / 14 * Math.PI * 2, x = Math.round(a.x + Math.cos(t) * 9), y = Math.round(a.y + Math.sin(t) * 9);
-      if (inb(m, x, y) && !m.path[idx(m, x, y)]) setProp(m, x, y, deco, 1);
+      if (inb(m, x, y) && !m.path[idx(m, x, y)] && !m.water[idx(m, x, y)]) setProp(m, x, y, deco, 1);
     }
   }
   // detalhes do bioma
   if (R.biome === 'ruinas') {
     for (let k = 0; k < 26; k++) {
       const x = 4 + Math.floor(rnd() * (W - 8)), y = 4 + Math.floor(rnd() * (H - 8)), len = 2 + Math.floor(rnd() * 5), hor = rnd() < .5;
-      for (let j = 0; j < len; j++) { const xx = hor ? x + j : x, yy = hor ? y : y + j; if (free(m, xx, yy) && !near(m, xx, yy, 4)) setProp(m, xx, yy, hor ? pick(['T:97', 'T:98', 'T:100', 'T:101']) : 'T:123', 1); }
+      for (let j = 0; j < len; j++) { const xx = hor ? x + j : x, yy = hor ? y : y + j; if (free(m, xx, yy) && !near(m, xx, yy, 4)) setProp(m, xx, yy, j === 0 || j === len - 1 ? 'ND:27' : 'ND:44', 1); }
     }
-    for (let k = 0; k < 30; k++) { const x = 3 + Math.floor(rnd() * (W - 6)), y = 3 + Math.floor(rnd() * (H - 6)); if (free(m, x, y) && !near(m, x, y, 4)) setProp(m, x, y, pick(['D:64', 'D:65']), 1); }
+    for (let k = 0; k < 30; k++) { const x = 3 + Math.floor(rnd() * (W - 6)), y = 3 + Math.floor(rnd() * (H - 6)); if (free(m, x, y) && free(m, x, y - 1) && !near(m, x, y, 4)) { setProp(m, x, y, 'NH:693', 1); m.over[idx(m, x, y - 1)] = 'NH:660'; } }
   }
-  if (R.biome === 'pantano') for (let k = 0; k < 40; k++) { const x = 3 + Math.floor(rnd() * (W - 6)), y = 3 + Math.floor(rnd() * (H - 6)); if (free(m, x, y) && !near(m, x, y, 3)) setProp(m, x, y, pick(['F:2', 'F:14', 'F:26']), 1); }
+  if (R.biome === 'pantano') for (let k = 0; k < 40; k++) { const x = 3 + Math.floor(rnd() * (W - 6)), y = 3 + Math.floor(rnd() * (H - 6)); if (treeOk(m, x, y) && !near(m, x, y, 3) && !near(m, x + 1, y, 3)) placeTree(m, x, y, pick(['twisted', 'dead'])); }
   // ponto de chegada / pedra-guia
   const first = m.exits[0];
   m.waystone = { x: first.ix + (first.d === 'n' || first.d === 's' ? -3 : 0), y: first.iy + (first.d === 'e' || first.d === 'w' ? 3 : 0) };
-  setProp(m, m.waystone.x, m.waystone.y, 'pedra_guia', 1); m.lights.push({ x: m.waystone.x, y: m.waystone.y, r: 40 });
+  setProp(m, m.waystone.x, m.waystone.y, 'ND:43', 1); m.lights.push({ x: m.waystone.x, y: m.waystone.y, r: 40 });
   // acampamentos
   const camps = [], specs = R.camps;
   for (let tries = 0, k = 0; tries < 2000 && camps.length < 17; tries++) {
@@ -156,6 +161,7 @@ function genOutdoor(id) {
         if (m.nodes.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;
       } else {
         if (!free(m, x, y) || reserve(x, y)) continue;
+        if (ART.node[type] && ART.node[type].tree && (!treeOk(m, x, y) || reserve(x + 1, y))) continue;
         if (N.solid && (m.path[idx(m, x, y + 1)] || m.path[idx(m, x, y - 1)])) continue;
         if (type === 'arvore' || type === 'carvalho' || type === 'arvore_escura') { // agrupar árvores em bosquetes
           if (fbm(x / 9, y / 9, seed + 1) < (R.biome === 'bosque' ? .35 : .5) && rnd() < .7) continue;
@@ -166,17 +172,56 @@ function genOutdoor(id) {
   }
   if (R.biome === 'bosque') { // bosque denso: mais carvalhos em manchas
     for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++)
-      if (fbm(x / 6, y / 6, seed + 9) > .66 && hash2(x, y, 11) < .4 && free(m, x, y) && !reserve(x, y) && !m.path[idx(m, x, y + 1)]) addNode(m, 'carvalho', x, y);
+      if (fbm(x / 6, y / 6, seed + 9) > .66 && hash2(x, y, 11) < .4 && treeOk(m, x, y) && !reserve(x, y) && !reserve(x + 1, y) && !m.path[idx(m, x, y + 1)] && !m.path[idx(m, x + 1, y + 1)]) addNode(m, 'carvalho', x, y);
   }
+  scatterDecor(m, R.biome, rnd);
   m.spawn = { x: first.ix, y: first.iy };
   m.name = R.name; m.biome = R.biome;
   return m;
 }
 function near(m, x, y, d) { return m.exits.some(e => Math.hypot(e.ix - x, e.iy - y) < d) || (m.arena && Math.hypot(m.arena.x - x, m.arena.y - y) < 10) || m.path[idx(m, x, y)]; }
+function treeOk(m, x, y) {
+  if (!inb(m, x + 1, y) || !inb(m, x, y - 1) || !free(m, x, y) || !free(m, x + 1, y)) return false;
+  for (let dx = 0; dx < 2; dx++) { const i = idx(m, x + dx, y - 1); if (m.props[i] || m.over[i] || m.solid[i]) return false; }
+  return true;
+}
+function placeTree(m, x, y, kind) { // árvore 2x2: base sólida na camada de objetos, copa por cima dos personagens
+  const T = ART.tree[kind];
+  setProp(m, x, y, 'NN:' + T[2], 1); setProp(m, x + 1, y, 'NN:' + T[3], 1);
+  if (inb(m, x, y - 1)) m.over[idx(m, x, y - 1)] = 'NN:' + T[0];
+  if (inb(m, x + 1, y - 1)) m.over[idx(m, x + 1, y - 1)] = 'NN:' + T[1];
+}
+function borderForest(m, B, seed) {
+  const W = m.w, H = m.h;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const e = Math.min(x, y, W - 1 - x, H - 1 - y), i = idx(m, x, y); if (e <= 1 && !m.path[i]) m.solid[i] = 1; }
+  for (let gy = 1; gy < H; gy += 2) for (let gx = 0; gx < W - 1; gx += 2) {
+    const e = Math.min(gx, gy - 1, W - 2 - gx, H - 1 - gy);
+    if (e > 2 || (e === 2 && hash2(gx, gy, 5) < .5)) continue;
+    let ok = true;
+    for (const [dx, dy] of [[0, 0], [1, 0], [0, -1], [1, -1]]) { const xx = gx + dx, yy = gy + dy; if (!inb(m, xx, yy)) continue; const i = idx(m, xx, yy); if (m.path[i] || m.water[i] || m.props[i] || m.over[i]) ok = false; }
+    if (!ok) continue;
+    placeTree(m, gx, gy, B.trees[Math.floor(hash2(gx, gy, seed + 3) * B.trees.length)]);
+  }
+  // cantos que sobraram na borda: arbustos (nada de parede invisível)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = idx(m, x, y); if (m.solid[i] && !m.water[i] && !m.props[i] && !m.over[i]) setProp(m, x, y, hash2(x, y, 9) < .5 ? 'NN:241' : 'NN:240', 1); }
+}
+function scatterDecor(m, biome, rnd) { // flores, tufos e juncos que não bloqueiam
+  const pool = { campina: ['NN:264', 'NN:265', 'NN:266', 'NN:244', 'NN:245', 'NN:249', 'NN:270'], bosque: ['NN:244', 'NN:245', 'NN:249', 'NN:276', 'NN:277', 'NN:300'],
+    pantano: ['NN:247', 'NN:250', 'NN:245', 'NN:301'], ruinas: ['NN:244', 'NN:447', 'NN:448', 'NN:245'], vila: ['NN:264', 'NN:266', 'NN:267', 'NN:244', 'NN:270'] }[biome];
+  if (!pool) return;
+  const n = Math.round(m.w * m.h * .035);
+  for (let k = 0; k < n; k++) {
+    const x = 2 + Math.floor(rnd() * (m.w - 4)), y = 2 + Math.floor(rnd() * (m.h - 4)), i = idx(m, x, y);
+    if (m.path[i] || m.water[i] || m.props[i] || m.solid[i] || m.over[i] || m.plots.some(p => p.x === x && p.y === y)) continue;
+    m.props[i] = pool[Math.floor(rnd() * pool.length)]; m.deco = m.deco || new Uint8Array(m.w * m.h); m.deco[i] = 1;
+  }
+}
 function addNode(m, type, x, y) {
   const N = NODES[type], i = idx(m, x, y);
-  const node = { type, x, y, hits: N.hits || 1, depleted: 0, regrow: 0 };
-  m.nodes.push(node); m.props[i] = N.spr; m.ptint[i] = N.tint || 0; if (N.solid) m.solid[i] = 1;
+  const node = { type, x, y, hits: N.hits || 1, depleted: 0, regrow: 0 }, A = ART.node[type] || {};
+  m.nodes.push(node);
+  if (A.tree) { placeTree(m, x, y, A.tree); node.w = 2; }
+  else { m.props[i] = A.t || N.spr; m.ptint[i] = A.t ? 0 : N.tint || 0; if (N.solid) m.solid[i] = 1; }
   if (N.glow) m.lights.push({ x, y, r: 22, node });
   return node;
 }
@@ -210,23 +255,27 @@ function genMine() {
     if (keep[i] && ((x - lk.x) / 4) ** 2 + ((y - lk.y) / 2.6) ** 2 < 1) m.water[i] = 1;
   }
   thin(m.water, W, H);
+  const patch = new Uint8Array(W * H); // manchas de terra escura no chão de pedra
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (keep[y * W + x] && fbm(x / 5, y / 5, 31) > .6) patch[y * W + x] = 1;
+  thin(patch, W, H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x;
     if (keep[i]) {
-      const h = hash2(x, y, 4); m.ground[i] = h < .03 ? 'D:12' : h < .06 ? 'D:24' : h < .2 ? 'D:1' : 'D:0';
-      if (m.water[i]) { m.ground[i] = autotile(m.water, W, H, x, y, WATER9); m.gtint[i] = 0x6a8aa8; m.solid[i] = 1; }
-    } else {
-      const below = y + 1 < H && keep[(y + 1) * W + x];
-      m.ground[i] = below ? 'D:40' : null; m.solid[i] = 1; m.gtint[i] = below ? 0xb0a090 : 0;
+      const h = hash2(x, y, 4); m.ground[i] = h < .9 ? 'NL:429' : 'NL:' + (430 + Math.floor((h - .9) * 40));
+      if (patch[i]) m.ground[i] = blobTile('cave', patch, W, H, x, y);
+      if (m.water[i]) { m.ground[i] = autotile(m.water, W, H, x, y, SWAMP9); m.gtint[i] = 0xa8c4ff; m.solid[i] = 1; }
+    } else { // paredes: face do penhasco logo acima do chão, o resto é escuridão
+      const b1 = y + 1 < H && keep[(y + 1) * W + x], b2 = y + 2 < H && keep[(y + 2) * W + x];
+      m.ground[i] = b1 ? 'NR:45' : b2 ? 'NR:25' : null; m.solid[i] = 1;
     }
   }
   m.exits.push({ d: 'e', to: 'bosque', x: W - 2, y: ent.y, ix: W - 6, iy: ent.y });
   m.signs.push({ x: W - 6, y: ent.y - 3, text: REGIONS.bosque.name, sub: REGIONS.bosque.sub });
-  m.waystone = { x: W - 8, y: ent.y + 2 }; setProp(m, m.waystone.x, m.waystone.y, 'pedra_guia', 1);
+  m.waystone = { x: W - 8, y: ent.y + 2 }; setProp(m, m.waystone.x, m.waystone.y, 'ND:43', 1);
   m.lights.push({ x: m.waystone.x, y: m.waystone.y, r: 44 });
   // tochas (braseiros)
   for (let tries = 0, k = 0; tries < 800 && k < 26; tries++) { const x = 3 + Math.floor(rnd() * (W - 6)), y = 3 + Math.floor(rnd() * (H - 6)); if (free(m, x, y) && keep[(y - 1) * W + x] === 0 && m.lights.every(l => Math.hypot(l.x - x, l.y - y) > 7)) { setProp(m, x, y, 'fogueira', 1); m.lights.push({ x, y, r: 52, flick: 1 }); k++; } }
-  for (let tries = 0, k = 0; tries < 800 && k < 30; tries++) { const x = 3 + Math.floor(rnd() * (W - 6)), y = 3 + Math.floor(rnd() * (H - 6)); if (free(m, x, y, 1) && rnd() < .5) { setProp(m, x, y, pick(['D:63', 'D:82', 'D:75', 'F:89']), 1); k++; } }
+  for (let tries = 0, k = 0; tries < 800 && k < 30; tries++) { const x = 3 + Math.floor(rnd() * (W - 6)), y = 3 + Math.floor(rnd() * (H - 6)); if (free(m, x, y, 1) && rnd() < .5) { const d = pick(['ND:14', 'NH:511', 'NN:342', 'NN:447', 'ND:15']); setProp(m, x, y, d, d !== 'NN:447'); k++; } }
   const camps = [];
   for (let tries = 0, k = 0; tries < 3000 && camps.length < 15; tries++) {
     const x = 4 + Math.floor(rnd() * (W - 8)), y = 4 + Math.floor(rnd() * (H - 8));
@@ -248,55 +297,48 @@ function genMine() {
 }
 
 function genVillage() {
-  const R = REGIONS.vila, m = newMap('vila', R.w, R.h), W = m.w, H = m.h;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const h = hash2(x, y, 2); m.ground[idx(m, x, y)] = h < .07 ? 'T:2' : h < .32 ? 'T:1' : 'T:0'; }
+  const R = REGIONS.vila, m = newMap('vila', R.w, R.h), W = m.w, H = m.h, rnd = mulberry(4242);
   const dirt = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inb(m, x, y)) m.path[idx(m, x, y)] = 1; };
   dirt(14, 10, 37, 28); dirt(37, 18, W - 1, 21); dirt(6, 17, 14, 20); dirt(23, 4, 26, 10); dirt(24, 28, 27, 33); dirt(8, 24, 14, 26); dirt(37, 24, 44, 26); dirt(37, 11, 41, 13);
   // lago do Zé
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (((x - 46) / 4.2) ** 2 + ((y - 33) / 3) ** 2 < 1) m.water[idx(m, x, y)] = 1;
   thin(m.water, W, H); thin(m.path, W, H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = idx(m, x, y);
-    if (m.path[i]) m.ground[i] = autotile(m.path, W, H, x, y, PATH9);
+    const i = idx(m, x, y); m.ground[i] = grassTile(x, y, 2);
+    if (m.path[i]) m.ground[i] = blobTile('dirt', m.path, W, H, x, y);
     if (m.water[i]) { m.ground[i] = autotile(m.water, W, H, x, y, WATER9); m.solid[i] = 1; }
   }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const e = Math.min(x, y, W - 1 - x, H - 1 - y); if (e > 1) continue;
-    if (m.path[idx(m, x, y)]) continue;
-    setProp(m, x, y, pick(['T:16', 'T:4', 'T:5']), 1);
-  }
-  // casas (3x3): telhado 2 linhas + parede com porta
-  const house = (x, y, red = true, door = 'T:85') => {
-    const top = red ? ['T:52', 'T:53', 'T:54'] : ['T:48', 'T:49', 'T:50'], mid = red ? ['T:64', 'T:65', 'T:66'] : ['T:60', 'T:61', 'T:62'];
-    for (let k = 0; k < 3; k++) { setProp(m, x + k, y, top[k]); setProp(m, x + k, y + 1, mid[k]); }
-    setProp(m, x, y + 2, red ? 'T:72' : 'T:76'); setProp(m, x + 1, y + 2, door); setProp(m, x + 2, y + 2, red ? 'T:75' : 'T:79');
-  };
-  house(22, 5, false, 'T:89'); house(26, 5, false, 'T:88'); house(5, 5, true); house(40, 4, true); house(44, 9, true, 'T:84');
-  house(5, 30, true); house(31, 31, false, 'T:91'); house(15, 4, true);
+  // casas (carimbos do TilesetHouse: 2 linhas de telhado + parede com porta)
+  const house = (x, y, c0, w) => { for (let r = 0; r < 3; r++) for (let k = 0; k < w; k++) setProp(m, x + k, y + r, 'NH:' + (r * 33 + c0 + k), 1); };
+  house(22, 5, 12, 4); house(26, 5, 4, 4); house(5, 5, 0, 4); house(40, 4, 16, 3); house(44, 9, 26, 3);
+  house(5, 30, 8, 4); house(31, 31, 23, 3); house(15, 4, 19, 4);
   // estações
   const station = (key, x, y, f, f2) => { setProp(m, x, y, f); if (f2) setProp(m, x + 1, y, f2); m.stations.push({ key, x, y }); };
-  station('forja', 9, 11, 'D:74', 'fogueira'); m.lights.push({ x: 10, y: 11, r: 50, flick: 1 });
-  station('fornalha', 9, 14, 'D:41'); m.lights.push({ x: 9, y: 14, r: 40, flick: 1 });
-  station('serraria', 6, 24, 'T:106', 'T:127');
-  station('cozinha', 39, 10, 'F:72', 'F:124'); m.lights.push({ x: 39, y: 10, r: 36, flick: 1 });
-  station('alquimia', 42, 26, 'D:72', 'D:114');
-  station('tear', 30, 27, 'D:72', 'algodao');
-  station('curtume', 33, 27, 'F:85', 'couro_cru');
-  station('bancada', 18, 27, 'D:72', 'T:118');
+  station('forja', 9, 11, 'i_Anvil', 'fogueira'); m.lights.push({ x: 10, y: 11, r: 50, flick: 1 });
+  station('fornalha', 9, 14, 'ND:38'); m.lights.push({ x: 9, y: 14, r: 40, flick: 1 });
+  station('serraria', 6, 24, 'NH:294', 'NN:197');
+  station('cozinha', 39, 10, 'NH:361', 'NH:359'); m.lights.push({ x: 39, y: 10, r: 36, flick: 1 });
+  station('alquimia', 42, 26, 'ND:28', 'NH:450');
+  station('tear', 30, 27, 'NH:609', 'NH:326');
+  station('curtume', 33, 27, 'NH:514', 'couro_cru');
+  station('bancada', 18, 27, 'NH:326', 'NH:138');
   // decoração
-  setProp(m, 25, 18, 'T:104'); m.lights.push({ x: 25, y: 18, r: 30 });
-  setProp(m, 31, 19, 'T:83'); m.stations.push({ key: 'quadro', x: 31, y: 19 });
-  setProp(m, 20, 23, 'T:57'); setProp(m, 21, 23, 'T:107');
+  setProp(m, 25, 18, 'ND:26'); m.lights.push({ x: 25, y: 18, r: 30 });
+  setProp(m, 31, 19, 'NH:102'); m.stations.push({ key: 'quadro', x: 31, y: 19 });
+  setProp(m, 20, 23, 'NH:447'); setProp(m, 21, 23, 'NH:446');
   [[14, 10], [37, 10], [14, 28], [37, 28], [24, 30], [8, 18]].forEach(([x, y]) => { setProp(m, x, y, 'fogueira'); m.lights.push({ x, y, r: 46, flick: 1 }); });
-  for (let x = 11; x <= 20; x++) { setProp(m, x, 31, x === 11 ? 'T:44' : x === 20 ? 'T:46' : 'T:45'); }
-  for (let x = 12; x <= 19; x += 2) for (const y of [33, 35]) { m.plots.push({ x, y }); m.ground[idx(m, x, y)] = 'F:0'; }
-  setProp(m, 9, 33, 'F:121', 1); setProp(m, 9, 35, 'F:120', 1); setProp(m, 21, 34, 'F:122', 1); setProp(m, 22, 36, 'T:94', 1); setProp(m, 23, 33, 'F:96');
-  [[33, 6], [35, 7], [46, 16], [3 + 4, 9], [12, 18], [48, 28], [29, 36], [38, 36], [2 + 3, 15]].forEach(([x, y]) => free(m, x, y) && setProp(m, x, y, pick(['T:16', 'T:5', 'T:3'])));
+  for (let x = 11; x <= 20; x++) setProp(m, x, 31, 'NH:176');
+  for (let x = 12; x <= 19; x += 2) for (const y of [33, 35]) { m.plots.push({ x, y }); m.ground[idx(m, x, y)] = 'NL:223'; }
+  setProp(m, 9, 33, 'NH:447', 1); setProp(m, 9, 35, 'NH:446', 1); setProp(m, 21, 34, 'NH:515', 1); setProp(m, 22, 36, 'NH:511', 1); setProp(m, 23, 33, 'NH:514');
   for (const [k, n] of Object.entries(NPCS)) m.npcs.push({ id: k, x: n.at[0], y: n.at[1] });
   m.exits.push({ d: 'e', to: 'campina', x: W - 2, y: 19, ix: W - 6, iy: 19 });
   m.signs.push({ x: W - 6, y: 17, text: REGIONS.campina.name, sub: REGIONS.campina.sub });
-  m.waystone = { x: 46, y: 22 }; setProp(m, 46, 22, 'pedra_guia'); m.lights.push({ x: 46, y: 22, r: 40 });
+  m.waystone = { x: 46, y: 22 }; setProp(m, 46, 22, 'ND:43'); m.lights.push({ x: 46, y: 22, r: 40 });
   m.nodes.push({ type: 'pesca_lago', x: 43, y: 33, hits: 3, depleted: 0, regrow: 0 }); m.props[idx(m, 43, 33)] = 'ondas';
+  borderForest(m, BIOME.vila, 2);
+  const npcNear = (x, y) => m.npcs.some(n => Math.abs(n.x - x) < 3 && Math.abs(n.y - y) < 3);
+  [[33, 7], [35, 8], [46, 16], [7, 10], [12, 18], [48, 28], [29, 37], [38, 37], [4, 15], [19, 15], [44, 14]].forEach(([x, y]) => { if (treeOk(m, x, y) && !m.path[idx(m, x, y)] && !m.path[idx(m, x + 1, y)] && !npcNear(x, y)) placeTree(m, x, y, pick(['round', 'oak'])); });
+  scatterDecor(m, 'vila', rnd);
   m.spawn = { x: 25, y: 21 }; m.name = R.name; m.biome = 'vila';
   return m;
 }
@@ -312,11 +354,28 @@ function solidAt(px, py) {
   return m.solid[ty * m.w + tx] === 1;
 }
 function blocked(x, y, r) { return solidAt(x - r, y - r * .7) || solidAt(x + r, y - r * .7) || solidAt(x - r, y) || solidAt(x + r, y); }
-function moveEnt(e, dx, dy, r, fly) {
+/* move por eixo; com slide, contorna quinas (até 7 px) em vez de travar no canto de uma árvore ou casa */
+function moveEnt(e, dx, dy, r, fly, slide) {
   const m = G.map, W = m.w * TILE, H = m.h * TILE;
   if (fly) { e.x = clamp(e.x + dx, 20, W - 20); e.y = clamp(e.y + dy, 24, H - 8); return; }
-  if (dx && !blocked(e.x + dx, e.y, r)) e.x += dx; else if (dx) e.hitWall = 1;
-  if (dy && !blocked(e.x, e.y + dy, r)) e.y += dy; else if (dy) e.hitWall = 1;
+  let bx = false, by = false;
+  if (dx) { if (!blocked(e.x + dx, e.y, r)) e.x += dx; else { e.hitWall = 1; bx = true; } }
+  if (dy) { if (!blocked(e.x, e.y + dy, r)) e.y += dy; else { e.hitWall = 1; by = true; } }
+  if (!slide) return;
+  if (bx && Math.abs(dy) < Math.abs(dx) * .5) nudge(e, 'y', dx, r);
+  else if (by && Math.abs(dx) < Math.abs(dy) * .5) nudge(e, 'x', dy, r);
+}
+function nudge(e, axis, d, r) {
+  const step = Math.abs(d);
+  for (let k = 1; k <= 7; k++) for (const s of [-1, 1]) {
+    const ox = axis === 'x' ? s * k : 0, oy = axis === 'y' ? s * k : 0;
+    const tx = e.x + ox + (axis === 'y' ? d : 0), ty = e.y + oy + (axis === 'x' ? d : 0);
+    if (!blocked(tx, ty, r) && !blocked(e.x + Math.sign(ox) * Math.min(step, k), e.y + Math.sign(oy) * Math.min(step, k), r)) {
+      if (axis === 'y') e.y += s * Math.min(step, k); else e.x += s * Math.min(step, k);
+      return true;
+    }
+  }
+  return false;
 }
 function los(ax, ay, bx, by) {
   const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 6);
@@ -329,26 +388,42 @@ function tileFree(tx, ty) { const m = G.map; return inb(m, tx, ty) && !m.solid[t
 function buildMapLayers(scene, m) {
   const map = scene.make.tilemap({ tileWidth: 16, tileHeight: 16, width: m.w, height: m.h });
   const ts = map.addTilesetImage('atlas', 'atlas', 16, 16, 0, 0);
-  const g = map.createBlankLayer('ground', ts, 0, 0), p = map.createBlankLayer('props', ts, 0, 0);
-  g.setDepth(0); p.setDepth(1);
+  const g = map.createBlankLayer('ground', ts, 0, 0), p = map.createBlankLayer('props', ts, 0, 0), o = map.createBlankLayer('over', ts, 0, 0);
+  g.setDepth(0); p.setDepth(1); o.setDepth(3e5); // copas e topos ficam por cima dos personagens
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
     const i = y * m.w + x;
-    if (m.ground[i]) { const t = g.putTileAt(fr(m.ground[i]), x, y); if (m.gtint[i]) t.tint = m.gtint[i]; }
+    if (m.ground[i] !== null) { const t = g.putTileAt(fr(m.ground[i]), x, y); if (m.gtint[i]) t.tint = m.gtint[i]; }
     if (m.props[i]) { const q = p.putTileAt(fr(m.props[i]), x, y); if (m.ptint[i]) q.tint = m.ptint[i]; }
+    if (m.over[i]) o.putTileAt(fr(m.over[i]), x, y);
   }
-  scene.groundLayer = g; scene.propLayer = p;
+  scene.groundLayer = g; scene.propLayer = p; scene.overLayer = o; scene.fadeT = [];
+  for (const n of m.nodes) if (n.depleted) setNodeTile(n);
   return map;
+}
+/* copa semitransparente quando o herói passa por trás */
+function fadeCanopy(scene) {
+  const o = scene.overLayer; if (!o || !P) return;
+  for (const t of scene.fadeT) t.alpha = 1;
+  scene.fadeT = [];
+  const tx = Math.floor(P.x / 16), ty = Math.floor((P.y - 8) / 16);
+  for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - 1; x <= tx + 1; x++) { const t = o.getTileAt(x, y); if (t) { t.alpha = .45; scene.fadeT.push(t); } }
 }
 function setNodeTile(n) {
   const sc = G.scene; if (!sc || !sc.propLayer) return;
-  const N = NODES[n.type];
+  const N = NODES[n.type], A = ART.node[n.type] || {}, m = G.map, put = (f, x, y) => sc.propLayer.putTileAt(fr(f), x, y);
+  if (A.tree) {
+    const T = ART.tree[A.tree];
+    if (n.depleted) { put('NN:194', n.x, n.y); put('NN:195', n.x + 1, n.y); sc.overLayer.removeTileAt(n.x, n.y - 1); sc.overLayer.removeTileAt(n.x + 1, n.y - 1); }
+    else { put('NN:' + T[2], n.x, n.y); put('NN:' + T[3], n.x + 1, n.y); sc.overLayer.putTileAt(fr('NN:' + T[0]), n.x, n.y - 1); sc.overLayer.putTileAt(fr('NN:' + T[1]), n.x + 1, n.y - 1); }
+    return; // tocos continuam sólidos
+  }
   if (n.depleted) {
-    const stub = N.water ? null : N.prof === 'lenhador' ? 'F:38' : N.prof === 'mineracao' ? 'F:77' : 'F:16';
-    if (stub) { const t = sc.propLayer.putTileAt(fr(stub), n.x, n.y); t.tint = 0xffffff; } else sc.propLayer.removeTileAt(n.x, n.y);
-    G.map.solid[n.y * G.map.w + n.x] = 0;
+    const stub = N.water ? null : A.dep || (N.prof === 'mineracao' ? 'NN:448' : 'NN:245');
+    if (stub) put(stub, n.x, n.y).tint = 0xffffff; else sc.propLayer.removeTileAt(n.x, n.y);
+    m.solid[n.y * m.w + n.x] = 0;
   } else {
-    const t = sc.propLayer.putTileAt(fr(N.spr), n.x, n.y); if (N.tint) t.tint = N.tint;
-    if (N.solid) G.map.solid[n.y * G.map.w + n.x] = 1;
+    const t = put(A.t || N.spr, n.x, n.y); t.tint = A.t ? 0xffffff : N.tint || 0xffffff;
+    if (N.solid) m.solid[n.y * m.w + n.x] = 1;
   }
 }
 
@@ -383,7 +458,7 @@ function updateLight(scene) {
   const L = scene.lightImg, t = scene.time.now / 1000;
   const put = (x, y, r) => { if (x + r < ox || y + r < oy || x - r > ox + vw || y - r > oy + vh) return; L.setScale(r / 32); rt.erase(L, x - ox, y - oy); };
   for (const l of m.lights) { if (l.node && l.node.depleted) continue; const r = l.r * (l.flick ? 1 + Math.sin(t * 9 + l.x) * .05 : 1); put(l.x * 16 + 8, l.y * 16 + 8, r); }
-  if (G.P && G.P.sprite) put(G.P.x, G.P.y - 6, m.id === 'mina' ? 78 : 62);
+  if (P && P.sprite && G.mode === 'play') put(P.x, P.y - 6, m.id === 'mina' ? 78 : 62); // luz do herói (antes nunca aparecia: lia G.P)
   for (const f of G.fires || []) put(f.x, f.y, 60 + Math.sin(t * 10) * 3);
   for (const pr of G.projs || []) if (pr.glow) put(pr.x, pr.y, 26);
   for (const mb of G.mobs || []) if (mb.def.ai === 'wisp' && !mb.dead) put(mb.x, mb.y - 6, 30);

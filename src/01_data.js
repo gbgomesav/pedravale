@@ -69,10 +69,10 @@ const TREES = {
 };
 
 const DIFFS = {
-  facil: { name: 'Fácil', hp: .75, dmg: .65, xp: .8, gold: .8, drop: .9, elite: .6, desc: 'Monstros mais fracos. Recompensas menores.' },
-  normal: { name: 'Normal', hp: 1, dmg: 1, xp: 1, gold: 1, drop: 1, elite: 1, desc: 'A experiência pensada para o jogo.' },
-  dificil: { name: 'Difícil', hp: 1.45, dmg: 1.4, xp: 1.5, gold: 1.5, drop: 1.35, elite: 1.6, desc: 'Monstros bem mais fortes. +50% de XP e ouro, +35% de drops.' },
-  pesadelo: { name: 'Pesadelo', hp: 2.1, dmg: 1.9, xp: 2.2, gold: 2.2, drop: 1.7, elite: 2.4, desc: 'Para quem domina as mecânicas. +120% de XP e ouro, +70% de drops, mais elites.' }
+  facil: { name: 'Fácil', hp: .75, dmg: .65, regen: 1.5, xp: .8, gold: .8, drop: .9, elite: .6, desc: 'Monstros mais fracos. Recompensas menores.' },
+  normal: { name: 'Normal', hp: 1, dmg: 1, regen: 1, xp: 1, gold: 1, drop: 1, elite: 1, desc: 'A experiência pensada para o jogo.' },
+  dificil: { name: 'Difícil', hp: 1.45, dmg: 1.4, regen: .7, xp: 1.5, gold: 1.5, drop: 1.35, elite: 1.6, desc: 'Monstros bem mais fortes e vida volta mais devagar. +50% de XP e ouro, +35% de drops.' },
+  pesadelo: { name: 'Pesadelo', hp: 2.1, dmg: 1.9, regen: .45, xp: 2.2, gold: 2.2, drop: 1.7, elite: 2.4, desc: 'Para quem domina as mecânicas. Vida quase não volta sozinha. +120% de XP e ouro, +70% de drops, mais elites.' }
 };
 const QUALITY = [['Comum', 1, 'q0'], ['Bom', 1.15, 'q1'], ['Excelente', 1.3, 'q2'], ['Obra-prima', 1.5, 'q3']];
 const FOODQ = [['Comum', 1, 1], ['Saborosa', 1.25, 1.2], ['Deliciosa', 1.5, 1.4], ['Divina', 2, 1.7]];
@@ -113,9 +113,9 @@ const CROPS = {
   sem_nabo: { name: 'Sementes de Nabo', icon: 'F:21', crop: 'nabo', time: 240, yield: [2, 3], price: 8 }
 };
 Object.entries(CROPS).forEach(([k, c]) => itm(k, c.name, c.icon, 'seed', Math.ceil(c.price / 2)));
-itm('pocao_vida', 'Poção de Vida', 'D:115', 'pot', 8, { heal: .4, desc: 'Recupera 40% da vida.' });
-itm('pocao_energia', 'Poção de Energia', 'D:116', 'pot', 8, { mana: .5, desc: 'Recupera 50% da energia.' });
-itm('pocao_maior', 'Poção Maior', 'D:114', 'pot', 30, { heal: .7, mana: .7, desc: 'Recupera 70% da vida e da energia.' });
+itm('pocao_vida', 'Poção de Vida', 'D:115', 'pot', 8, { heal: .35, desc: 'Recupera 35% da vida. Recarga compartilhada de 12 s.' });
+itm('pocao_energia', 'Poção de Energia', 'D:116', 'pot', 8, { mana: .4, desc: 'Recupera 40% da energia. Recarga compartilhada de 12 s.' });
+itm('pocao_maior', 'Poção Maior', 'D:114', 'pot', 30, { heal: .6, mana: .6, desc: 'Recupera 60% da vida e da energia. Recarga compartilhada de 12 s.' });
 itm('antidoto', 'Antídoto', 'D:126', 'pot', 10, { cure: 1, desc: 'Remove veneno, queimadura, lentidão e enraizamento.' });
 itm('kit_fogueira', 'Kit de Fogueira', 'fogueira', 'misc', 8, { desc: 'Monta uma fogueira onde você estiver: cozinha pratos simples e ilumina a noite.' });
 
@@ -124,19 +124,19 @@ const DISHES = {
   espetinho: { name: 'Espetinho de Javali', icon: 'espeto', slot: 'food', ing: { carne_javali: 2, erva_doce: 1 }, dur: 600, fx: { atkP: .12 }, txt: '+12% de ATK', simple: 1 },
   sopa_cogumelo: { name: 'Sopa de Cogumelo', icon: 'sopa_cogumelo', slot: 'food', ing: { cogumelo: 2, leite: 1 }, dur: 600, fx: { atkmP: .12, mprP: .2 }, txt: '+12% de ATKM e +20% de regeneração de energia' },
   ensopado_picante: { name: 'Ensopado Picante', icon: 'ensopado', slot: 'food', ing: { carne_lobo: 1, pimenta: 1, nabo: 1 }, dur: 600, fx: { burn: .12 }, txt: '12% de chance de queimar o alvo a cada golpe' },
-  peixe_ervas: { name: 'Peixe Assado com Ervas', icon: 'peixe_assado', slot: 'food', ing: { peixe: 1, erva_doce: 1, sal: 1 }, dur: 600, fx: { defP: .15, regen: .006 }, txt: '+15% de DEF e regeneração de vida' },
+  peixe_ervas: { name: 'Peixe Assado com Ervas', icon: 'peixe_assado', slot: 'food', ing: { peixe: 1, erva_doce: 1, sal: 1 }, dur: 600, fx: { defP: .15, regen: .002 }, txt: '+15% de DEF e regeneração de vida' },
   torta_frutas: { name: 'Torta de Frutas', icon: 'torta', slot: 'food', ing: { fruta: 2, farinha: 1, ovo: 1 }, dur: 600, fx: { spdP: .08, gatherX: .1 }, txt: '+8% de velocidade e +10% de chance de coleta extra' },
   pao_cacador: { name: 'Pão do Caçador', icon: 'pao', slot: 'food', ing: { farinha: 2, mel: 1 }, dur: 900, fx: { xpP: .1 }, txt: '+10% de XP' },
   omelete: { name: 'Omelete do Ferreiro', icon: 'omelete', slot: 'food', ing: { ovo: 2, leite: 1, cenoura: 1 }, dur: 900, fx: { gatherS: .2, profX: .2 }, txt: '+20% de velocidade de coleta e de XP de profissão' },
-  ensopado_pantano: { name: 'Ensopado do Pântano', icon: 'sopa_pantano', slot: 'food', ing: { perna_sapo: 2, junco: 1, raiz: 1 }, dur: 600, fx: { hpP: .15, regen: .004 }, txt: '+15% de vida máxima e regeneração' },
+  ensopado_pantano: { name: 'Ensopado do Pântano', icon: 'sopa_pantano', slot: 'food', ing: { perna_sapo: 2, junco: 1, raiz: 1 }, dur: 600, fx: { hpP: .15, regen: .0015 }, txt: '+15% de vida máxima e regeneração' },
   mingau_cristal: { name: 'Mingau de Cristal', icon: 'mingau', slot: 'food', ing: { cristal_lodo: 1, leite: 1, trigo: 2 }, dur: 600, fx: { resP: .2 }, txt: '+20% de RES (defesa mágica)' },
   banquete: { name: 'Banquete de Pedravale', icon: 'banquete', slot: 'food', ing: { carne_javali: 1, peixe: 1, fruta: 1, farinha: 1, mel: 1, flor_lunar: 1 }, dur: 1200, fx: { allP: .06, xpP: .1 }, txt: '+6% em todos os atributos e +10% de XP' },
-  cha_ervas: { name: 'Chá de Erva-doce', icon: 'cha', slot: 'drink', ing: { erva_doce: 2 }, dur: 480, fx: { regen: .003 }, txt: 'Regeneração de vida leve', simple: 1 },
+  cha_ervas: { name: 'Chá de Erva-doce', icon: 'cha', slot: 'drink', ing: { erva_doce: 2 }, dur: 480, fx: { regen: .001 }, txt: 'Regeneração de vida leve', simple: 1 },
   cha_raiz: { name: 'Chá de Raiz-amarga', icon: 'cha', slot: 'drink', ing: { raiz: 1, mel: 1 }, dur: 600, fx: { immPoison: 1, resP: .05 }, txt: 'Imunidade a veneno e +5% de RES' },
   caldo_osso: { name: 'Caldo de Osso', icon: 'caldo', slot: 'drink', ing: { po_osso: 1, cenoura: 1, sal: 1 }, dur: 600, fx: { immSlow: 1, hpP: .08 }, txt: 'Imunidade a lentidão e congelamento, +8% de vida' },
   suco_frutas: { name: 'Suco de Frutas', icon: 'suco', slot: 'drink', ing: { fruta: 3 }, dur: 600, fx: { mprP: .25 }, txt: '+25% de regeneração de energia', simple: 1 },
   infusao_lunar: { name: 'Infusão Lunar', icon: 'infusao', slot: 'drink', ing: { flor_lunar: 1, mel: 1 }, dur: 600, fx: { crit: .08 }, txt: '+8% de crítico' },
-  gororoba: { name: 'Gororoba', icon: 'gororoba', slot: 'food', ing: {}, dur: 120, fx: { regen: .001 }, txt: 'Regeneração mínima. Pelo menos enche a barriga.' }
+  gororoba: { name: 'Gororoba', icon: 'gororoba', slot: 'food', ing: {}, dur: 120, fx: { regen: .0005 }, txt: 'Regeneração mínima. Pelo menos enche a barriga.' }
 };
 Object.entries(DISHES).forEach(([k, d]) => itm(k, d.name, d.icon, 'dish', 10 + Object.values(d.ing).reduce((a, b) => a + b, 0) * 6, { dish: k }));
 
@@ -246,8 +246,8 @@ const MOBS = {
   lobo_alfa: { name: 'Lobo Alfa', spr: 'lobo_alfa', scale: 1.25, hp: 80, atk: 12, def: 4, res: 3, spd: 60, rng: 16, aggro: 120, cd: 1.3, wind: .4, xp: 2.2, gold: 2, ai: 'pack', alpha: 1, beast: 1, enrage: 1, drops: [['pele_lobo', .9, 2, 3], ['presa_lobo', .7, 1, 2], ['carne_lobo', .8, 1, 2]], tip: 'Uiva para fortalecer a matilha. Interrompa o uivo com golpes.' },
   cogumelo: { name: 'Cogumelo Esporento', spr: 'cogumelo', hp: 38, atk: 8, dmg: 'mag', def: 2, res: 4, spd: 22, rng: 90, aggro: 120, cd: 2.4, wind: .6, xp: 1.2, gold: 1, ai: 'spore', ranged: 1, weak: ['fogo'], drops: [['esporo', .8, 1, 2], ['cogumelo', .5, 1, 2]], tip: 'Esporos deixam uma nuvem de lentidão. Explode ao morrer.' },
   aranha: { name: 'Aranha do Bosque', spr: 'D:122', hp: 36, atk: 8, def: 2, res: 2, spd: 48, rng: 12, aggro: 110, cd: 1.4, wind: .4, xp: 1.2, gold: 1, ai: 'spider', poison: 1, beast: 1, drops: [['teia', .8, 1, 2]], tip: 'Lança teia que prende. Esquive para escapar.' },
-  toco: { name: 'Toco Vivo', spr: 'toco', hp: 70, atk: 11, def: 6, res: 2, spd: 24, rng: 16, aggro: 24, cd: 2, wind: .8, xp: 1.6, gold: 1.4, ai: 'ambush', weak: ['fogo'], drops: [['seiva', .8, 1, 1], ['carvalho', .6, 1, 2]], tip: 'Disfarça-se de árvore. Repare nas árvores diferentes.' },
-  duende: { name: 'Duende Ladrão', spr: 'duende', hp: 30, atk: 5, def: 2, res: 2, spd: 66, rng: 12, aggro: 120, cd: 1, wind: .25, xp: 1.5, gold: 3, ai: 'thief', drops: [['cristal_mana', .05, 1, 1]], tip: 'Rouba ouro e foge. Derrote-o para recuperar.' },
+  toco: { name: 'Bambu Vivo', spr: 'toco', hp: 70, atk: 11, def: 6, res: 2, spd: 24, rng: 16, aggro: 24, cd: 2, wind: .8, xp: 1.6, gold: 1.4, ai: 'ambush', weak: ['fogo'], drops: [['seiva', .8, 1, 1], ['carvalho', .6, 1, 2]], tip: 'Disfarça-se de bambu no Bosque. Desconfie de um bambu solto no meio da mata.' },
+  duende: { name: 'Guaxinim Ladrão', spr: 'duende', hp: 30, atk: 5, def: 2, res: 2, spd: 66, rng: 12, aggro: 120, cd: 1, wind: .25, xp: 1.5, gold: 3, ai: 'thief', drops: [['cristal_mana', .05, 1, 1]], tip: 'Rouba ouro e foge. Derrote-o para recuperar.' },
   morcego: { name: 'Morcego', spr: 'D:120', hp: 22, atk: 7, def: 1, res: 1, spd: 78, fly: 1, rng: 10, aggro: 110, cd: 1.1, wind: .25, xp: .9, gold: .8, ai: 'bat', beast: 1, drops: [['asa', .7, 1, 1]], tip: 'Voa em rasantes rápidos.' },
   golem: { name: 'Golem de Pedra', spr: 'golem', scale: 1.2, hp: 90, atk: 14, def: 14, res: 2, spd: 22, rng: 18, aggro: 90, cd: 2.2, wind: .9, xp: 1.8, gold: 1.6, ai: 'posture', posture: 60, enrage: 1, drops: [['nucleo', .45, 1, 1], ['pedra', .8, 2, 3], ['ferro', .4, 1, 2]], tip: 'Postura: quase imune a dano físico até a guarda quebrar. Magia funciona bem.' },
   lodo: { name: 'Lodo de Cristal', spr: 'gosma_cristal', hp: 45, atk: 9, dmg: 'mag', def: 4, res: 14, spd: 28, rng: 12, aggro: 80, cd: 1.5, wind: .45, xp: 1.4, gold: 1.2, ai: 'reflect', weak: ['raio'], drops: [['cristal_lodo', .7, 1, 1], ['cristal', .2, 1, 1]], tip: 'Quando brilha, reflete projéteis mágicos. Ataque de perto ou espere.' },
@@ -316,7 +316,7 @@ const NODES = {
   pesca_lago: { name: 'Cardume', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 1, item: 'peixe', n: [1, 1], hits: 3, regrow: 40, rare: ['anel_gosma', .01], water: 1 },
   pesca_brejo: { name: 'Cardume do Brejo', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 2, item: 'bagre', n: [1, 1], hits: 3, regrow: 40, water: 1 },
   pesca_mina: { name: 'Lago Subterrâneo', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 3, item: 'peixe_cego', n: [1, 1], hits: 3, regrow: 50, water: 1 },
-  toco: { name: 'Carvalho', spr: 'T:28', fake: 1, solid: 1 }
+  toco: { name: 'Bambuzal', spr: 'T:28', fake: 1, solid: 1 }
 };
 
 /* ---------- NPCs ---------- */

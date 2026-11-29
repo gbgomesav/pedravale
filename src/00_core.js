@@ -40,6 +40,10 @@ function fr(name) {
 const iconCache = {};
 let atlasImg = null;
 function iconURL(name, scale = 3) {
+  if (typeof name === 'string' && name.indexOf(':') > 1) { // retratos e ícones de habilidade do Ninja Adventure
+    if (name.startsWith('face:')) return faceURL(name.slice(5), 1);
+    if (name.startsWith('sk:')) return skillURL(name.slice(3), 2);
+  }
   const k = name + '@' + scale;
   if (iconCache[k]) return iconCache[k];
   if (!atlasImg) return '';

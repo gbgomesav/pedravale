@@ -54,11 +54,10 @@ function updateAreas(dt) {
 
 /* ---------- jogador ---------- */
 function makePlayerSprite(scene) {
-  const c = CLASSES[P.cls];
-  P.shadow = scene.add.ellipse(P.x, P.y, 11, 4, 0x000000, .3).setDepth(3);
-  P.sprite = scene.add.sprite(P.x, P.y, 'atlas', fr(c.sprite)).setOrigin(.5, 1);
-  P.wpn = scene.add.sprite(P.x, P.y, 'atlas', fr(weaponIcon())).setOrigin(.2, .8).setScale(.75);
-  P.sprite.setDepth(P.y); P.wpn.setDepth(P.y + .1);
+  P.shadow = scene.add.ellipse(P.x, P.y, 11, 4, 0x000000, .3).setDepth(2);
+  P.sprite = actor(scene, ART.cls[P.cls], P.x, P.y).setDepth(P.y);
+  P.wpn = scene.add.image(P.x, P.y, { esp: 'w_sword', mag: 'w_wand', arq: 'w_bow' }[P.cls]).setOrigin(.5, .15).setVisible(false);
+  P.d4 = 0;
 }
 function weaponIcon() { const it = P.gear && P.gear.find(g => g.uid === P.eq.arma); return it ? GEAR[it.key].icon : CLASSES[P.cls].basic.icon; }
 function applyP(kind, t, v) {
@@ -138,6 +137,7 @@ function hitMob(m, mult, type, el, o = {}) {
   if (o.root) m.root = Math.max(m.root, m.def.boss ? o.root * .3 : o.root);
   if (o.freeze) m.freeze = Math.max(m.freeze, m.def.boss ? o.freeze * .3 : o.freeze);
   if (o.dot) m.dots.push(Object.assign({}, o.dot));
+  if (o.skill === 'basic' && P.cls === 'arq') gainRes(crit ? 3 : 1.5);
   if (o.arrow && P.st.poisonR && Math.random() < .2 + .06 * P.st.poisonR) m.dots.push({ dps: playerAtk('fis') * .12 * P.st.poisonR, t: 4, col: '#9be15d' });
   const fx = P.st.fx || {}; if (fx.burn && Math.random() < fx.burn) m.dots.push({ dps: playerAtk(type === 'mag' ? 'mag' : 'fis') * .2, t: 3, col: '#ff9a4a' });
   if (!o.noKnock && !m.def.boss && !m.def.static && m.postureMax === 0) { const a = Math.atan2(m.y - P.y, m.x - P.x); m.kx = Math.cos(a) * (o.heavy ? 90 : 35); m.ky = Math.sin(a) * (o.heavy ? 90 : 35); }
@@ -150,29 +150,42 @@ function hitMob(m, mult, type, el, o = {}) {
 }
 
 /* ---------- habilidades ---------- */
+/* alvo automático: perto, de preferência à frente e com linha de visão (não mira atrás de paredes) */
 function nearestMob(range, from = P, skip) {
-  let best = null, bd = range;
-  for (const m of G.mobs) { if (m.dead || m.untargetable || m.hidden || (skip && skip.has(m))) continue; const d = Math.hypot(m.x - from.x, m.y - from.y) - m.r; if (d < bd) { bd = d; best = m; } }
+  let best = null, bs = 1e9; const aim = from === P ? aimDir() : null;
+  for (const m of G.mobs) {
+    if (m.dead || m.untargetable || m.hidden || (skip && skip.has(m))) continue;
+    const d = Math.hypot(m.x - from.x, m.y - from.y) - m.r; if (d > range) continue;
+    let sc = d;
+    if (aim !== null) { const a = Math.atan2(m.y - from.y, m.x - from.x); sc += 34 * (1 - Math.cos(a - aim)); }
+    if (!los(from.x, from.y - 6, m.x, m.y - 6)) sc += 400;
+    if (sc < bs) { bs = sc; best = m; }
+  }
   return best;
 }
+function aimDir() { const v = moveVec(); return v.m > .25 ? Math.atan2(v.y, v.x) : P.face; }
 function faceTo(x, y) { P.face = Math.atan2(y - P.y, x - P.x); P.faceT = .5; }
 const fwd = () => ({ x: Math.cos(P.face), y: Math.sin(P.face) });
+/* projéteis: o.fx usa uma folha animada do Ninja Adventure; o.icon, um quadro do atlas */
+const PFX = { p_fire: Math.PI / 2, p_energy: Math.PI / 2, p_bigenergy: Math.PI / 2, p_icespike: 0, p_arrow: 0, p_plant: 0, p_shuriken: 0 };
 function shoot(o) {
-  const sc = G.scene, spr = sc.add.sprite(o.x, o.y, 'atlas', fr(o.icon)).setScale(o.scale || .7).setDepth(4e5);
+  const sc = G.scene; let spr;
+  if (o.fx) { const k = 'fx_' + o.fx; spr = sc.add.sprite(o.x, o.y, k, 0).setScale(o.scale || 1).setDepth(4e5); if (NAJ.actors[k].n > 1) spr.play(k + '_loop'); o.rot = 1; o.rotOff = PFX[o.fx] || 0; }
+  else spr = sc.add.sprite(o.x, o.y, 'atlas', fr(o.icon)).setScale(o.scale || .7).setDepth(4e5);
   const pr = Object.assign({ sprite: spr, dist: 0, hit: new Set(), r: 5 }, o); pr.vx = Math.cos(o.a); pr.vy = Math.sin(o.a);
   if (o.rot) spr.setRotation(o.a + (o.rotOff || 0)); if (o.tint) spr.setTint(o.tint);
   G.projs.push(pr); return pr;
 }
 function explode(pr) {
   for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - pr.x, m.y - pr.y) < pr.aoe + m.r) hitMob(m, pr.mult, pr.dtype, pr.el, Object.assign({ skill: pr.skill }, pr.opts));
-  ringFx(pr.x, pr.y, pr.aoe, pr.aoeCol || 0xff8a3a); burst(pr.x, pr.y, pr.aoeCol || 0xff8a3a, 10, 70, 50, .5); G.shake = Math.max(G.shake, .15); sfx('boom');
+  ringFx(pr.x, pr.y, pr.aoe, pr.aoeCol || 0xff8a3a); fxPlay('explo', pr.x, pr.y - 8, { scale: pr.aoe / 26 }); G.shake = Math.max(G.shake, .15); sfx('boom');
 }
 function ringFx(x, y, r, col, life = .35) {
   const g = G.scene.add.graphics().setDepth(4e5); let t = 0;
   G.fx.push({ g, upd: dt => { t += dt; const f = t / life; g.clear(); g.lineStyle(2, col, 1 - f); g.strokeCircle(x, y, r * (.3 + .7 * f)); return t < life; } });
 }
 G.fx = [];
-function updateFxList(dt) { for (let i = G.fx.length - 1; i >= 0; i--) if (!G.fx[i].upd(dt)) { G.fx[i].g.destroy(); G.fx.splice(i, 1); } }
+function updateFxList(dt) { for (let i = G.fx.length - 1; i >= 0; i--) if (!G.fx[i].upd(dt)) { if (G.fx[i].g) G.fx[i].g.destroy(); G.fx.splice(i, 1); } }
 function mastery(id) { return P.mast[id] || (P.mast[id] = { l: 1, x: 0 }); }
 const mDmg = id => 1 + .05 * (mastery(id).l - 1), mCd = id => 1 - .025 * (mastery(id).l - 1);
 function skillCost(id) { return Math.round(SK[id].cost * (1 - .02 * (mastery(id).l - 1))); }
@@ -186,66 +199,76 @@ const CAST = {
       const f = fwd(); let n = 0;
       for (const m of G.mobs) {
         if (m.dead || m.hidden) continue; const dx = m.x - P.x, dy = (m.y - 4) - (P.y - 4), d = Math.hypot(dx, dy);
-        if (d > rg + m.r) continue; if (d > 6 && (dx * f.x + dy * f.y) / d < .25) continue; hitMob(m, mult, 'fis', null, { skill: 'basic' }); n++;
+        if (d > rg + m.r) continue; if (d > 6 && (dx * f.x + dy * f.y) / d < .25) continue; if (hitMob(m, mult, 'fis', null, { skill: 'basic' })) n++;
       }
+      if (n) gainRes(2 + Math.min(2, n - 1));
       P.atkAnim = .25; P.atkKind = 'swing'; sfx('swing'); slashFx(); return true;
     }
     const crit = P.cls === 'arq' && P.nextCrit > 0; const o = { arrow: P.cls === 'arq', forceCrit: crit, critBonus: crit ? P.critBonus : 0, skill: 'basic' }; if (crit) P.nextCrit = 0;
-    shoot({ x: P.x, y: P.y - 8, a: P.face, speed: b.speed, range: rg + 20, owner: 'p', icon: b.kind === 'bolt' ? 'cristal_lodo' : 'T:119', rot: 1, rotOff: b.kind === 'bolt' ? 0 : Math.PI / 4, scale: b.kind === 'bolt' ? .5 : .7, mult, dtype: b.dmg, el: b.el, target: t, homing: t ? 7 : 0, opts: o, glow: b.kind === 'bolt', tint: b.kind === 'bolt' ? 0xc8b8ff : 0 });
-    P.atkAnim = .25; P.atkKind = 'cast'; sfx(b.kind === 'bolt' ? 'cast' : 'bow'); return true;
+    const bolt = b.kind === 'bolt';
+    shoot({ x: P.x + Math.cos(P.face) * 6, y: P.y - 8 + Math.sin(P.face) * 4, a: P.face, speed: b.speed, range: rg + 20, owner: 'p', fx: bolt ? 'p_energy' : 'p_arrow', scale: bolt ? .75 : 1, mult, dtype: b.dmg, el: b.el, target: t, homing: t ? 9 : 0, opts: o, glow: bolt, tint: bolt ? 0xd8c8ff : 0, onHit: bolt ? null : 'arrow' });
+    P.atkAnim = .25; P.atkKind = 'cast'; sfx(bolt ? 'cast' : 'bow'); return true;
   },
-  investida(r) { const t = nearestMob(110); if (t) faceTo(t.x, t.y); P.dash = { t: .26, a: P.face, speed: 300, hit: new Set(), mult: SK.investida.mult(r) * mDmg('investida'), heavy: 2 }; P.inv = .32; P.atkAnim = .3; P.atkKind = 'swing'; sfx('dash'); return true; },
-  giro(r) { const mult = SK.giro.mult(r) * mDmg('giro'); for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 38 + m.r) hitMob(m, mult, 'fis', null, { skill: 'giro' }); P.spin = .4; ringFx(P.x, P.y - 4, 40, 0xffffff); sfx('swing'); return true; },
-  grito(r) { P.sbuff.grito = 8; P.sbuff.gritoAtk = SK.grito.buff(r); P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .1); ringFx(P.x, P.y - 4, 60, 0xfeae34, .6); burst(P.x, P.y - 10, 0xfeae34, 12, 40, 60); sfx('shout'); return true; },
+  investida(r) { const t = nearestMob(110); if (t) faceTo(t.x, t.y); P.dash = { t: .26, a: P.face, speed: 300, hit: new Set(), mult: SK.investida.mult(r) * mDmg('investida'), heavy: 2 }; P.inv = .32; P.atkAnim = .3; P.atkKind = 'swing'; fxPlay('smoke', P.x, P.y - 6, { scale: .7 }); sfx('dash'); return true; },
+  giro(r) { const mult = SK.giro.mult(r) * mDmg('giro'); for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 38 + m.r) hitMob(m, mult, 'fis', null, { skill: 'giro' }); P.spin = .4; fxPlay('circ', P.x, P.y - 7, { scale: 2.4, fps: 16 }); sfx('swing'); return true; },
+  grito(r) { P.sbuff.grito = 8; P.sbuff.gritoAtk = SK.grito.buff(r); P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .1); ringFx(P.x, P.y - 4, 60, 0xfeae34, .6); fxPlay('boost', P.x, P.y - 10, { follow: P, dy: -10, tint: 0xffc070 }); sfx('shout'); return true; },
   sismo(r) {
     const t = nearestMob(60); if (t) faceTo(t.x, t.y); const f = fwd(), cx = P.x + f.x * 32, cy = P.y + f.y * 32, mult = SK.sismo.mult(r) * mDmg('sismo');
     for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 40 + m.r) hitMob(m, mult, 'fis', null, { stun: SK.sismo.stun(r), heavy: 3, skill: 'sismo', col: 0xc9a26a });
-    ringFx(cx, cy, 44, 0xc9a26a, .45); burst(cx, cy, 0x8a6a40, 18, 80, 60); G.shake = .45; P.atkAnim = .35; P.atkKind = 'slam'; sfx('boom'); return true;
+    fxPlay('spike', cx, cy - 18, { scale: 1.3, fps: 22 }); ringFx(cx, cy, 44, 0xc9a26a, .45); G.shake = .45; P.atkAnim = .35; P.atkKind = 'slam'; sfx('boom'); return true;
   },
-  fogo(r) { const t = nearestMob(170 * P.st.range); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 170, range: 180, owner: 'p', icon: 'fogueira', scale: .8, mult: SK.fogo.mult(r) * mDmg('fogo'), dtype: 'mag', el: 'fogo', target: t, homing: t ? 5 : 0, aoe: 30, glow: 1, skill: 'fogo', opts: { dot: { dps: playerAtk('mag') * .25 * (P.spec === 'piromante' ? 1.5 : 1), t: 3, col: '#ff9a4a' } } }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('fire'); return true; },
-  gelo(r) { const mult = SK.gelo.mult(r) * mDmg('gelo'); for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 56 + m.r) hitMob(m, mult, 'mag', 'gelo', { slow: SK.gelo.slow(r) * (P.spec === 'criomante' ? 1.4 : 1), skill: 'gelo', col: 0x9fe2ff }); ringFx(P.x, P.y - 4, 58, 0x9fe2ff, .5); burst(P.x, P.y - 6, 0xd9f4ff, 16, 90, 30); sfx('ice'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
+  fogo(r) { const t = nearestMob(170 * P.st.range); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x + Math.cos(P.face) * 6, y: P.y - 8, a: P.face, speed: 170, range: 180, owner: 'p', fx: 'p_fire', scale: 1, mult: SK.fogo.mult(r) * mDmg('fogo'), dtype: 'mag', el: 'fogo', target: t, homing: t ? 6 : 0, aoe: 30, glow: 1, skill: 'fogo', trail: 0xffb050, opts: { dot: { dps: playerAtk('mag') * .25 * (P.spec === 'piromante' ? 1.5 : 1), t: 3, col: '#ff9a4a' } } }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('fire'); return true; },
+  gelo(r) { const mult = SK.gelo.mult(r) * mDmg('gelo'); for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 56 + m.r) { hitMob(m, mult, 'mag', 'gelo', { slow: SK.gelo.slow(r) * (P.spec === 'criomante' ? 1.4 : 1), skill: 'gelo', col: 0x9fe2ff }); fxPlay('ice', m.x, m.y - 10, { scale: .8 }); } fxPlay('ice', P.x, P.y - 8, { scale: 3.4, fps: 20, alpha: .9 }); sfx('ice'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
   raio(r) {
     let cur = nearestMob(150 * P.st.range); if (!cur) { G.toast('Nenhum inimigo ao alcance'); return false; }
     faceTo(cur.x, cur.y); const hit = new Set(); let mult = SK.raio.mult(r) * mDmg('raio'), from = { x: P.x, y: P.y - 10 };
-    for (let j = 0; j <= SK.raio.jumps(r) && cur; j++) { hit.add(cur); boltFx(from.x, from.y, cur.x, cur.y - cur.h * .6); hitMob(cur, mult, 'mag', 'raio', { skill: 'raio', col: 0xffe45c }); from = { x: cur.x, y: cur.y - cur.h * .6 }; mult *= .9; cur = nearestMob(70, cur, hit); }
+    for (let j = 0; j <= SK.raio.jumps(r) && cur; j++) { hit.add(cur); boltFx(from.x, from.y, cur.x, cur.y - cur.h * .6); fxPlay('thunder', cur.x, cur.y - cur.h * .6 - 6, { scale: 1.2 }); hitMob(cur, mult, 'mag', 'raio', { skill: 'raio', col: 0xffe45c }); from = { x: cur.x, y: cur.y - cur.h * .6 }; mult *= .9; cur = nearestMob(70, cur, hit); }
     P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true;
   },
   meteoro(r) {
     const t = nearestMob(180); const cx = t ? t.x : P.x + Math.cos(P.face) * 80, cy = t ? t.y : P.y + Math.sin(P.face) * 80; faceTo(cx, cy);
     const mult = SK.meteoro.mult(r) * mDmg('meteoro');
     const T = tele('circle', { x: cx, y: cy, r: 46, life: .9, color: 0xff8a3a });
-    const rock = G.scene.add.sprite(cx + 60, cy - 160, 'atlas', fr('min_runico')).setScale(1.6).setDepth(5e5).setTint(0xff6a2a);
-    G.fx.push({ g: rock, upd: dt => { rock.x += (cx - rock.x) * dt * 6; rock.y += (cy - rock.y) * dt * 6; rock.angle += 8; return T.t < .88; } });
-    T.done = () => { for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 46 + m.r) hitMob(m, mult, 'mag', 'fogo', { heavy: 2, skill: 'meteoro', dot: { dps: playerAtk('mag') * .3, t: 3, col: '#ff9a4a' }, col: 0xff6a2a }); ringFx(cx, cy, 50, 0xff6a2a, .5); burst(cx, cy, 0xff7a2a, 26, 120, 90, .7); G.shake = .5; sfx('boom'); };
+    const rock = G.scene.add.sprite(cx + 60, cy - 160, 'fx_p_fire', 0).setScale(2.6).setDepth(5e5 + 1).play('fx_p_fire_loop'); rock.setRotation(Math.atan2(160, -60) + Math.PI / 2);
+    G.fx.push({ g: rock, upd: dt => { rock.x += (cx - rock.x) * dt * 6; rock.y += (cy - rock.y) * dt * 6; if (Math.random() < .6) burst(rock.x, rock.y, 0xffa040, 1, 10, 10, .3, 2); return T.t < .88; } });
+    T.done = () => { for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 46 + m.r) hitMob(m, mult, 'mag', 'fogo', { heavy: 2, skill: 'meteoro', dot: { dps: playerAtk('mag') * .3, t: 3, col: '#ff9a4a' }, col: 0xff6a2a }); fxPlay('explo', cx, cy - 14, { scale: 2.4 }); fxPlay('flam', cx - 18, cy - 6); fxPlay('flam', cx + 16, cy - 4); G.shake = .5; sfx('boom'); };
     P.atkAnim = .4; P.atkKind = 'cast'; sfx('cast'); return true;
   },
-  multi(r) { const t = nearestMob(180 * P.st.range); if (t) faceTo(t.x, t.y - 4); const n = SK.multi.n(r), sp = .9, mult = SK.multi.mult(r) * mDmg('multi'); for (let i = 0; i < n; i++) { const a = P.face - sp / 2 + sp * i / (n - 1); shoot({ x: P.x, y: P.y - 8, a, speed: 290, range: 170 * P.st.range, owner: 'p', icon: 'T:119', rot: 1, rotOff: Math.PI / 4, mult, dtype: 'fis', opts: { arrow: 1, skill: 'multi' } }); } P.atkAnim = .3; P.atkKind = 'cast'; sfx('bow'); return true; },
-  rolar(r) { let d = moveVec(); let a = d.m > .1 ? Math.atan2(d.y, d.x) : P.face + Math.PI; P.dash = { t: .28, a, speed: 260, roll: 1 }; P.inv = .38; P.nextCrit = 4; P.critBonus = SK.rolar.bonus(r); sfx('dash'); return true; },
-  perfura(r) { const t = nearestMob(260 * P.st.range); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 420, range: 300, owner: 'p', icon: 'D:131', rot: 1, rotOff: Math.PI / 2 + Math.PI / 4 - Math.PI / 4, scale: .8, mult: SK.perfura.mult(r) * mDmg('perfura'), dtype: 'fis', pierce: 1, r: 8, opts: { arrow: 1, heavy: 1, skill: 'perfura' }, tint: 0xfff09a }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true; },
+  multi(r) { const t = nearestMob(180 * P.st.range); if (t) faceTo(t.x, t.y - 4); const n = SK.multi.n(r), sp = .9, mult = SK.multi.mult(r) * mDmg('multi'); for (let i = 0; i < n; i++) { const a = P.face - sp / 2 + sp * i / (n - 1); shoot({ x: P.x, y: P.y - 8, a, speed: 290, range: 170 * P.st.range, owner: 'p', fx: 'p_arrow', mult, dtype: 'fis', opts: { arrow: 1, skill: 'multi' }, onHit: 'arrow' }); } P.atkAnim = .3; P.atkKind = 'cast'; sfx('bow'); return true; },
+  rolar(r) { let d = moveVec(); let a = d.m > .1 ? Math.atan2(d.y, d.x) : P.face + Math.PI; P.dash = { t: .28, a, speed: 260, roll: 1 }; P.inv = .38; P.nextCrit = 4; P.critBonus = SK.rolar.bonus(r); fxPlay('smoke', P.x, P.y - 6, { scale: .7 }); sfx('dash'); return true; },
+  perfura(r) { const t = nearestMob(260 * P.st.range); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 420, range: 300, owner: 'p', fx: 'p_arrow', scale: 1.5, mult: SK.perfura.mult(r) * mDmg('perfura'), dtype: 'fis', pierce: 1, r: 8, opts: { arrow: 1, heavy: 1, skill: 'perfura' }, tint: 0xfff09a, trail: 0xfff09a }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true; },
   chuva(r) {
     const t = nearestMob(190); const cx = t ? t.x : P.x + Math.cos(P.face) * 80, cy = t ? t.y : P.y + Math.sin(P.face) * 80; faceTo(cx, cy);
     const mult = SK.chuva.mult(r) * mDmg('chuva'); let k = 0;
-    tele('circle', { x: cx, y: cy, r: 44, life: 3.1, color: 0xfff0a0, tick: (T, dt) => { T.acc = (T.acc || 0) + dt; if (T.acc > .5) { T.acc = 0; k++; for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 44 + m.r) hitMob(m, mult, 'fis', null, { arrow: 1, skill: 'chuva', noKnock: 1 }); for (let i = 0; i < 6; i++) burst(cx + rand(-40, 40), cy + rand(-30, 30), 0xe8d6a8, 1, 5, 5, .3, 2); sfx('arrowRain'); } } });
+    tele('circle', { x: cx, y: cy, r: 44, life: 3.1, color: 0xfff0a0, tick: (T, dt) => { T.acc = (T.acc || 0) + dt; if (T.acc > .5) { T.acc = 0; k++; for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 44 + m.r) hitMob(m, mult, 'fis', null, { arrow: 1, skill: 'chuva', noKnock: 1 }); for (let i = 0; i < 5; i++) fallArrow(cx + rand(-38, 38), cy + rand(-28, 28)); sfx('arrowRain'); } } });
     P.atkAnim = .3; P.atkKind = 'cast'; return true;
   },
-  egide(r) { P.sbuff.egide = 3 + .5 * r; P.sbuff.egideRef = .15 + .05 * r; ringFx(P.x, P.y - 6, 22, 0x9fe2ff, .6); sfx('shield'); return true; },
-  furia(r) { P.sbuff.furia = 8; P.sbuff.furiaAtk = .3 + .05 * r; ringFx(P.x, P.y - 6, 30, 0xe84537, .6); sfx('shout'); return true; },
-  inferno(r) { const t = nearestMob(140); const cx = t ? t.x : P.x, cy = t ? t.y : P.y; area({ x: cx, y: cy, r: 48, life: 5, color: 0xff6a2a, owner: 'p', mult: SK.inferno.mult(r) * mDmg('inferno'), dtype: 'mag', el: 'fogo', skill: 'inferno', colTxt: 0xff8a3a }); G.fires.push({ x: cx, y: cy, t: 5 }); sfx('fire'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
-  prisao(r) { const t = nearestMob(150); if (!t) { G.toast('Nenhum inimigo ao alcance'); return false; } faceTo(t.x, t.y); hitMob(t, SK.prisao.mult(r) * mDmg('prisao'), 'mag', 'gelo', { freeze: 2.5 + .2 * r, skill: 'prisao', col: 0x9fe2ff }); ringFx(t.x, t.y - 6, 18, 0x9fe2ff, .5); sfx('ice'); return true; },
-  armadilha(r) { const f = fwd(); const tr = { x: P.x + f.x * 14, y: P.y + f.y * 14, mult: SK.armadilha.mult(r) * mDmg('armadilha'), t: 30, spr: G.scene.add.sprite(P.x + f.x * 14, P.y + f.y * 14, 'atlas', fr('T:117')).setDepth(2).setScale(.7) }; G.traps.push(tr); sfx('trap'); return true; },
-  arcana(r) { const t = nearestMob(240); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 380, range: 260, owner: 'p', icon: 'D:131', rot: 1, rotOff: Math.PI / 2, scale: .8, mult: SK.arcana.mult(r) * mDmg('arcana'), dtype: 'mista', el: 'arcano', pierce: 1, r: 8, glow: 1, tint: 0xc8b8ff, opts: { skill: 'arcana' } }); sfx('zap'); return true; }
+  egide(r) { P.sbuff.egide = 3 + .5 * r; P.sbuff.egideRef = .15 + .05 * r; fxPlay('shieldfx', P.x, P.y - 8, { scale: 1.6, follow: P, dy: -8, fps: 12 }); sfx('shield'); return true; },
+  furia(r) { P.sbuff.furia = 8; P.sbuff.furiaAtk = .3 + .05 * r; fxPlay('aura', P.x, P.y - 8, { scale: 1.5, follow: P, dy: -8, tint: 0xff6a6a }); sfx('shout'); return true; },
+  inferno(r) { const t = nearestMob(140); const cx = t ? t.x : P.x, cy = t ? t.y : P.y; area({ x: cx, y: cy, r: 48, life: 5, color: 0xff6a2a, owner: 'p', mult: SK.inferno.mult(r) * mDmg('inferno'), dtype: 'mag', el: 'fogo', skill: 'inferno', colTxt: 0xff8a3a, flames: 1 }); G.fires.push({ x: cx, y: cy, t: 5 }); sfx('fire'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
+  prisao(r) { const t = nearestMob(150); if (!t) { G.toast('Nenhum inimigo ao alcance'); return false; } faceTo(t.x, t.y); hitMob(t, SK.prisao.mult(r) * mDmg('prisao'), 'mag', 'gelo', { freeze: 2.5 + .2 * r, skill: 'prisao', col: 0x9fe2ff }); fxPlay('ice', t.x, t.y - 10, { scale: 1.4 }); sfx('ice'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
+  armadilha(r) { const f = fwd(); const tr = { x: P.x + f.x * 14, y: P.y + f.y * 14, mult: SK.armadilha.mult(r) * mDmg('armadilha'), t: 30, spr: G.scene.add.sprite(P.x + f.x * 14, P.y + f.y * 14, 'atlas', fr('ND:16')).setDepth(2).setScale(.8) }; G.traps.push(tr); sfx('trap'); return true; },
+  arcana(r) { const t = nearestMob(240); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 380, range: 260, owner: 'p', fx: 'p_arrow', scale: 1.5, mult: SK.arcana.mult(r) * mDmg('arcana'), dtype: 'mista', el: 'arcano', pierce: 1, r: 8, glow: 1, tint: 0xc8b8ff, trail: 0xc8b8ff, opts: { skill: 'arcana' } }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true; }
 };
+/* recurso por golpe: Vigor (espadachim) e Foco (arqueiro) vêm de acertar, não do tempo */
+function gainRes(n) { if (P.cls === 'mag') return; P.mp = Math.min(P.st.mp, P.mp + n); }
+function fallArrow(x, y) {
+  const s = G.scene.add.sprite(x + 10, y - 60, 'fx_p_arrow', 0).setDepth(4e5).setRotation(Math.atan2(60, -10)); let t = 0;
+  G.fx.push({ g: s, upd: dt => { t += dt; s.x = lerp(x + 10, x, t / .2); s.y = lerp(y - 60, y, t / .2); if (t >= .2) burst(x, y, 0xe8d6a8, 2, 15, 10, .25, 1); return t < .2; } });
+}
 function slashFx() {
-  const g = G.scene.add.graphics().setDepth(4e5), a = P.face, x = P.x, y = P.y - 6; let t = 0;
-  G.fx.push({ g, upd: dt => { t += dt; g.clear(); g.lineStyle(2, 0xffffff, 1 - t / .18); g.beginPath(); g.arc(x, y, 18, a - 1 + t * 5, a + .2 + t * 5); g.strokePath(); return t < .18; } });
+  const a = P.face, s = fxPlay('slash', P.x + Math.cos(a) * 12, P.y - 7 + Math.sin(a) * 9, { rot: a, scale: .9, fps: 22 });
+  if (s && Math.cos(a) < 0) s.setFlipY(true);
 }
 function boltFx(x0, y0, x1, y1) {
   const g = G.scene.add.graphics().setDepth(4e5); let t = 0; const pts = [];
   for (let k = 0; k <= 6; k++) pts.push({ x: lerp(x0, x1, k / 6) + (k % 6 ? rand(-5, 5) : 0), y: lerp(y0, y1, k / 6) + (k % 6 ? rand(-5, 5) : 0) });
-  G.fx.push({ g, upd: dt => { t += dt; g.clear(); g.lineStyle(2, 0xfff6a0, 1 - t / .25); g.strokePoints(pts); return t < .25; } });
+  G.fx.push({ g, upd: dt => { t += dt; g.clear(); g.lineStyle(3, 0xfff6a0, .5 * (1 - t / .25)); g.strokePoints(pts); g.lineStyle(1, 0xffffff, 1 - t / .25); g.strokePoints(pts); return t < .25; } });
 }
 function tryCast(id) {
-  if (G.mode !== 'play' || G.paused || P.dead || P.dash || P.status.stun > 0 || P.status.freeze > 0) return false;
+  if (G.mode !== 'play' || G.paused || P.dead || G.changing) return false;
+  if (P.dash) { if (id !== 'basic') P.buf = { id, t: .35 }; return false; } // guarda o comando e solta ao fim da esquiva
+  if (P.status.stun > 0 || P.status.freeze > 0) return false;
   if ((P.cds[id] || 0) > 0) return false;
   let cost = 0, r = 1;
   if (id !== 'basic') {
@@ -274,6 +297,17 @@ function moveVec() {
   if (kx || ky) { const l = Math.hypot(kx, ky); x = kx / l; y = ky / l; }
   const m = Math.min(1, Math.hypot(x, y)); return { x, y, m };
 }
+/* regeneração: nada de vida em combate; energia do mago por tempo, a dos outros por acerto */
+function regenTick(dt) {
+  const fx = P.st.fx || {}, D = DIFFS[P.diff], out = P.combatT > 6, vila = G.map.id === 'vila';
+  const nearFire = G.fires.some(f => Math.hypot(f.x - P.x, f.y - P.y) < 34);
+  let mp = P.st.mpr * (P.cls === 'mag' ? 1 : .5);
+  if (out) mp += P.st.mp * (vila ? .08 : .03);
+  P.mp = Math.min(P.st.mp, P.mp + mp * dt);
+  let hp = fx.regen || 0;
+  if (P.combatT > 8) hp += (vila ? .06 : nearFire ? .035 : .01) * (D.regen || 1);
+  P.hp = Math.min(P.st.hp, P.hp + P.st.hp * hp * dt);
+}
 function updatePlayer(dt) {
   if (P.dead) { P.deadT -= dt; if (P.deadT <= 0) G.respawn(); return; }
   for (const k in P.cds) P.cds[k] = Math.max(0, P.cds[k] - dt);
@@ -286,48 +320,47 @@ function updatePlayer(dt) {
   if (S.poison) { S.poison.t -= dt; P.hp -= S.poison.dps * S.poison.stacks * dt * .5; if (S.poison.t <= 0) S.poison = null; }
   if (S.burn) { S.burn.t -= dt; P.hp -= S.burn.dps * dt; if (S.burn.t <= 0) S.burn = null; }
   if (P.hp <= 0) { killPlayer(); return; }
-  // regeneração
-  const fx = P.st.fx || {};
-  P.mp = Math.min(P.st.mp, P.mp + P.st.mpr * dt * (P.combatT > 4 ? 2 : 1));
-  const regen = (fx.regen || 0) + (P.combatT > 5 ? .015 : 0) + (G.map.id === 'vila' ? .05 : 0);
-  P.hp = Math.min(P.st.hp, P.hp + P.st.hp * regen * dt);
+  regenTick(dt);
   // movimento
   let moving = false;
   if (P.dash) {
-    const d = P.dash; d.t -= dt; const s = d.speed * dt; P.hitWall = 0; moveEnt(P, Math.cos(d.a) * s, Math.sin(d.a) * s, PR); P.face = d.a;
+    const d = P.dash; d.t -= dt; const s = d.speed * dt; P.hitWall = 0; moveEnt(P, Math.cos(d.a) * s, Math.sin(d.a) * s, PR, false, true); P.face = d.a;
     if (d.mult) for (const m of G.mobs) if (!m.dead && !d.hit.has(m) && Math.hypot(m.x - P.x, m.y - P.y) < 14 + m.r) { d.hit.add(m); hitMob(m, d.mult, 'fis', null, { heavy: d.heavy, skill: 'investida' }); }
-    if (d.t <= 0 || P.hitWall) P.dash = null; moving = true;
+    if (d.t <= 0 || (P.hitWall && !d.roll)) P.dash = null; moving = true;
   } else if (!(S.stun > 0) && !(S.freeze > 0) && !(S.root > 0)) {
     const v = moveVec();
     if (v.m > .12) {
-      const spd = P.st.spd * (S.slow > 0 ? .55 : 1) * v.m, l = Math.hypot(v.x, v.y);
-      moveEnt(P, v.x / l * spd * dt, v.y / l * spd * dt, PR);
+      const spd = P.st.spd * (S.slow > 0 ? .55 : 1) * Math.min(1, .35 + v.m), l = Math.hypot(v.x, v.y);
+      moveEnt(P, v.x / l * spd * dt, v.y / l * spd * dt, PR, false, true);
       if (P.faceT <= 0) P.face = Math.atan2(v.y, v.x); moving = true;
       if (G.channel) G.cancelChannel('move');
-      P.stepT = (P.stepT || 0) - dt; if (P.stepT <= 0) { P.stepT = .32; sfx('step', .25); }
+      P.stepT = (P.stepT || 0) - dt; if (P.stepT <= 0) { P.stepT = .3; sfx('step', .25); }
     }
   }
   if (P.pull) { const pl = P.pull; pl.t -= dt; moveEnt(P, (pl.x - P.x) * dt * 7, (pl.y - P.y) * dt * 7, PR); if (pl.t <= 0) P.pull = null; }
+  if (P.buf && !P.dash) { const b = P.buf; P.buf = null; if ((b.t -= dt) > 0) tryCast(b.id); } else if (P.buf) P.buf.t -= dt;
   if (G.atkHeld) tryCast('basic');
-  // sprite
-  const sp = P.sprite; P.walk = (P.walk || 0) + (moving ? dt * 14 : 0);
-  const bob = moving ? Math.abs(Math.sin(P.walk)) * 1.5 : 0;
-  sp.setPosition(Math.round(P.x), Math.round(P.y - bob)); sp.setDepth(P.y);
-  const left = Math.cos(P.face) < -.1; sp.setFlipX(left);
-  sp.setScale(1 + (moving ? Math.sin(P.walk * 2) * .04 : 0), 1 - (moving ? Math.sin(P.walk * 2) * .04 : 0));
-  if (P.dash && P.dash.roll) sp.setAngle((1 - P.dash.t / .28) * 360 * (left ? -1 : 1)); else if (!P.dead) sp.setAngle(0);
-  if (P.spin > 0) sp.setFlipX(Math.floor(P.spin * 20) % 2 === 0);
-  if (P.flashT <= 0) { if (P.inv > 0 && !P.dash) sp.setAlpha(.5 + .5 * Math.sin(G.time * 40)); else sp.setAlpha(1); if (P.sbuff.egide > 0) sp.setTint(0x9fe2ff); else if (P.sbuff.furia > 0) sp.setTint(0xff9a9a); else sp.clearTint(); }
-  const w = P.wpn; w.setPosition(Math.round(P.x + (left ? -4 : 4)), Math.round(P.y - 6 - bob)); w.setDepth(P.y + .1); w.setFlipX(left);
-  let wa = left ? 20 : -20;
-  if (P.atkAnim > 0) { const f = 1 - P.atkAnim / .3; wa = P.atkKind === 'swing' ? (left ? -1 : 1) * (-90 + 180 * clamp(f * 1.4, 0, 1)) : P.atkKind === 'slam' ? (left ? -1 : 1) * (-120 + 200 * f) : (left ? -45 : 45); }
-  w.setAngle(wa); w.setVisible(!P.dash || !P.dash.roll);
-  P.shadow.setPosition(P.x, P.y); P.shadow.setDepth(2);
+  // sprite: 4 direções do Ninja Adventure; posição sem arredondar (a câmera alinha o pixel)
+  const sp = P.sprite, atk = P.atkAnim > .06, roll = P.dash && P.dash.roll;
+  P.d4 = dirOf(P.face, atk ? null : P.d4);
+  if (P.spin > 0) P.d4 = [0, 3, 1, 2][Math.floor(P.spin * 18) % 4];
+  animate(sp, P.d4, moving, roll ? 'jump' : atk || P.spin > 0 ? 'atk' : null);
+  sp.setPosition(snap(P.x), snap(P.y)).setDepth(P.y).setAngle(0);
+  if (P.flashT <= 0) { if (P.inv > 0 && !P.dash) sp.setAlpha(.5 + .5 * Math.sin(G.time * 40)); else sp.setAlpha(roll ? .75 : 1); if (P.sbuff.egide > 0) sp.setTint(0x9fe2ff); else if (P.sbuff.furia > 0) sp.setTint(0xff9a9a); else sp.clearTint(); }
+  // arma só aparece durante o golpe, apontada para o alvo
+  const w = P.wpn;
+  if (atk && !roll) {
+    const f = clamp(1 - P.atkAnim / .3, 0, 1); let a = P.face;
+    if (P.atkKind === 'swing') a = P.face + (-1.3 + 2.6 * f) * (Math.cos(P.face) < -.2 ? -1 : 1);
+    else if (P.atkKind === 'slam') a = P.face - 1.6 + 1.6 * Math.min(1, f * 1.6);
+    const reach = P.cls === 'esp' ? 4 : 6;
+    w.setVisible(true).setPosition(P.x + Math.cos(a) * reach, P.y - 7 + Math.sin(a) * reach * .7).setRotation(a - Math.PI / 2).setDepth(P.y + (Math.sin(a) < -.3 ? -.5 : .5));
+  } else w.setVisible(false);
+  P.shadow.setPosition(snap(P.x), snap(P.y)); P.shadow.setDepth(2);
   if (P.sbuff.grito > 0 && Math.random() < dt * 10) burst(P.x + rand(-5, 5), P.y - 2, 0xfeae34, 1, 5, 30, .5, 1);
   if (S.poison && Math.random() < dt * 6) burst(P.x + rand(-4, 4), P.y - 10, 0x9be15d, 1, 5, 20, .5, 1);
   if (S.burn && Math.random() < dt * 8) burst(P.x + rand(-4, 4), P.y - 10, 0xff8a3a, 1, 5, 25, .5, 1);
 }
-
 /* ---------- monstros ---------- */
 function mobStats(type, lvl, elite) {
   const d = MOBS[type], D = DIFFS[P.diff], k = lvl - 1;
@@ -353,9 +386,13 @@ function makeMob(type, lvl, x, y, o = {}) {
   if (elite && elite.rapido) m.spdMul = 1.5;
   m.hp = m.maxhp; m.posture = m.postureMax;
   m.shadow = sc.add.ellipse(x, y, 10 * scale, 4 * scale, elite ? 0xfeae34 : 0x000000, elite ? .45 : .28).setDepth(2);
-  m.sprite = sc.add.sprite(x, y, 'atlas', fr(def.spr)).setOrigin(.5, 1).setScale(scale).setDepth(y);
+  m.akey = ART.mob[type];
+  m.sscale = scale * (ART.mobScale[type] || 1);
+  m.sprite = (m.akey ? actor(sc, m.akey, x, y) : sc.add.sprite(x, y, 'atlas', fr(def.spr)).setOrigin(.5, 1)).setScale(m.sscale).setDepth(y);
+  m.baseTint = ART.mobTint[type] || 0; if (m.baseTint) m.sprite.setTint(m.baseTint);
+  m.d4 = 0;
   if (def.crown) m.crown = sc.add.sprite(x, y, 'atlas', fr('coroa')).setOrigin(.5, 1).setScale(scale * .45).setDepth(y + 1);
-  if (m.state === 'hidden') { m.sprite.setFrame(fr('T:28')); m.untargetable = 1; m.shadow.setVisible(false); }
+  if (m.state === 'hidden') { m.sprite.setTexture('atlas', fr(ART.node.toco.t)); m.untargetable = 1; m.shadow.setVisible(false); }
   if (def.night && !isNight()) { m.sprite.setAlpha(.7); }
   G.mobs.push(m);
   return m;
@@ -365,11 +402,12 @@ function aggroMob(m) {
   m.state = 'chase';
   if (m.camp) for (const o of G.mobs) if (o !== m && !o.dead && o.camp === m.camp && o.state === 'idle' && Math.hypot(o.x - m.x, o.y - m.y) < 80) o.state = 'chase';
 }
-function revealAmbush(m) { m.state = 'chase'; m.untargetable = 0; m.sprite.setFrame(fr(m.def.spr)); m.shadow.setVisible(true); m.cd = .4; floatText(m.x, m.y - 20, 'Emboscada!', '#ffb547'); sfx('roar'); if (m.node) { m.node.fake = 0; } }
+function revealAmbush(m) { m.state = 'chase'; m.untargetable = 0; m.sprite.setTexture(m.akey, 0); m.sprite.amode = ''; m.shadow.setVisible(true); fxPlay('plant', m.x, m.y - 10); m.cd = .4; floatText(m.x, m.y - 20, 'Emboscada!', '#ffb547'); sfx('roar'); if (m.node) { m.node.fake = 0; } }
 function killMob(m) {
   if (m.dead) return;
   m.dead = true; m.hp = 0;
-  burst(m.x, m.y - m.h * .5, m.elite ? 0xfeae34 : 0xffe08a, m.def.boss ? 40 : 10, 70, 60, .7);
+  burst(m.x, m.y - m.h * .5, m.elite ? 0xfeae34 : 0xffe08a, m.def.boss ? 40 : 6, 70, 60, .7);
+  fxPlay('smoke', m.x, m.y - m.h * .45, { scale: Math.max(.8, m.scale * .8) });
   m.sprite.destroy(); m.shadow.destroy(); if (m.crown) m.crown.destroy(); if (m.bar) m.bar.destroy();
   if (m.stolen) { P.gold += m.stolen; floatText(m.x, m.y - 16, `+${m.stolen} ouro recuperado`, '#fee761'); }
   if (m.def.split) for (let i = 0; i < m.def.split; i++) { const c = makeMob('gosma', Math.max(1, m.lvl - 1), m.x + rand(-10, 10), m.y + rand(-8, 8), { minion: 1, camp: null }); c.state = 'chase'; c.xp = Math.round(c.xp * .4); }
@@ -389,7 +427,7 @@ function moveMob(m, tx, ty, spd, dt, stop = 0) {
   if (m.hitWall && !m.def.fly) { // contorna obstáculo
     const a = Math.atan2(dy, dx) + (m.side || (m.side = chance(.5) ? 1 : -1)) * 1.2; moveEnt(m, Math.cos(a) * s, Math.sin(a) * s, Math.min(m.r, 6));
   }
-  m.moving = true; if (Math.abs(dx) > 1) m.dir = dx < 0 ? -1 : 1; return false;
+  m.moving = true; m.ma = Math.atan2(dy, dx); return false;
 }
 function mobSpd(m) { return m.def.spd * (m.slow > 0 ? (P.spec === 'criomante' ? .4 : .5) : 1) * (m.spdMul || 1) * (m.buff > 0 ? 1.3 : 1) * (m.enraged ? 1.3 : 1); }
 function windup(m, life, kind, o) { m.state = 'wind'; m.t = life; m.windLife = life; m.tk = tele(kind, Object.assign({ x: m.x, y: m.y, life, owner: m }, o)); return m.tk; }
@@ -439,7 +477,7 @@ const AI = {
     MELEE(m, dt);
   },
   spore(m, dt) {
-    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 10, a: Math.atan2(P.y - m.y, P.x - m.x), speed: 110, range: 120, owner: 'm', icon: 'esporo', scale: .6, src: m, mult: 1, dtype: 'mag', onEnd: pr => area({ x: pr.x, y: pr.y, r: 22, life: 4, color: 0xd176d0, owner: 'm', slow: 1.2, dmg: m.atk * .25, tick: .6 }) }); } return; }
+    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 10, a: Math.atan2(P.y - m.y, P.x - m.x), speed: 110, range: 120, owner: 'm', fx: 'p_plant', tint: 0xe0a0ff, src: m, mult: 1, dtype: 'mag', onEnd: pr => area({ x: pr.x, y: pr.y, r: 22, life: 4, color: 0xd176d0, owner: 'm', slow: 1.2, dmg: m.atk * .25, tick: .6 }) }); } return; }
     if (m.dp < 50) moveMob(m, m.x - Math.cos(m.ap) * 40, m.y - Math.sin(m.ap) * 40, mobSpd(m), dt);
     else if (m.dp > m.def.rng) moveMob(m, P.x, P.y, mobSpd(m), dt, m.def.rng - 10);
     else if (m.cd <= 0) windup(m, m.def.wind, 'line', { a: m.ap, len: Math.min(m.dp, 110), w: 8, color: 0xd176d0 });
@@ -457,7 +495,7 @@ const AI = {
   thief(m, dt) {
     if (m.state === 'flee') {
       m.t -= dt; moveMob(m, m.tx, m.ty, mobSpd(m) * 1.15, dt);
-      if (m.t <= 0) { floatText(m.x, m.y - 14, 'Fugiu!', '#ff6a5a'); G.toast(`O duende fugiu com ${m.stolen} de ouro.`); m.stolen = 0; m.dead = true; m.sprite.destroy(); m.shadow.destroy(); if (m.camp) { m.camp.alive = m.camp.alive.filter(o => o !== m); m.camp.queue.push(G.time + 20); } }
+      if (m.t <= 0) { floatText(m.x, m.y - 14, 'Fugiu!', '#ff6a5a'); G.toast(`O guaxinim fugiu com ${m.stolen} de ouro.`); m.stolen = 0; m.dead = true; m.sprite.destroy(); m.shadow.destroy(); if (m.camp) { m.camp.alive = m.camp.alive.filter(o => o !== m); m.camp.queue.push(G.time + 20); } }
       return;
     }
     if (m.dp > 14) { moveMob(m, P.x, P.y, mobSpd(m), dt, 10); return; }
@@ -499,7 +537,7 @@ const AI = {
   },
   healer(m, dt) {
     if (m.state === 'heal') { m.t -= dt; if (m.t <= 0) { m.channel = 0; m.state = 'chase'; m.cd = 1.5; if (m.ht && !m.ht.dead) { m.ht.hp = Math.min(m.ht.maxhp, m.ht.hp + m.ht.maxhp * .3); floatText(m.ht.x, m.ht.y - m.ht.h, '+cura', '#7bd389'); burst(m.ht.x, m.ht.y - 8, 0x7bd389, 8, 30, 40); } } return; }
-    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 10, a: Math.atan2(P.y - m.y, P.x - m.x), speed: 130, range: 140, owner: 'm', icon: 'veneno', scale: .6, src: m, mult: 1, dtype: 'mag', glow: 1, onHitP: () => applyP('slow', 2) }); } return; }
+    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 10, a: Math.atan2(P.y - m.y, P.x - m.x), speed: 130, range: 140, owner: 'm', fx: 'p_energy', tint: 0x9be15d, scale: .7, src: m, mult: 1, dtype: 'mag', glow: 1, onHitP: () => applyP('slow', 2) }); } return; }
     m.healCd = (m.healCd || 3) - dt;
     if (m.healCd <= 0) { const t = G.mobs.filter(o => !o.dead && o !== m && Math.hypot(o.x - m.x, o.y - m.y) < 110 && o.hp < o.maxhp * .8).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (t) { m.healCd = 7; m.ht = t; m.state = 'heal'; m.t = 1.3; m.channel = 1; m.chDmg = 0; m.chTele = tele('circle', { x: t.x, y: t.y, r: 18, life: 1.3, color: 0x7bd389, follow: t, owner: m }); return; } }
     if (m.dp < 70) moveMob(m, m.x - Math.cos(m.ap) * 40, m.y - Math.sin(m.ap) * 40, mobSpd(m), dt);
@@ -517,7 +555,7 @@ const AI = {
   wisp(m, dt) {
     m.tpT = (m.tpT === undefined ? 2 : m.tpT) - dt;
     if (m.tpT <= 0) { m.tpT = rand(2.5, 3.5); burst(m.x, m.y - 6, 0x75e3ff, 8, 30, 30); for (let k = 0; k < 8; k++) { const a = rand(0, 6.28), d = rand(50, 80), x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d; if (!solidAt(x, y)) { m.x = x; m.y = y; break; } } burst(m.x, m.y - 6, 0x75e3ff, 8, 30, 30); m.cd = Math.min(m.cd, .5); }
-    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 8, a: Math.atan2(P.y - m.y, P.x - m.x), speed: 140, range: 140, owner: 'm', icon: 'cristal_lodo', scale: .5, src: m, mult: 1, dtype: 'mag', glow: 1, tint: 0x75e3ff }); } return; }
+    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 8, a: Math.atan2(P.y - m.y, P.x - m.x), speed: 140, range: 140, owner: 'm', fx: 'p_icespike', src: m, mult: 1, dtype: 'mag', glow: 1 }); } return; }
     if (m.cd <= 0 && m.dp < 130) windup(m, m.def.wind, 'line', { a: m.ap, len: m.dp, w: 6, color: 0x75e3ff });
   },
   shield(m, dt) {
@@ -526,7 +564,7 @@ const AI = {
     MELEE(m, dt);
   },
   archer(m, dt) {
-    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 8, a: m.wa, speed: 200, range: 160, owner: 'm', icon: 'T:119', rot: 1, rotOff: Math.PI / 4, scale: .7, src: m, mult: 1, dtype: 'fis' }); sfx('bow', .5); } return; }
+    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 8, a: m.wa, speed: 200, range: 160, owner: 'm', fx: 'p_arrow', tint: 0xd0d0d0, src: m, mult: 1, dtype: 'fis' }); sfx('bow', .5); } return; }
     if (m.dp < 60) moveMob(m, m.x - Math.cos(m.ap) * 50, m.y - Math.sin(m.ap) * 50, mobSpd(m), dt);
     else if (m.dp > 125) moveMob(m, P.x, P.y, mobSpd(m), dt, 110);
     else if (m.cd <= 0 && los(m.x, m.y - 6, P.x, P.y - 6)) { m.wa = m.ap; windup(m, .55, 'line', { a: m.wa, len: 150, w: 6 }); }
@@ -541,7 +579,7 @@ const AI = {
     if (m.state === 'raise') { m.t -= dt; if (m.t <= 0) { m.channel = 0; m.state = 'chase'; m.cd = 1.5; let n = 0; for (const c of G.corpses) { if (n >= 2 || Math.hypot(c.x - m.x, c.y - m.y) > 120) continue; const s = makeMob(c.type, c.lvl, c.x, c.y, { minion: 1 }); s.state = 'chase'; s.xp = Math.round(s.xp * .3); burst(c.x, c.y - 8, 0x9b4ca3, 10, 30, 40); c.t = 0; n++; } if (n) floatText(m.x, m.y - m.h, 'Erguei-vos!', '#d176d0'); } return; }
     m.raiseCd = (m.raiseCd || 3) - dt;
     if (m.raiseCd <= 0 && G.corpses.some(c => Math.hypot(c.x - m.x, c.y - m.y) < 120)) { m.raiseCd = 8; m.state = 'raise'; m.t = 1.6; m.channel = 1; m.chDmg = 0; m.chTele = tele('circle', { x: m.x, y: m.y, r: 30, life: 1.6, color: 0x9b4ca3, follow: m, owner: m }); return; }
-    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 10, a: Math.atan2(P.y - m.y, P.x - m.x), speed: 150, range: 160, owner: 'm', icon: 'essencia_sombria', scale: .6, src: m, mult: 1, dtype: 'mag', glow: 1 }); } return; }
+    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 10, a: Math.atan2(P.y - m.y, P.x - m.x), speed: 150, range: 160, owner: 'm', fx: 'p_energy', tint: 0xb070ff, scale: .8, src: m, mult: 1, dtype: 'mag', glow: 1 }); } return; }
     if (m.dp < 70) moveMob(m, m.x - Math.cos(m.ap) * 40, m.y - Math.sin(m.ap) * 40, mobSpd(m), dt);
     else if (m.dp > 120) moveMob(m, P.x, P.y, mobSpd(m), dt, 110);
     else if (m.cd <= 0) windup(m, m.def.wind, 'line', { a: m.ap, len: 130, w: 8, color: 0x9b4ca3 });
@@ -595,12 +633,12 @@ Object.assign(AI, {
   },
   boss_lich(m, dt) {
     const ph = bossPhase(m);
-    if (!m.onPhase) m.onPhase = p => { if (p === 1 && !m.phylDone) { m.invuln = 1; m.phyl = []; for (let k = 0; k < 2; k++) { const a = k * Math.PI + .6, x = m.home.x + Math.cos(a) * 80, y = m.home.y + Math.sin(a) * 50; const f = makeMob('ninho', 22, x, y, { minion: 1 }); f.def = Object.assign({}, MOBS.ninho, { name: 'Filactério', spr: 'filacterio', ai: 'static_x', drops: [] }); f.sprite.setFrame(fr('filacterio')).setScale(1.6); f.maxhp = f.hp = Math.round(500 * DIFFS[P.diff].hp); f.phylOf = m; m.phyl.push(f); } G.toast('O Lich está protegido! Destrua os dois filactérios.'); } };
+    if (!m.onPhase) m.onPhase = p => { if (p === 1 && !m.phylDone) { m.invuln = 1; m.phyl = []; for (let k = 0; k < 2; k++) { const a = k * Math.PI + .6, x = m.home.x + Math.cos(a) * 80, y = m.home.y + Math.sin(a) * 50; const f = makeMob('ninho', 22, x, y, { minion: 1 }); f.def = Object.assign({}, MOBS.ninho, { name: 'Filactério', spr: 'filacterio', ai: 'static_x', drops: [] }); f.sprite.setFrame(fr('filacterio')); f.sscale = 1.6; f.maxhp = f.hp = Math.round(500 * DIFFS[P.diff].hp); f.phylOf = m; m.phyl.push(f); } G.toast('O Lich está protegido! Destrua os dois filactérios.'); } };
     if (m.phyl && m.invuln && m.phyl.every(f => f.dead)) { m.invuln = 0; m.phylDone = 1; m.enraged = 1; G.toast('O Lich está vulnerável!'); G.shake = .5; }
     m.sumT = (m.sumT === undefined ? 7 : m.sumT) - dt;
     if (m.sumT <= 0) { m.sumT = ph ? 12 : 16; for (let i = 0; i < 3; i++) { const s = makeMob(pick(['esq_escudo', 'esq_arco']), 22, m.x + rand(-50, 50), m.y + rand(-30, 30), { minion: 1 }); s.state = 'chase'; s.xp = Math.round(s.xp * .3); } floatText(m.x, m.y - m.h, 'Levantem-se!', '#d176d0'); }
     if (ph === 2) { m.ringT = (m.ringT === undefined ? 3 : m.ringT) - dt; if (m.ringT <= 0) { m.ringT = 6; const x = m.x, y = m.y; let hit = 0; tele('ring', { x, y, r0: 10, r1: 200, w: 10, life: 2.4, color: 0x9b4ca3, tick: T => { if (!hit && T.cur && Math.abs(Math.hypot(P.x - x, P.y - y) - T.cur) < 8 && P.inv <= 0) { hit = 1; hurtPlayer(m, 1.4, 'mag'); applyP('silence', 2); } } }); } }
-    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd * (ph ? .75 : 1); const n = ph ? 5 : 3; for (let i = 0; i < n; i++) shoot({ x: m.x, y: m.y - 14, a: m.wa + (i - (n - 1) / 2) * .22, speed: 150, range: 200, owner: 'm', icon: 'essencia_sombria', scale: .7, src: m, mult: .8, dtype: 'mag', glow: 1 }); } return; }
+    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd * (ph ? .75 : 1); const n = ph ? 5 : 3; for (let i = 0; i < n; i++) shoot({ x: m.x, y: m.y - 14, a: m.wa + (i - (n - 1) / 2) * .22, speed: 150, range: 200, owner: 'm', fx: 'p_energy', tint: 0xb070ff, scale: .9, src: m, mult: .8, dtype: 'mag', glow: 1 }); } return; }
     if (m.dp < 70) moveMob(m, m.x - Math.cos(m.ap) * 40, m.y - Math.sin(m.ap) * 40, mobSpd(m), dt);
     else if (m.dp > 140) moveMob(m, P.x, P.y, mobSpd(m), dt, 120);
     else if (m.cd <= 0) { m.wa = m.ap; windup(m, .7, 'cone', { a: m.wa, arc: .5, r: 160, color: 0x9b4ca3 }); }
@@ -634,34 +672,46 @@ function updateMob(m, dt) {
     } else if (m.state !== 'hidden' && (safe || (dh > leashR && m.state === 'chase'))) { m.state = 'return'; m.channel = 0; }
     else if (!(m.root > 0) || m.def.static) (AI[m.def.ai] || AI.melee)(m, dt);
   }
+  if (m.dead || !m.sprite.active) return; // morreu ou fugiu durante a própria IA (ladrão, reflexo da Égide)
   if (m.state === 'wind' && m.tk && !m.tk.follow && m.def.ai !== 'hopper' && m.def.ai !== 'boss_gosma') { m.tk.x = m.x; m.tk.y = m.y; }
-  // sprite
-  const s = m.sprite, bob = m.moving && !m.def.fly ? Math.abs(Math.sin(m.anim * 10)) * 1.2 : m.def.fly ? Math.sin(m.anim * 6) * 2 + 4 : 0;
-  s.setPosition(Math.round(m.x), Math.round(m.y - bob - (m.zoff || 0))); s.setDepth(m.y);
-  if (m.dir) s.setFlipX(m.def.spr.startsWith('D:') ? false : m.dir < 0);
-  if (m.state === 'wind' && m.windLife) { const f = 1 - m.t / m.windLife; s.setScale(m.scale * (1 + f * .12), m.scale * (1 - f * .08)); } else if (m.def.ai === 'hopper' || m.def.ai === 'reflect' || m.def.ai === 'boss_gosma') s.setScale(m.scale * (1 + Math.sin(m.anim * 6) * .05), m.scale * (1 - Math.sin(m.anim * 6) * .05)); else s.setScale(m.scale);
+  // sprite: animação em 4 direções; voadores flutuam, o resto não pula mais a cada passo
+  const s = m.sprite, hover = m.def.fly ? Math.sin(m.anim * 6) * 2 + 4 : 0;
+  s.setPosition(snap(m.x), snap(m.y - hover - (m.zoff || 0))).setDepth(m.y);
+  if (m.state !== 'hidden' && s.akey) {
+    const engaged = m.state === 'chase' || m.state === 'wind' || m.state === 'howl';
+    const a = m.state === 'wind' || (engaged && !m.moving) ? m.ap : m.moving ? m.ma : null;
+    if (a !== null && a !== undefined) m.d4 = dirOf(a, m.state === 'wind' ? null : m.d4);
+    animate(s, m.d4, m.moving || m.state === 'dash' || m.state === 'dive');
+  }
+  if (m.state === 'wind' && m.windLife) { const f = 1 - m.t / m.windLife; s.setScale(m.sscale * (1 + f * .1), m.sscale * (1 - f * .06)); } else s.setScale(m.sscale);
   if (m.flash > 0) s.setTintFill(0xffffff);
   else if (m.freeze > 0) s.setTint(0x9fe2ff); else if (m.stun > 0) s.setTint(0xfff09a); else if (m.state === 'wind' && Math.sin(m.anim * 30) > 0) s.setTint(0xff8a8a);
   else if (m.shine > 0) { if (Math.sin(m.anim * 20) > 0) s.setTintFill(0xe4edf9); else s.clearTint(); }
-  else if (m.enraged) s.setTint(0xff9a9a); else if (m.slow > 0) s.setTint(0xa8d8ff); else if (m.buff > 0) s.setTint(0xffd27a); else s.clearTint();
-  if (m.state !== 'hidden') { m.shadow.setPosition(m.x, m.y); m.shadow.setVisible(s.visible); }
+  else if (m.enraged) s.setTint(0xff9a9a); else if (m.slow > 0) s.setTint(0xa8d8ff); else if (m.buff > 0) s.setTint(0xffd27a); else if (m.baseTint) s.setTint(m.baseTint); else s.clearTint();
+  if (m.state !== 'hidden') { m.shadow.setPosition(snap(m.x), snap(m.y)); m.shadow.setVisible(s.visible); }
   if (m.crown) m.crown.setPosition(s.x, s.y - m.h * .95).setDepth(m.y + 1).setVisible(s.visible);
   if (m.def.night) s.setAlpha(m.intangible ? .35 : isNight() ? 1 : .75);
 }
+/* água bloqueia o chão, mas projéteis passam por cima dela */
+function overOnly(x, y) { const m = G.map, tx = Math.floor(x / 16), ty = Math.floor(y / 16); return inb(m, tx, ty) && m.water[ty * m.w + tx] === 1; }
 function updateProjs(dt) {
   for (let i = G.projs.length - 1; i >= 0; i--) {
     const pr = G.projs[i];
-    if (pr.target && !pr.target.dead && pr.homing) { const want = Math.atan2(pr.target.y - pr.target.h * .4 - pr.y, pr.target.x - pr.x); let da = Math.atan2(Math.sin(want - pr.a), Math.cos(want - pr.a)); pr.a += clamp(da, -pr.homing * dt, pr.homing * dt); pr.vx = Math.cos(pr.a); pr.vy = Math.sin(pr.a); if (pr.rot) pr.sprite.setRotation(pr.a + (pr.rotOff || 0)); }
+    if (pr.target && !pr.target.dead && !pr.target.untargetable && pr.homing) { // curva mais fechada quanto mais perto: não fica orbitando o alvo
+      const tx = pr.target.x - pr.x, ty = pr.target.y - pr.target.h * .4 - pr.y, td = Math.hypot(tx, ty), want = Math.atan2(ty, tx);
+      const da = Math.atan2(Math.sin(want - pr.a), Math.cos(want - pr.a)), turn = pr.homing * (1 + 50 / Math.max(td, 8)) * dt;
+      pr.a += td < 18 ? da : clamp(da, -turn, turn); pr.vx = Math.cos(pr.a); pr.vy = Math.sin(pr.a); if (pr.rot) pr.sprite.setRotation(pr.a + (pr.rotOff || 0));
+    }
     const st = pr.speed * dt; pr.x += pr.vx * st; pr.y += pr.vy * st; pr.dist += st;
     pr.sprite.setPosition(pr.x, pr.y); if (!pr.rot) pr.sprite.angle += 6;
-    if (pr.icon === 'fogueira' && Math.random() < .5) burst(pr.x, pr.y, 0xffb050, 1, 10, 10, .3, 1);
+    if (pr.trail && Math.random() < .5) burst(pr.x, pr.y, pr.trail, 1, 10, 10, .3, 1);
     let done = false;
     if (pr.owner === 'p') {
       for (const m of G.mobs) {
         if (m.dead || pr.hit.has(m) || m.untargetable) continue;
         if (Math.hypot(m.x - pr.x, (m.y - m.h * .4) - pr.y) < m.r + pr.r + 3) {
           pr.hit.add(m);
-          if (m.shine > 0 && pr.dtype === 'mag') { floatText(m.x, m.y - m.h, 'Refletido!', '#e4edf9'); shoot({ x: pr.x, y: pr.y, a: pr.a + Math.PI, speed: pr.speed, range: 160, owner: 'm', icon: pr.icon, scale: pr.sprite.scaleX, src: m, mult: 1, dtype: 'mag', tint: 0xff8a8a }); done = true; break; }
+          if (m.shine > 0 && pr.dtype === 'mag') { floatText(m.x, m.y - m.h, 'Refletido!', '#e4edf9'); shoot({ x: pr.x, y: pr.y, a: pr.a + Math.PI, speed: pr.speed, range: 160, owner: 'm', icon: pr.icon, fx: pr.fx, scale: pr.sprite.scaleX, src: m, mult: 1, dtype: 'mag', tint: 0xff8a8a }); done = true; break; }
           if (pr.aoe) { explode(pr); done = true; break; }
           hitMob(m, pr.mult, pr.dtype, pr.el, Object.assign({ skill: pr.skill }, pr.opts));
           if (!pr.pierce) { done = true; break; }
@@ -671,7 +721,7 @@ function updateProjs(dt) {
       if (P.inv <= 0) { hurtPlayer(pr.src && !pr.src.dead ? pr.src : null, pr.src && !pr.src.dead ? pr.mult : (pr.src ? pr.src.atk : 10), pr.dtype); pr.onHitP && pr.onHitP(); }
       done = true;
     }
-    if (!done && (pr.dist > pr.range || solidAt(pr.x, pr.y + 6) && pr.dist > 12)) { if (pr.aoe) explode(pr); done = true; }
+    if (!done && (pr.dist > pr.range || pr.dist > 10 && solidAt(pr.x, pr.y + 7) && !overOnly(pr.x, pr.y + 7))) { if (pr.aoe) explode(pr); else if (pr.owner === 'p') burst(pr.x, pr.y, 0xe8d6a8, 3, 30, 20, .3, 1); done = true; }
     if (done) { pr.onEnd && pr.onEnd(pr); pr.sprite.destroy(); G.projs.splice(i, 1); }
   }
 }
@@ -717,9 +767,10 @@ function spawnInCamp(c, type, lvl, o = {}) {
     if (MOBS[type].fly || !blocked(x, y, 5)) { const m = makeMob(type, lvl, x, y, Object.assign({ camp: c }, o)); c.alive.push(m); return m; }
   }
 }
-function makeAmbush(n) { const m = makeMob('toco', randi(...REGIONS[G.map.id].lv), n.x * 16 + 8, n.y * 16 + 14, { camp: null }); m.node = n; n.fake = 1; G.scene.propLayer.removeTileAt(n.x, n.y); G.map.solid[n.y * G.map.w + n.x] = 1; m.home = { x: m.x, y: m.y }; }
+function makeAmbush(n) { const m = makeMob('toco', randi(...REGIONS[G.map.id].lv), n.x * 16 + 8, n.y * 16 + 15, { camp: null }); m.node = n; n.fake = 1; G.scene.propLayer.removeTileAt(n.x, n.y); G.map.solid[n.y * G.map.w + n.x] = 1; m.home = { x: m.x, y: m.y }; }
 function updateSpawns(dt) {
   const m = G.map; if (m.id === 'vila') return;
+  if (!G.scene) return;
   const cam = G.scene.cameras.main.worldView;
   const offscreen = (x, y) => x < cam.x - 24 || x > cam.right + 24 || y < cam.y - 24 || y > cam.bottom + 24;
   for (const c of m.camps) {
