@@ -1,0 +1,11 @@
+/* Guarda o jogo no aparelho para rodar sem internet. */
+const VERSION = 'pedravale2-fc22469a7d';
+const ASSETS = ["./", "index.html", "manifest.webmanifest", "game.js", "phaser.min.js", "assets/atlas.png", "assets/sfx/anvil.mp3", "assets/sfx/block.mp3", "assets/sfx/boom.mp3", "assets/sfx/bossDie.mp3", "assets/sfx/bow1.mp3", "assets/sfx/bow2.mp3", "assets/sfx/break.mp3", "assets/sfx/chop.mp3", "assets/sfx/click.mp3", "assets/sfx/close.mp3", "assets/sfx/coins.mp3", "assets/sfx/cook.mp3", "assets/sfx/craft.mp3", "assets/sfx/dash.mp3", "assets/sfx/die.mp3", "assets/sfx/eat.mp3", "assets/sfx/equip.mp3", "assets/sfx/error.mp3", "assets/sfx/hit1.mp3", "assets/sfx/hit2.mp3", "assets/sfx/hit3.mp3", "assets/sfx/hitm1.mp3", "assets/sfx/hitm2.mp3", "assets/sfx/hurt1.mp3", "assets/sfx/hurt2.mp3", "assets/sfx/kill.mp3", "assets/sfx/lvl.mp3", "assets/sfx/mastery.mp3", "assets/sfx/mine1.mp3", "assets/sfx/mine2.mp3", "assets/sfx/open.mp3", "assets/sfx/pluck1.mp3", "assets/sfx/pluck2.mp3", "assets/sfx/pop1.mp3", "assets/sfx/pop2.mp3", "assets/sfx/potion.mp3", "assets/sfx/quest.mp3", "assets/sfx/questDone.mp3", "assets/sfx/rare.mp3", "assets/sfx/splash.mp3", "assets/sfx/step0.mp3", "assets/sfx/step1.mp3", "assets/sfx/step2.mp3", "assets/sfx/step3.mp3", "assets/sfx/swing1.mp3", "assets/sfx/swing2.mp3", "assets/sfx/tick.mp3", "icons/apple-touch-icon.png", "icons/favicon-64.png", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png"];
+self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS))));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('pedravale') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
+self.addEventListener('fetch', e => {
+  const r = e.request; if (r.method !== 'GET' || new URL(r.url).origin !== self.location.origin) return;
+  if (r.mode === 'navigate') { e.respondWith(caches.open(VERSION).then(c => c.match('index.html')).then(x => x || fetch(r))); return; }
+  e.respondWith(caches.open(VERSION).then(c => c.match(r, { ignoreSearch: true }).then(hit => hit || fetch(r).then(res => { if (res.ok) c.put(r, res.clone()); return res; }))));
+});
