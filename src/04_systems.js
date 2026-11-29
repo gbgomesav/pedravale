@@ -350,7 +350,9 @@ bus.on('kill', m => {
   if (P.cls === 'esp' && !P.dead) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .02); // espadachim: 2% da vida por abate
   P.stats.kills++; P.best[m.type] = (P.best[m.type] || 0) + 1;
   const bk = P.best[m.type]; if (bk === 10) { gainXP(m.xp * 5); G.toast(`Bestiário: ${m.def.name} (10 abates) +XP`); } if (bk === 30) { P.gold += 100 + m.lvl * 10; G.toast(`Bestiário: ${m.def.name} completo! +ouro`); }
-  G.feed(`<b>${esc(m.def.name)}</b>${m.elite ? ' <span class="el">Elite</span>' : ''} +${fmt(xp)} XP${gold ? ` · +${gold} ouro` : ''}${got.length ? ' · ' + got.join(' · ') : ''}${G.streak.n > 2 ? ` · <span class="st">sequência ×${G.streak.n}</span>` : ''}`);
+  G.xpPop(xp); // só o XP sobe da cabeça do herói (o histórico de abates saiu)
+  for (const g of got) if (g.includes('<b>')) G.pop(g.replace(/<[^>]+>/g, ''), '#feae34'); // equipamento aparece; material só pisca a Bolsa
+  if (got.length) G.bagPulse();
   questProgress('kill', m.type, 1);
   gainXP(xp, m);
 });

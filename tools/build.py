@@ -16,7 +16,7 @@ for f in sorted(glob.glob('src/*.js')):
     js += f'\n/* ---- {os.path.basename(f)} ---- */\n' + open(f, encoding='utf-8').read()
 tpl = open('tools/index.template.html', encoding='utf-8').read()
 import base64
-for fn, mime in (('kenney-pixel.ttf', 'font/ttf'), ('kenney-high.ttf', 'font/ttf'), ('pixelify-sans.woff2', 'font/woff2')):
+for fn, mime in (('kenney-pixel.ttf', 'font/ttf'), ('kenney-high.ttf', 'font/ttf'), ('pixelify-sans.woff2', 'font/woff2'), ('mplus-rounded-700.woff2', 'font/woff2')):
     tpl = tpl.replace(f'url(assets/fonts/{fn})', f'url(data:{mime};base64,' + base64.b64encode(open(f'assets/fonts/{fn}', 'rb').read()).decode() + ')')
 
 BUILD = hashlib.sha256(js.encode()).hexdigest()[:8]

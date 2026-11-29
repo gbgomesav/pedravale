@@ -31,26 +31,42 @@ G.logErr = (e, where) => {
 G.errReport = () => { try { return JSON.parse(store.get(EKEY) || '[]'); } catch (e) { return []; } };
 addEventListener('error', ev => G.logErr(ev.error || ev.message, 'window'));
 addEventListener('unhandledrejection', ev => G.logErr(ev.reason, 'promise'));
-/* ---------- música por região (Ninja Adventure, CC0) ---------- */
+/* ---------- música por região (Ninja Adventure, CC0) ----------
+   Toca num elemento <audio> comum, não no Web Audio: no iPhone com a chave de silencioso ligada o Web Audio
+   fica mudo, e tocar mídia comum faz o sistema tratar o jogo como "reprodução", liberando também os efeitos. */
 const MUSIC = ['title', 'vila', 'campina', 'bosque', 'mina', 'pantano', 'ruinas', 'boss'];
-G.music = key => {
-  const sm = G.game && G.game.sound; if (!sm) return;
-  if (!G.settings.music) { if (G.curMusic) { G.curMusic.stop(); G.curMusic.destroy(); G.curMusic = null; } return; }
-  if (G.curMusic && G.curMusic.mkey === key) return;
-  if (G.curMusic) { try { G.curMusic.stop(); G.curMusic.destroy(); } catch (e) { } G.curMusic = null; }
-  try { const m = sm.add('mus_' + key, { loop: true, volume: key === 'boss' ? .4 : .3 }); m.mkey = key; m.play(); G.curMusic = m; } catch (e) { }
+const musEl = new Audio(); musEl.loop = true; musEl.preload = 'auto';
+const musBlob = {}; G.audioOk = false; G.audioErr = '';
+async function musURL(k) { // blob: evita problemas de mídia vinda do cache do site offline
+  if (musBlob[k]) return musBlob[k];
+  try { const r = await fetch(`assets/music/${k}.mp3`); if (!r.ok) throw new Error('HTTP ' + r.status); return (musBlob[k] = URL.createObjectURL(await r.blob())); }
+  catch (e) { G.audioErr = 'música: ' + (e.message || e); return `assets/music/${k}.mp3`; }
+}
+function musPlay() { if (!G.audioOk || !G.settings.music || !G.musKey) return; const p = musEl.play(); if (p && p.catch) p.catch(e => { G.audioErr = 'música: ' + (e.name || e.message); }); }
+G.music = async key => {
+  if (!G.settings.music) { musEl.pause(); G.musKey = null; return; }
+  if (G.musKey === key) { if (musEl.paused) musPlay(); return; }
+  G.musKey = key; const url = await musURL(key); if (G.musKey !== key) return;
+  musEl.src = url; musEl.volume = key === 'boss' ? .5 : .38; musPlay();
 };
+G.audioUnlock = () => {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
+  try { const sm = G.game && G.game.sound; if (sm && sm.context && sm.context.state !== 'running') sm.context.resume(); } catch (e) { G.audioErr = 'efeitos: ' + e.message; }
+  if (!G.audioOk) { G.audioOk = true; musPlay(); } else if (musEl.paused && G.musKey && G.settings.music) musPlay();
+};
+['pointerup', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, () => G.audioUnlock(), { capture: true, passive: true }));
+addEventListener('visibilitychange', () => { if (document.hidden) musEl.pause(); else musPlay(); });
+G.audioStatus = () => { const sm = G.game && G.game.sound; return `Efeitos: ${sm && sm.context ? (sm.context.state === 'running' ? 'ativos' : 'bloqueados (' + sm.context.state + ')') : 'sem Web Audio'} · Música: ${!G.settings.music ? 'desligada' : musEl.paused ? 'parada' : 'tocando'}${G.audioErr ? ' · último erro: ' + G.audioErr : ''}`; };
 /* posições alinhadas ao pixel da tela: movimento suave sem tremer o sprite */
 G.zoom = 3;
 const snap = v => Math.round(v * G.zoom) / G.zoom;
-G.audioUnlock = () => { try { const sm = G.scene && G.scene.sound; if (sm && sm.context && sm.context.state === 'suspended') sm.context.resume(); } catch (e) { } };
 
 class Boot extends Phaser.Scene {
   constructor() { super('boot'); }
   preload() {
     this.load.spritesheet('atlas', 'assets/atlas.png', { frameWidth: 16, frameHeight: 16 });
     loadArt(this);
-    for (const k of MUSIC) this.load.audio('mus_' + k, `assets/music/${k}.mp3`);
+    this.load.on('loaderror', f => G.logErr('falha ao carregar ' + f.key + ' (' + f.url + ')', 'carregamento'));
     for (const list of Object.values(SFX)) for (const k of list) this.load.audio(k, `assets/sfx/${k}.mp3`);
     const bar = document.getElementById('loadBar'); this.load.on('progress', v => { if (bar) bar.style.width = (v * 100) + '%'; });
   }
@@ -108,7 +124,8 @@ class World extends Phaser.Scene {
     const W = Math.round(innerWidth * G.dpr), H = Math.round(innerHeight * G.dpr);
     if (this.scale.width !== W || this.scale.height !== H) this.scale.resize(W, H);
     const c = this.game.canvas; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px';
-    let z = Math.max(2, Math.floor(H / 250)); if (W / z < 380) z = Math.max(2, Math.floor(W / 380)); // pelo menos ~250 px de mundo na altura
+    const div = [200, 240, 290][G.settings.cam || 0]; // câmera perto (padrão), média, longe: px de mundo na altura
+    let z = Math.max(2, Math.round(H / div)); if (W / z < 340) z = Math.max(2, Math.floor(W / 340));
     this.cameras.main.setZoom(z); this.cameras.main.setSize(W, H); G.zoom = z;
   }
   update(t, delta) {

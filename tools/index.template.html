@@ -4,6 +4,7 @@
 /* Layout: mundo em tela cheia (Phaser); HUD por cima com status no topo esquerdo, menus e minimapa no topo direito, joystick à esquerda e roda de ações à direita. Painéis em pergaminho. Visual único (pixel art), sem tema claro/escuro. */
 @font-face{font-family:KenneyPixel;src:url(assets/fonts/kenney-pixel.ttf) format('truetype');font-display:block}
 @font-face{font-family:Pixelify;src:url(assets/fonts/pixelify-sans.woff2) format('woff2');font-weight:400 700;font-display:block}
+@font-face{font-family:Rounded;src:url(assets/fonts/mplus-rounded-700.woff2) format('woff2');font-weight:700;font-display:block}
 @font-face{font-family:KenneyHigh;src:url(assets/fonts/kenney-high.ttf) format('truetype');font-display:block}
 :root{
   --ink:#3f2631; --ink2:#1d1320; --navy:#262b44; --slate:#52607c; --grey:#8b9bb4; --pale:#c0cbdc; --white:#fff3d6;
@@ -61,6 +62,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #topbtns{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:max(10px,env(safe-area-inset-right,0px));display:flex;gap:5px}
 .tb{position:relative;width:48px;height:48px;padding:0;background:var(--wood2);border:3px solid var(--ink);box-shadow:inset 0 -4px 0 var(--wood),inset 0 0 0 2px var(--tan);display:grid;place-items:center;align-content:center}
 .tb .ico{width:24px;height:24px}
+.tb.pulse{animation:bagp .5s}@keyframes bagp{30%{transform:scale(1.15);filter:brightness(1.4)}}
+#feed{display:none!important}
 .tb span{font-size:13px;line-height:11px;color:var(--white);text-shadow:1px 1px 0 var(--ink)}
 .tb .dot{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;background:var(--red);color:#fff;border:2px solid var(--ink);font-size:16px;line-height:16px;text-align:center}
 #minibox{position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);right:max(10px,env(safe-area-inset-right,0px));width:92px}
@@ -189,8 +192,10 @@ textarea,input{width:100%;background:#fbecd2;color:var(--ink);border:3px solid v
 textarea{min-height:90px;resize:vertical;font-size:13px}
 #dialog .dbox{width:min(620px,100%);background:var(--paper);color:var(--ink);border:4px solid var(--ink);box-shadow:inset 0 0 0 3px var(--tan);padding:12px 14px}
 .dhead{display:flex;gap:10px;align-items:center}.dhead .ico{width:56px;height:56px;background:var(--paper2);border:3px solid var(--ink)}
-.dhead b{display:block;font-family:var(--fh);font-weight:normal;font-size:30px}.dhead small{font-size:15px;color:#6a5058}
-.dtext p{margin:8px 0;font-size:19px}
+.dhead b{display:block;font-family:var(--fh);font-weight:normal;font-size:30px}.dhead small{font-family:Rounded,var(--f);font-weight:700;font-size:14px;color:#6a5058}
+#dialog .row .b{font-family:Rounded,var(--f);font-weight:700;font-size:15px}
+.dtext{font-family:Rounded,var(--f);font-weight:700;min-height:3.2em}.dtext p{margin:8px 0;font-size:18px;line-height:1.45;letter-spacing:.01em}.dtext em{font-style:normal;color:#a0522d}.dtext .nm{color:#2f6f8f}
+.dtext.typing p:last-child::after{content:'▍';animation:blink .6s steps(2) infinite}@keyframes blink{to{opacity:0}}
 #mg{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(10,6,14,.6)}
 #mg .mgb{width:min(420px,90vw);background:var(--paper);border:4px solid var(--ink);padding:14px;color:var(--ink);display:grid;gap:10px;text-align:center}
 .track{position:relative;height:28px;background:var(--paper2);border:3px solid var(--ink)}

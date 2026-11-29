@@ -3,7 +3,7 @@ const ATLAS = {"cols":64,"tile":16,"count":3680,"offsets":{"T":0,"D":132,"F":264
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = 'eae823aa';
+const BUILD = '23a55cf7';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -782,8 +782,10 @@ function treeOk(m, x, y) {
   for (let dx = 0; dx < 2; dx++) { const i = idx(m, x + dx, y - 1); if (m.props[i] || m.over[i] || m.solid[i]) return false; }
   return true;
 }
-function placeTree(m, x, y, kind) { // árvore 2x2: base sólida na camada de objetos, copa por cima dos personagens
+const TREE_NODE = { vila: 'arvore', campina: 'arvore', bosque: 'carvalho', pantano: 'arvore_escura', ruinas: 'arvore_antiga' };
+function placeTree(m, x, y, kind, asNode = true) { // árvore 2x2: base sólida na camada de objetos, copa por cima dos personagens; toda árvore pode ser cortada
   const T = ART.tree[kind];
+  if (asNode) { const type = TREE_NODE[m.id] || 'arvore'; m.nodes.push({ type, x, y, hits: NODES[type].hits || 1, depleted: 0, regrow: 0, w: 2, tree: kind }); }
   setProp(m, x, y, 'NN:' + T[2], 1); setProp(m, x + 1, y, 'NN:' + T[3], 1);
   if (inb(m, x, y - 1)) m.over[idx(m, x, y - 1)] = 'NN:' + T[0];
   if (inb(m, x + 1, y - 1)) m.over[idx(m, x + 1, y - 1)] = 'NN:' + T[1];
@@ -817,7 +819,7 @@ function addNode(m, type, x, y) {
   const N = NODES[type], i = idx(m, x, y);
   const node = { type, x, y, hits: N.hits || 1, depleted: 0, regrow: 0 }, A = ART.node[type] || {};
   m.nodes.push(node);
-  if (A.tree) { placeTree(m, x, y, A.tree); node.w = 2; }
+  if (A.tree) { placeTree(m, x, y, A.tree, false); node.w = 2; node.tree = A.tree; }
   else { m.props[i] = A.t || N.spr; m.ptint[i] = A.t ? 0 : N.tint || 0; if (N.solid) m.solid[i] = 1; }
   if (N.glow) m.lights.push({ x, y, r: 22, node });
   return node;
@@ -1010,8 +1012,8 @@ function fadeCanopy(scene) {
 function setNodeTile(n) {
   const sc = G.scene; if (!sc || !sc.propLayer) return;
   const N = NODES[n.type], A = ART.node[n.type] || {}, m = G.map, put = (f, x, y) => sc.propLayer.putTileAt(fr(f), x, y);
-  if (A.tree) {
-    const T = ART.tree[A.tree];
+  if (A.tree || n.tree) {
+    const T = ART.tree[n.tree || A.tree];
     if (n.depleted) { put('NN:194', n.x, n.y); put('NN:195', n.x + 1, n.y); sc.overLayer.removeTileAt(n.x, n.y - 1); sc.overLayer.removeTileAt(n.x + 1, n.y - 1); }
     else { put('NN:' + T[2], n.x, n.y); put('NN:' + T[3], n.x + 1, n.y); sc.overLayer.putTileAt(fr('NN:' + T[0]), n.x, n.y - 1); sc.overLayer.putTileAt(fr('NN:' + T[1]), n.x + 1, n.y - 1); }
     return; // tocos continuam sólidos
@@ -2274,7 +2276,9 @@ bus.on('kill', m => {
   if (P.cls === 'esp' && !P.dead) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .02); // espadachim: 2% da vida por abate
   P.stats.kills++; P.best[m.type] = (P.best[m.type] || 0) + 1;
   const bk = P.best[m.type]; if (bk === 10) { gainXP(m.xp * 5); G.toast(`Bestiário: ${m.def.name} (10 abates) +XP`); } if (bk === 30) { P.gold += 100 + m.lvl * 10; G.toast(`Bestiário: ${m.def.name} completo! +ouro`); }
-  G.feed(`<b>${esc(m.def.name)}</b>${m.elite ? ' <span class="el">Elite</span>' : ''} +${fmt(xp)} XP${gold ? ` · +${gold} ouro` : ''}${got.length ? ' · ' + got.join(' · ') : ''}${G.streak.n > 2 ? ` · <span class="st">sequência ×${G.streak.n}</span>` : ''}`);
+  G.xpPop(xp); // só o XP sobe da cabeça do herói (o histórico de abates saiu)
+  for (const g of got) if (g.includes('<b>')) G.pop(g.replace(/<[^>]+>/g, ''), '#feae34'); // equipamento aparece; material só pisca a Bolsa
+  if (got.length) G.bagPulse();
   questProgress('kill', m.type, 1);
   gainXP(xp, m);
 });
@@ -2301,7 +2305,7 @@ const decodeSave = s => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
 /* ===== Interface (DOM): HUD, controles, painéis, diálogos, tela inicial ===== */
 const $ = id => document.getElementById(id);
 G.joy = { x: 0, y: 0, id: null }; G.keys = {}; G.atkHeld = false;
-G.settings = Object.assign({ sound: 1, music: 1, nums: 1, btn: 1 }, (() => { try { return JSON.parse(store.get('pedravale2_cfg') || '{}'); } catch (e) { return {}; } })());
+G.settings = Object.assign({ sound: 1, music: 1, nums: 1, btn: 1, cam: 0 }, (() => { try { return JSON.parse(store.get('pedravale2_cfg') || '{}'); } catch (e) { return {}; } })());
 const saveCfg = () => store.set('pedravale2_cfg', JSON.stringify(G.settings));
 const btn = (label, data, cls = '', dis = false) => `<button type="button" class="b ${cls}" ${data} ${dis ? 'disabled' : ''}>${label}</button>`;
 const stName = { atk: 'ATK', atkm: 'ATKM', def: 'DEF', res: 'RES', hp: 'Vida', mp: 'Energia', crit: 'Crítico', spd: 'Veloc.', mpr: 'Regen.', ls: 'Roubo de vida', FOR: 'FOR', INT: 'INT', DES: 'DES', VIT: 'VIT', ESP: 'ESP' };
@@ -2313,7 +2317,12 @@ let toastT = 0;
 G.toast = (t, ms = 2600) => { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, ms); };
 G.banner = (a, b) => { $('bannerHost').innerHTML = `<div class="banner"><b>${esc(a)}</b><small>${esc(b || '')}</small></div>`; };
 G.feed = html => { const f = $('feed'), d = document.createElement('div'); d.innerHTML = html; f.prepend(d); while (f.children.length > 3) f.lastChild.remove(); setTimeout(() => d.remove(), 6500); };
-G.loot = (id, n) => { const d = itemDef(id); if (d) G.feed(`${ic(d.icon)} ${esc(itemName(id))} ×${n}`); };
+/* textos curtos que sobem da cabeça do herói e somem rápido */
+G.pops = [];
+G.pop = (txt, col = '#fff3d6') => { if (G.pops.length > 4) G.pops.shift(); G.pops.push({ txt, col, t: 0, life: 1.1 }); };
+G.xpPop = n => { const last = G.pops.find(p => p.xp && p.t < .6); if (last) { last.n += n; last.t = 0; last.txt = `+${fmt(last.n)} XP`; } else G.pops.push({ xp: 1, n, txt: `+${fmt(n)} XP`, col: '#a8e6ff', t: 0, life: .9 }); };
+G.bagPulse = () => { const b = document.querySelector('[data-open="bag"]'); if (!b) return; b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); };
+G.loot = (id, n) => { const d = itemDef(id); if (d) { G.pop(`+${n} ${itemName(id)}`); G.bagPulse(); } };
 
 /* ---------- controles de toque ---------- */
 function setupControls() {
@@ -2465,6 +2474,27 @@ function drawOverlay(dt) {
     const s = S(f.x + f.dx * f.t, f.y - f.t * 22); if (!s.ok) continue;
     x.globalAlpha = 1 - Math.pow(f.t / f.life, 2); label(f.txt, s.x, s.y, f.col, 18 * f.s * (1 + .3 * Math.max(0, .12 - f.t) / .12)); x.globalAlpha = 1;
   } else G.floats.length = 0;
+  // XP e coletas: presos à cabeça do herói, sobem e somem
+  const hs = S(P.x, P.y - 24);
+  for (let i = G.pops.length - 1; i >= 0; i--) {
+    const p = G.pops[i]; p.t += dt; if (p.t > p.life) { G.pops.splice(i, 1); continue; }
+    const k = p.t / p.life, row = G.pops.length - 1 - i;
+    x.globalAlpha = k < .6 ? 1 : 1 - (k - .6) / .4; label(p.txt, hs.x, hs.y - row * 15 - k * 16, p.col, p.xp ? 17 : 14); x.globalAlpha = 1;
+  }
+  offscreenArrows(x, S, wv, z);
+}
+/* setas na borda: inimigos fora da tela que estão atacando o herói */
+function offscreenArrows(x, S, wv, z) {
+  const W = innerWidth, H = innerHeight;
+  for (const m of G.mobs) {
+    if (m.dead || m.state === 'idle' || m.state === 'return' || m.state === 'hidden' || m.dp > 320) continue;
+    if (m.x > wv.x && m.x < wv.right && m.y > wv.y && m.y < wv.bottom) continue;
+    const s = S(m.x, m.y - 6), cx = W / 2, cy = H / 2, a = Math.atan2(s.y - cy, s.x - cx);
+    const px = clamp(s.x, 26, W - 26), py = clamp(s.y, 60, H - 26);
+    x.save(); x.translate(px, py); x.rotate(a); x.globalAlpha = m.state === 'wind' ? 1 : .75;
+    x.fillStyle = m.state === 'wind' ? '#ff4d3d' : '#feae34'; x.strokeStyle = '#1d1320'; x.lineWidth = 3;
+    x.beginPath(); x.moveTo(12, 0); x.lineTo(-7, -8); x.lineTo(-3, 0); x.lineTo(-7, 8); x.closePath(); x.stroke(); x.fill(); x.restore();
+  }
 }
 /* minimapa */
 let miniBase = null, miniId = '';
@@ -2611,10 +2641,11 @@ function pMenu() {
   const D = DIFFS[P.diff];
   $('pBody').innerHTML = `<div class="grid2"><section><h3>Jogo</h3><div class="row">${btn('Salvar agora', 'data-m="save"')}${btn('Voltar à vila (3 s)', 'data-m="recall"')}${btn('Tela inicial', 'data-m="title"', 'ghost')}</div>
     <h3>Dificuldade · ${D.name}</h3><div class="row">${Object.entries(DIFFS).map(([k, d]) => btn(d.name, `data-diff="${k}"`, k === P.diff ? '' : 'ghost', G.map.id !== 'vila')).join('')}</div><p class="note">${esc(D.desc)} ${G.map.id === 'vila' ? 'Pode trocar aqui na vila.' : 'Só dá para trocar na vila.'}</p>
-    <h3>Opções</h3><div class="row">${btn('Som: ' + (G.settings.sound ? 'ligado' : 'desligado'), 'data-m="sound"', 'ghost')}${btn('Música: ' + (G.settings.music ? 'ligada' : 'desligada'), 'data-m="music"', 'ghost')}${btn('Números de dano: ' + (G.settings.nums ? 'sim' : 'não'), 'data-m="nums"', 'ghost')}${btn('Botões: ' + ({ .85: 'pequenos', 1: 'médios', 1.15: 'grandes' }[G.settings.btn] || 'médios'), 'data-m="btn"', 'ghost')}</div>
+    <h3>Opções</h3><div class="row">${btn('Som: ' + (G.settings.sound ? 'ligado' : 'desligado'), 'data-m="sound"', 'ghost')}${btn('Música: ' + (G.settings.music ? 'ligada' : 'desligada'), 'data-m="music"', 'ghost')}${btn('Câmera: ' + ['perto', 'média', 'longe'][G.settings.cam || 0], 'data-m="cam"', 'ghost')}${btn('Números de dano: ' + (G.settings.nums ? 'sim' : 'não'), 'data-m="nums"', 'ghost')}${btn('Botões: ' + ({ .85: 'pequenos', 1: 'médios', 1.15: 'grandes' }[G.settings.btn] || 'médios'), 'data-m="btn"', 'ghost')}</div>
     <p class="note">Controles no teclado: WASD andar · Espaço atacar · 1–5 habilidades · Shift esquivar · E interagir · H/G poções · B bolsa · C personagem · Q missões · M mapa.</p></section>
     <section><h3>Código de save</h3><p class="note">Copie para guardar um backup ou levar o personagem para outro aparelho.</p><textarea id="exTxt" readonly>${encodeSave(serialize())}</textarea><div class="row">${btn('Copiar código', 'data-m="copy"')}<span class="note" id="copyMsg"></span></div>
     <h3>Estatísticas</h3><dl class="stats"><div><dt>Monstros derrotados</dt><dd>${fmt(P.stats.kills)}</dd></div><div><dt>Elites</dt><dd>${P.stats.elites}</dd></div><div><dt>Itens produzidos</dt><dd>${fmt(P.stats.crafts)}</dd></div><div><dt>Tempo de jogo</dt><dd>${Math.floor(P.play / 3600)}h ${Math.floor(P.play / 60) % 60}min</dd></div></dl>
+    <h3>Som</h3><p class="note" id="sndSt">${esc(G.audioStatus())}</p><div class="row">${btn('Testar som', 'data-m="sndtest"', 'ghost')}</div><p class="note">No iPhone, se continuar mudo, confira o volume de mídia e a chave de silencioso.</p>
     <h3>Relatório de erros</h3><p class="note">${(() => { const L = G.errReport(); return L.length ? `${L.length} registro(s). O último: ${esc(L[L.length - 1].m)}` : 'Nenhum erro registrado.'; })()}</p><div class="row">${btn('Copiar relatório', 'data-m="errcopy"', 'ghost')}${btn('Limpar', 'data-m="errclr"', 'ghost')}<span class="note" id="errMsg"></span></div>
     <p class="note">Arte do mundo, personagens, efeitos e músicas: pacote Ninja Adventure, de Pixel-boy e AAA (pixel-boy.itch.io, CC0). Fontes, ícones e sons: Kenney (kenney.nl, CC0). Motor: Phaser (MIT).</p></section></div>`;
 }
@@ -2725,8 +2756,10 @@ function panelClick(e) {
   else if (d.m === 'recall') { G.closeAll(); G.recall(); return; }
   else if (d.m === 'title') { G.save(true); G.closeAll(); G.toTitle(); return; }
   else if (d.m === 'sound') { G.settings.sound = G.settings.sound ? 0 : 1; saveCfg(); }
+  else if (d.m === 'cam') { G.settings.cam = ((G.settings.cam || 0) + 1) % 3; saveCfg(); G.scene && G.scene.fitZoom(); }
   else if (d.m === 'music') { G.settings.music = G.settings.music ? 0 : 1; saveCfg(); G.music(G.map.id); }
   else if (d.m === 'errclr') { store.del('pedravale2_err'); }
+  else if (d.m === 'sndtest') { G.audioUnlock(); G.settings.sound = 1; G.settings.music = 1; saveCfg(); sfx('questDone', .8); G.music(G.map.id); setTimeout(() => { const e = $('sndSt'); if (e) e.textContent = G.audioStatus(); }, 600); return; }
   else if (d.m === 'errcopy') { const txt = JSON.stringify({ v: typeof BUILD !== 'undefined' ? BUILD : '?', ua: navigator.userAgent, erros: G.errReport() }, null, 1); try { navigator.clipboard.writeText(txt).then(() => { $('errMsg').textContent = 'Copiado.'; }, () => { $('errMsg').textContent = 'Não foi possível copiar.'; }); } catch (e) { $('errMsg').textContent = 'Não foi possível copiar.'; } return; }
   else if (d.m === 'nums') { G.settings.nums = G.settings.nums ? 0 : 1; saveCfg(); }
   else if (d.m === 'btn') { G.settings.btn = G.settings.btn === 1 ? 1.15 : G.settings.btn === 1.15 ? .85 : 1; saveCfg(); renderActions(); }
@@ -2782,9 +2815,23 @@ G.talk = id => {
   if (id === 'vera') opts.push(btn('Bestiário', 'data-best="1"'));
   opts.push(btn('Tchau', 'data-bye="1"', 'ghost'));
   const dl = $('dialog'); dl.hidden = false; $('panel').hidden = true; document.body.classList.add('pop');
-  dl.innerHTML = `<div class="dbox"><div class="dhead">${ic(N.spr, 'big')}<div><b>${esc(N.name)}</b><small>${esc(N.role)}</small></div></div><div class="dtext">${lines.map(l => `<p>${esc(l)}</p>`).join('')}</div><div class="row">${opts.join('')}</div></div>`;
+  dl.innerHTML = `<div class="dbox"><div class="dhead">${ic(N.spr, 'big')}<div><b>${esc(N.name)}</b><small>${esc(N.role)}</small></div></div><div class="dtext typing">${lines.map(() => '<p></p>').join('')}</div><div class="row">${opts.join('')}</div></div>`;
+  typeLines(dl.querySelector('.dtext'), lines);
   sfx('open');
 };
+/* texto do diálogo aparecendo letra a letra; tocar no texto mostra tudo. Nomes de pessoas e lugares em cor. */
+const HL = (() => { const names = [...Object.values(NPCS).map(n => n.name.split(' ').pop()), ...Object.values(REGIONS).map(r => r.name)].sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); return new RegExp('(' + names.join('|') + ')', 'g'); })();
+const hl = t => esc(t).replace(HL, '<span class="nm">$1</span>');
+function typeLines(box, lines) {
+  const ps = [...box.querySelectorAll('p')]; let li = 0, ci = 0; clearInterval(G.typeT);
+  const finish = () => { clearInterval(G.typeT); ps.forEach((p, i) => p.innerHTML = hl(lines[i])); box.classList.remove('typing'); };
+  box.onclick = finish;
+  G.typeT = setInterval(() => {
+    if (li >= lines.length) return finish();
+    ci += 2; ps[li].textContent = lines[li].slice(0, ci);
+    if (ci >= lines[li].length) { ps[li].innerHTML = hl(lines[li]); li++; ci = 0; }
+  }, 30);
+}
 function dialogClick(e) {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset; sfx('click');
   if (d.turn) { turnInQuest(d.turn); G.closeAll(); }
@@ -2875,26 +2922,42 @@ G.logErr = (e, where) => {
 G.errReport = () => { try { return JSON.parse(store.get(EKEY) || '[]'); } catch (e) { return []; } };
 addEventListener('error', ev => G.logErr(ev.error || ev.message, 'window'));
 addEventListener('unhandledrejection', ev => G.logErr(ev.reason, 'promise'));
-/* ---------- música por região (Ninja Adventure, CC0) ---------- */
+/* ---------- música por região (Ninja Adventure, CC0) ----------
+   Toca num elemento <audio> comum, não no Web Audio: no iPhone com a chave de silencioso ligada o Web Audio
+   fica mudo, e tocar mídia comum faz o sistema tratar o jogo como "reprodução", liberando também os efeitos. */
 const MUSIC = ['title', 'vila', 'campina', 'bosque', 'mina', 'pantano', 'ruinas', 'boss'];
-G.music = key => {
-  const sm = G.game && G.game.sound; if (!sm) return;
-  if (!G.settings.music) { if (G.curMusic) { G.curMusic.stop(); G.curMusic.destroy(); G.curMusic = null; } return; }
-  if (G.curMusic && G.curMusic.mkey === key) return;
-  if (G.curMusic) { try { G.curMusic.stop(); G.curMusic.destroy(); } catch (e) { } G.curMusic = null; }
-  try { const m = sm.add('mus_' + key, { loop: true, volume: key === 'boss' ? .4 : .3 }); m.mkey = key; m.play(); G.curMusic = m; } catch (e) { }
+const musEl = new Audio(); musEl.loop = true; musEl.preload = 'auto';
+const musBlob = {}; G.audioOk = false; G.audioErr = '';
+async function musURL(k) { // blob: evita problemas de mídia vinda do cache do site offline
+  if (musBlob[k]) return musBlob[k];
+  try { const r = await fetch(`assets/music/${k}.mp3`); if (!r.ok) throw new Error('HTTP ' + r.status); return (musBlob[k] = URL.createObjectURL(await r.blob())); }
+  catch (e) { G.audioErr = 'música: ' + (e.message || e); return `assets/music/${k}.mp3`; }
+}
+function musPlay() { if (!G.audioOk || !G.settings.music || !G.musKey) return; const p = musEl.play(); if (p && p.catch) p.catch(e => { G.audioErr = 'música: ' + (e.name || e.message); }); }
+G.music = async key => {
+  if (!G.settings.music) { musEl.pause(); G.musKey = null; return; }
+  if (G.musKey === key) { if (musEl.paused) musPlay(); return; }
+  G.musKey = key; const url = await musURL(key); if (G.musKey !== key) return;
+  musEl.src = url; musEl.volume = key === 'boss' ? .5 : .38; musPlay();
 };
+G.audioUnlock = () => {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
+  try { const sm = G.game && G.game.sound; if (sm && sm.context && sm.context.state !== 'running') sm.context.resume(); } catch (e) { G.audioErr = 'efeitos: ' + e.message; }
+  if (!G.audioOk) { G.audioOk = true; musPlay(); } else if (musEl.paused && G.musKey && G.settings.music) musPlay();
+};
+['pointerup', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, () => G.audioUnlock(), { capture: true, passive: true }));
+addEventListener('visibilitychange', () => { if (document.hidden) musEl.pause(); else musPlay(); });
+G.audioStatus = () => { const sm = G.game && G.game.sound; return `Efeitos: ${sm && sm.context ? (sm.context.state === 'running' ? 'ativos' : 'bloqueados (' + sm.context.state + ')') : 'sem Web Audio'} · Música: ${!G.settings.music ? 'desligada' : musEl.paused ? 'parada' : 'tocando'}${G.audioErr ? ' · último erro: ' + G.audioErr : ''}`; };
 /* posições alinhadas ao pixel da tela: movimento suave sem tremer o sprite */
 G.zoom = 3;
 const snap = v => Math.round(v * G.zoom) / G.zoom;
-G.audioUnlock = () => { try { const sm = G.scene && G.scene.sound; if (sm && sm.context && sm.context.state === 'suspended') sm.context.resume(); } catch (e) { } };
 
 class Boot extends Phaser.Scene {
   constructor() { super('boot'); }
   preload() {
     this.load.spritesheet('atlas', 'assets/atlas.png', { frameWidth: 16, frameHeight: 16 });
     loadArt(this);
-    for (const k of MUSIC) this.load.audio('mus_' + k, `assets/music/${k}.mp3`);
+    this.load.on('loaderror', f => G.logErr('falha ao carregar ' + f.key + ' (' + f.url + ')', 'carregamento'));
     for (const list of Object.values(SFX)) for (const k of list) this.load.audio(k, `assets/sfx/${k}.mp3`);
     const bar = document.getElementById('loadBar'); this.load.on('progress', v => { if (bar) bar.style.width = (v * 100) + '%'; });
   }
@@ -2952,7 +3015,8 @@ class World extends Phaser.Scene {
     const W = Math.round(innerWidth * G.dpr), H = Math.round(innerHeight * G.dpr);
     if (this.scale.width !== W || this.scale.height !== H) this.scale.resize(W, H);
     const c = this.game.canvas; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px';
-    let z = Math.max(2, Math.floor(H / 250)); if (W / z < 380) z = Math.max(2, Math.floor(W / 380)); // pelo menos ~250 px de mundo na altura
+    const div = [200, 240, 290][G.settings.cam || 0]; // câmera perto (padrão), média, longe: px de mundo na altura
+    let z = Math.max(2, Math.round(H / div)); if (W / z < 340) z = Math.max(2, Math.floor(W / 340));
     this.cameras.main.setZoom(z); this.cameras.main.setSize(W, H); G.zoom = z;
   }
   update(t, delta) {

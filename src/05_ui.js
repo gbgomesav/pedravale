@@ -1,7 +1,7 @@
 /* ===== Interface (DOM): HUD, controles, painéis, diálogos, tela inicial ===== */
 const $ = id => document.getElementById(id);
 G.joy = { x: 0, y: 0, id: null }; G.keys = {}; G.atkHeld = false;
-G.settings = Object.assign({ sound: 1, music: 1, nums: 1, btn: 1 }, (() => { try { return JSON.parse(store.get('pedravale2_cfg') || '{}'); } catch (e) { return {}; } })());
+G.settings = Object.assign({ sound: 1, music: 1, nums: 1, btn: 1, cam: 0 }, (() => { try { return JSON.parse(store.get('pedravale2_cfg') || '{}'); } catch (e) { return {}; } })());
 const saveCfg = () => store.set('pedravale2_cfg', JSON.stringify(G.settings));
 const btn = (label, data, cls = '', dis = false) => `<button type="button" class="b ${cls}" ${data} ${dis ? 'disabled' : ''}>${label}</button>`;
 const stName = { atk: 'ATK', atkm: 'ATKM', def: 'DEF', res: 'RES', hp: 'Vida', mp: 'Energia', crit: 'Crítico', spd: 'Veloc.', mpr: 'Regen.', ls: 'Roubo de vida', FOR: 'FOR', INT: 'INT', DES: 'DES', VIT: 'VIT', ESP: 'ESP' };
@@ -13,7 +13,12 @@ let toastT = 0;
 G.toast = (t, ms = 2600) => { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, ms); };
 G.banner = (a, b) => { $('bannerHost').innerHTML = `<div class="banner"><b>${esc(a)}</b><small>${esc(b || '')}</small></div>`; };
 G.feed = html => { const f = $('feed'), d = document.createElement('div'); d.innerHTML = html; f.prepend(d); while (f.children.length > 3) f.lastChild.remove(); setTimeout(() => d.remove(), 6500); };
-G.loot = (id, n) => { const d = itemDef(id); if (d) G.feed(`${ic(d.icon)} ${esc(itemName(id))} ×${n}`); };
+/* textos curtos que sobem da cabeça do herói e somem rápido */
+G.pops = [];
+G.pop = (txt, col = '#fff3d6') => { if (G.pops.length > 4) G.pops.shift(); G.pops.push({ txt, col, t: 0, life: 1.1 }); };
+G.xpPop = n => { const last = G.pops.find(p => p.xp && p.t < .6); if (last) { last.n += n; last.t = 0; last.txt = `+${fmt(last.n)} XP`; } else G.pops.push({ xp: 1, n, txt: `+${fmt(n)} XP`, col: '#a8e6ff', t: 0, life: .9 }); };
+G.bagPulse = () => { const b = document.querySelector('[data-open="bag"]'); if (!b) return; b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); };
+G.loot = (id, n) => { const d = itemDef(id); if (d) { G.pop(`+${n} ${itemName(id)}`); G.bagPulse(); } };
 
 /* ---------- controles de toque ---------- */
 function setupControls() {
@@ -165,6 +170,27 @@ function drawOverlay(dt) {
     const s = S(f.x + f.dx * f.t, f.y - f.t * 22); if (!s.ok) continue;
     x.globalAlpha = 1 - Math.pow(f.t / f.life, 2); label(f.txt, s.x, s.y, f.col, 18 * f.s * (1 + .3 * Math.max(0, .12 - f.t) / .12)); x.globalAlpha = 1;
   } else G.floats.length = 0;
+  // XP e coletas: presos à cabeça do herói, sobem e somem
+  const hs = S(P.x, P.y - 24);
+  for (let i = G.pops.length - 1; i >= 0; i--) {
+    const p = G.pops[i]; p.t += dt; if (p.t > p.life) { G.pops.splice(i, 1); continue; }
+    const k = p.t / p.life, row = G.pops.length - 1 - i;
+    x.globalAlpha = k < .6 ? 1 : 1 - (k - .6) / .4; label(p.txt, hs.x, hs.y - row * 15 - k * 16, p.col, p.xp ? 20 : 15); x.globalAlpha = 1;
+  }
+  offscreenArrows(x, S, wv, z);
+}
+/* setas na borda: inimigos fora da tela que estão atacando o herói */
+function offscreenArrows(x, S, wv, z) {
+  const W = innerWidth, H = innerHeight;
+  for (const m of G.mobs) {
+    if (m.dead || m.state === 'idle' || m.state === 'return' || m.state === 'hidden' || m.dp > 320) continue;
+    if (m.x > wv.x && m.x < wv.right && m.y > wv.y && m.y < wv.bottom) continue;
+    const s = S(m.x, m.y - 6), cx = W / 2, cy = H / 2, a = Math.atan2(s.y - cy, s.x - cx);
+    const px = clamp(s.x, 26, W - 26), py = clamp(s.y, 60, H - 26);
+    x.save(); x.translate(px, py); x.rotate(a); x.globalAlpha = m.state === 'wind' ? 1 : .75;
+    x.fillStyle = m.state === 'wind' ? '#ff4d3d' : '#feae34'; x.strokeStyle = '#1d1320'; x.lineWidth = 3;
+    x.beginPath(); x.moveTo(12, 0); x.lineTo(-7, -8); x.lineTo(-3, 0); x.lineTo(-7, 8); x.closePath(); x.stroke(); x.fill(); x.restore();
+  }
 }
 /* minimapa */
 let miniBase = null, miniId = '';
@@ -311,10 +337,11 @@ function pMenu() {
   const D = DIFFS[P.diff];
   $('pBody').innerHTML = `<div class="grid2"><section><h3>Jogo</h3><div class="row">${btn('Salvar agora', 'data-m="save"')}${btn('Voltar à vila (3 s)', 'data-m="recall"')}${btn('Tela inicial', 'data-m="title"', 'ghost')}</div>
     <h3>Dificuldade · ${D.name}</h3><div class="row">${Object.entries(DIFFS).map(([k, d]) => btn(d.name, `data-diff="${k}"`, k === P.diff ? '' : 'ghost', G.map.id !== 'vila')).join('')}</div><p class="note">${esc(D.desc)} ${G.map.id === 'vila' ? 'Pode trocar aqui na vila.' : 'Só dá para trocar na vila.'}</p>
-    <h3>Opções</h3><div class="row">${btn('Som: ' + (G.settings.sound ? 'ligado' : 'desligado'), 'data-m="sound"', 'ghost')}${btn('Música: ' + (G.settings.music ? 'ligada' : 'desligada'), 'data-m="music"', 'ghost')}${btn('Números de dano: ' + (G.settings.nums ? 'sim' : 'não'), 'data-m="nums"', 'ghost')}${btn('Botões: ' + ({ .85: 'pequenos', 1: 'médios', 1.15: 'grandes' }[G.settings.btn] || 'médios'), 'data-m="btn"', 'ghost')}</div>
+    <h3>Opções</h3><div class="row">${btn('Som: ' + (G.settings.sound ? 'ligado' : 'desligado'), 'data-m="sound"', 'ghost')}${btn('Música: ' + (G.settings.music ? 'ligada' : 'desligada'), 'data-m="music"', 'ghost')}${btn('Câmera: ' + ['perto', 'média', 'longe'][G.settings.cam || 0], 'data-m="cam"', 'ghost')}${btn('Números de dano: ' + (G.settings.nums ? 'sim' : 'não'), 'data-m="nums"', 'ghost')}${btn('Botões: ' + ({ .85: 'pequenos', 1: 'médios', 1.15: 'grandes' }[G.settings.btn] || 'médios'), 'data-m="btn"', 'ghost')}</div>
     <p class="note">Controles no teclado: WASD andar · Espaço atacar · 1–5 habilidades · Shift esquivar · E interagir · H/G poções · B bolsa · C personagem · Q missões · M mapa.</p></section>
     <section><h3>Código de save</h3><p class="note">Copie para guardar um backup ou levar o personagem para outro aparelho.</p><textarea id="exTxt" readonly>${encodeSave(serialize())}</textarea><div class="row">${btn('Copiar código', 'data-m="copy"')}<span class="note" id="copyMsg"></span></div>
     <h3>Estatísticas</h3><dl class="stats"><div><dt>Monstros derrotados</dt><dd>${fmt(P.stats.kills)}</dd></div><div><dt>Elites</dt><dd>${P.stats.elites}</dd></div><div><dt>Itens produzidos</dt><dd>${fmt(P.stats.crafts)}</dd></div><div><dt>Tempo de jogo</dt><dd>${Math.floor(P.play / 3600)}h ${Math.floor(P.play / 60) % 60}min</dd></div></dl>
+    <h3>Som</h3><p class="note" id="sndSt">${esc(G.audioStatus())}</p><div class="row">${btn('Testar som', 'data-m="sndtest"', 'ghost')}</div><p class="note">No iPhone, se continuar mudo, confira o volume de mídia e a chave de silencioso.</p>
     <h3>Relatório de erros</h3><p class="note">${(() => { const L = G.errReport(); return L.length ? `${L.length} registro(s). O último: ${esc(L[L.length - 1].m)}` : 'Nenhum erro registrado.'; })()}</p><div class="row">${btn('Copiar relatório', 'data-m="errcopy"', 'ghost')}${btn('Limpar', 'data-m="errclr"', 'ghost')}<span class="note" id="errMsg"></span></div>
     <p class="note">Arte do mundo, personagens, efeitos e músicas: pacote Ninja Adventure, de Pixel-boy e AAA (pixel-boy.itch.io, CC0). Fontes, ícones e sons: Kenney (kenney.nl, CC0). Motor: Phaser (MIT).</p></section></div>`;
 }
@@ -425,8 +452,10 @@ function panelClick(e) {
   else if (d.m === 'recall') { G.closeAll(); G.recall(); return; }
   else if (d.m === 'title') { G.save(true); G.closeAll(); G.toTitle(); return; }
   else if (d.m === 'sound') { G.settings.sound = G.settings.sound ? 0 : 1; saveCfg(); }
+  else if (d.m === 'cam') { G.settings.cam = ((G.settings.cam || 0) + 1) % 3; saveCfg(); G.scene && G.scene.fitZoom(); }
   else if (d.m === 'music') { G.settings.music = G.settings.music ? 0 : 1; saveCfg(); G.music(G.map.id); }
   else if (d.m === 'errclr') { store.del('pedravale2_err'); }
+  else if (d.m === 'sndtest') { G.audioUnlock(); G.settings.sound = 1; G.settings.music = 1; saveCfg(); sfx('questDone', .8); G.music(G.map.id); setTimeout(() => { const e = $('sndSt'); if (e) e.textContent = G.audioStatus(); }, 600); return; }
   else if (d.m === 'errcopy') { const txt = JSON.stringify({ v: typeof BUILD !== 'undefined' ? BUILD : '?', ua: navigator.userAgent, erros: G.errReport() }, null, 1); try { navigator.clipboard.writeText(txt).then(() => { $('errMsg').textContent = 'Copiado.'; }, () => { $('errMsg').textContent = 'Não foi possível copiar.'; }); } catch (e) { $('errMsg').textContent = 'Não foi possível copiar.'; } return; }
   else if (d.m === 'nums') { G.settings.nums = G.settings.nums ? 0 : 1; saveCfg(); }
   else if (d.m === 'btn') { G.settings.btn = G.settings.btn === 1 ? 1.15 : G.settings.btn === 1.15 ? .85 : 1; saveCfg(); renderActions(); }
@@ -482,9 +511,23 @@ G.talk = id => {
   if (id === 'vera') opts.push(btn('Bestiário', 'data-best="1"'));
   opts.push(btn('Tchau', 'data-bye="1"', 'ghost'));
   const dl = $('dialog'); dl.hidden = false; $('panel').hidden = true; document.body.classList.add('pop');
-  dl.innerHTML = `<div class="dbox"><div class="dhead">${ic(N.spr, 'big')}<div><b>${esc(N.name)}</b><small>${esc(N.role)}</small></div></div><div class="dtext">${lines.map(l => `<p>${esc(l)}</p>`).join('')}</div><div class="row">${opts.join('')}</div></div>`;
+  dl.innerHTML = `<div class="dbox"><div class="dhead">${ic(N.spr, 'big')}<div><b>${esc(N.name)}</b><small>${esc(N.role)}</small></div></div><div class="dtext typing">${lines.map(() => '<p></p>').join('')}</div><div class="row">${opts.join('')}</div></div>`;
+  typeLines(dl.querySelector('.dtext'), lines);
   sfx('open');
 };
+/* texto do diálogo aparecendo letra a letra; tocar no texto mostra tudo. Nomes de pessoas e lugares em cor. */
+const HL = (() => { const names = [...Object.values(NPCS).map(n => n.name.split(' ').pop()), ...Object.values(REGIONS).map(r => r.name)].sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); return new RegExp('(' + names.join('|') + ')', 'g'); })();
+const hl = t => esc(t).replace(HL, '<span class="nm">$1</span>');
+function typeLines(box, lines) {
+  const ps = [...box.querySelectorAll('p')]; let li = 0, ci = 0; clearInterval(G.typeT);
+  const finish = () => { clearInterval(G.typeT); ps.forEach((p, i) => p.innerHTML = hl(lines[i])); box.classList.remove('typing'); };
+  box.onclick = finish;
+  G.typeT = setInterval(() => {
+    if (li >= lines.length) return finish();
+    ci += 2; ps[li].textContent = lines[li].slice(0, ci);
+    if (ci >= lines[li].length) { ps[li].innerHTML = hl(lines[li]); li++; ci = 0; }
+  }, 30);
+}
 function dialogClick(e) {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset; sfx('click');
   if (d.turn) { turnInQuest(d.turn); G.closeAll(); }

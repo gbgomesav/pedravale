@@ -185,8 +185,10 @@ function treeOk(m, x, y) {
   for (let dx = 0; dx < 2; dx++) { const i = idx(m, x + dx, y - 1); if (m.props[i] || m.over[i] || m.solid[i]) return false; }
   return true;
 }
-function placeTree(m, x, y, kind) { // árvore 2x2: base sólida na camada de objetos, copa por cima dos personagens
+const TREE_NODE = { vila: 'arvore', campina: 'arvore', bosque: 'carvalho', pantano: 'arvore_escura', ruinas: 'arvore_antiga' };
+function placeTree(m, x, y, kind, asNode = true) { // árvore 2x2: base sólida na camada de objetos, copa por cima dos personagens; toda árvore pode ser cortada
   const T = ART.tree[kind];
+  if (asNode) { const type = TREE_NODE[m.id] || 'arvore'; m.nodes.push({ type, x, y, hits: NODES[type].hits || 1, depleted: 0, regrow: 0, w: 2, tree: kind }); }
   setProp(m, x, y, 'NN:' + T[2], 1); setProp(m, x + 1, y, 'NN:' + T[3], 1);
   if (inb(m, x, y - 1)) m.over[idx(m, x, y - 1)] = 'NN:' + T[0];
   if (inb(m, x + 1, y - 1)) m.over[idx(m, x + 1, y - 1)] = 'NN:' + T[1];
@@ -220,7 +222,7 @@ function addNode(m, type, x, y) {
   const N = NODES[type], i = idx(m, x, y);
   const node = { type, x, y, hits: N.hits || 1, depleted: 0, regrow: 0 }, A = ART.node[type] || {};
   m.nodes.push(node);
-  if (A.tree) { placeTree(m, x, y, A.tree); node.w = 2; }
+  if (A.tree) { placeTree(m, x, y, A.tree, false); node.w = 2; node.tree = A.tree; }
   else { m.props[i] = A.t || N.spr; m.ptint[i] = A.t ? 0 : N.tint || 0; if (N.solid) m.solid[i] = 1; }
   if (N.glow) m.lights.push({ x, y, r: 22, node });
   return node;
@@ -413,8 +415,8 @@ function fadeCanopy(scene) {
 function setNodeTile(n) {
   const sc = G.scene; if (!sc || !sc.propLayer) return;
   const N = NODES[n.type], A = ART.node[n.type] || {}, m = G.map, put = (f, x, y) => sc.propLayer.putTileAt(fr(f), x, y);
-  if (A.tree) {
-    const T = ART.tree[A.tree];
+  if (A.tree || n.tree) {
+    const T = ART.tree[n.tree || A.tree];
     if (n.depleted) { put('NN:194', n.x, n.y); put('NN:195', n.x + 1, n.y); sc.overLayer.removeTileAt(n.x, n.y - 1); sc.overLayer.removeTileAt(n.x + 1, n.y - 1); }
     else { put('NN:' + T[2], n.x, n.y); put('NN:' + T[3], n.x + 1, n.y); sc.overLayer.putTileAt(fr('NN:' + T[0]), n.x, n.y - 1); sc.overLayer.putTileAt(fr('NN:' + T[1]), n.x + 1, n.y - 1); }
     return; // tocos continuam sólidos
