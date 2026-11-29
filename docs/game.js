@@ -3,7 +3,7 @@ const ATLAS = {"cols":64,"tile":16,"count":3680,"offsets":{"T":0,"D":132,"F":264
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = 'e541c7dd';
+const BUILD = '5e405b4b';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -135,7 +135,7 @@ const DIFFS = {
   facil: { name: 'Fácil', hp: .75, dmg: .65, regen: 1.5, wind: 1.15, tok: 2, killXp: .9, xp: .8, gold: .8, drop: .9, elite: .6, desc: 'Monstros mais fracos. XP de abates −10%, recompensas de missões menores.' },
   normal: { name: 'Normal', hp: 1, dmg: 1, regen: 1, wind: 1, tok: 3, killXp: 1, xp: 1, gold: 1, drop: 1, elite: 1, desc: 'A experiência pensada para o jogo.' },
   dificil: { name: 'Difícil', hp: 1.45, dmg: 1.4, regen: .7, wind: .9, tok: 3, xpLoss: .05, killXp: 1.1, xp: 1.5, gold: 1.5, drop: 1.35, elite: 1.6, desc: 'Monstros bem mais fortes e ataques mais rápidos; vida volta mais devagar; cair custa 5% do XP do nível. XP de abates +10%; missões +25% de XP e ouro; +35% de drops.' },
-  pesadelo: { name: 'Pesadelo', hp: 2.1, dmg: 1.9, regen: .45, wind: .75, tok: 4, xpLoss: .1, noKnock: 1, killXp: 1.2, xp: 2.2, gold: 2.2, drop: 1.7, elite: 2.4, desc: 'Ataques bem mais rápidos, até 4 monstros atacando juntos, eles não recuam ao apanhar e cair custa 10% do XP do nível. XP de abates +20%; missões +60% de XP e ouro; +70% de drops.' }
+  pesadelo: { name: 'Pesadelo', hp: 1.9, dmg: 1.75, regen: .45, wind: .75, tok: 4, xpLoss: .1, noKnock: 1, killXp: 1.2, xp: 2.2, gold: 2.2, drop: 1.7, elite: 2.4, desc: 'Ataques bem mais rápidos, até 4 monstros atacando juntos, eles não recuam ao apanhar e cair custa 10% do XP do nível. XP de abates +20%; missões +60% de XP e ouro; +70% de drops.' }
 };
 const QUALITY = [['Comum', 1, 'q0'], ['Bom', 1.15, 'q1'], ['Excelente', 1.3, 'q2'], ['Obra-prima', 1.5, 'q3']];
 const FOODQ = [['Comum', 1, 1], ['Saborosa', 1.25, 1.2], ['Deliciosa', 1.5, 1.4], ['Divina', 2, 1.7]];
