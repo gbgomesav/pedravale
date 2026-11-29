@@ -184,7 +184,7 @@ G.recall = () => {
   const left = Math.ceil(RECALL_CD - (G.time - (G.recallAt ?? -999))); if (left > 0) { G.toast(`Voltar à vila disponível em ${left} s.`); return; }
   startChannel({ dur: 3, label: 'Voltando à vila…', icon: 'ND:43', done: () => { G.recallAt = G.time; G.gotoRegion('vila', 'way'); } });
 };
-G.respawn = () => { $('dead').hidden = true; P.dead = false; P.hp = Math.round(P.st.hp * .4); P.mp = Math.round(P.st.mp * .4); /* renasce com 40%: morrer deixa de ser cura grátis */ P.status = {}; P.stats.deaths++; G.toast(`Você acordou na vila. Perdeu ${P.lostGold || 0} de ouro.`); G.gotoRegion('vila', 'spawn'); };
+G.respawn = () => { $('dead').hidden = true; P.dead = false; P.hp = Math.round(P.st.hp * .4); P.mp = Math.round(P.st.mp * .4); /* renasce com 40%: morrer deixa de ser cura grátis */ P.status = {}; P.stats.deaths++; G.toast(`Você acordou na vila. Perdeu ${P.lostGold || 0} de ouro${P.lostXp ? ` e ${fmt(P.lostXp)} de XP` : ''}.`); G.gotoRegion('vila', 'spawn'); };
 G.startGame = data => {
   const base = newPlayer(data.cls, data.name, data.diff || 'normal', data.slot || 0);
   P = Object.assign(base, JSON.parse(JSON.stringify(data)));

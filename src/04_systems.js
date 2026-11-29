@@ -1,7 +1,8 @@
 /* ===== Sistemas: personagem, inventário, coleta, craft, culinária, quests, economia, save ===== */
 let P = null;
 const MAXL = 30;
-const xpNeed = l => Math.round(40 * Math.pow(l, 1.8));
+const xpNeed = l => Math.round(60 * Math.pow(l, 2.05)); // antes 40·l^1,8: subir de nível ficou ~2 a 3× mais lento
+const xpNeedOld = l => Math.round(40 * Math.pow(l, 1.8));
 const mNeed = l => Math.round(8 * Math.pow(l, 1.45));
 const pNeed = l => Math.round(10 * Math.pow(l, 1.4));
 const PROF_MAX = 20;
@@ -35,10 +36,20 @@ function attrTotal() {
   for (const k of Object.keys(ATTRS)) A[k] = c.base[k] + (c.grow[k] || 0) * (P.lvl - 1) + (P.attrs[k] || 0);
   return A;
 }
-function gearStats(it) { const out = {}; const k = 1 + .08 * (it.plus || 0); for (const [s, v] of Object.entries(it.st)) out[s] = (out[s] || 0) + v * k; for (const a of it.aff || []) out[a.k] = (out[a.k] || 0) + a.v; return out; }
+function gearStats(it) {
+  const out = {}, k = 1 + .08 * (it.plus || 0), add = (s, v) => { out[s] = (out[s] || 0) + v; };
+  for (const [s, v] of Object.entries(it.st)) add(s, v * k);
+  for (const a of it.aff || []) add(a.k, a.v);
+  for (const [s, v] of Object.entries(gemStats(it))) add(s, v);
+  for (const p of it.perks || []) for (const [s, v] of Object.entries(PERKS[p].st)) add(s, v);
+  return out;
+}
 function calcStats() {
   const c = CLASSES[P.cls], L = P.lvl, R = id => P.ranks[id] || 0, A = attrTotal(), g = {};
   for (const [s] of SLOTS) { const it = itemByUid(P.eq[s]); if (!it) continue; for (const [k, v] of Object.entries(gearStats(it))) g[k] = (g[k] || 0) + v; }
+  const uq = {}; for (const [s] of SLOTS) { const it = itemByUid(P.eq[s]); if (it && GEAR[it.key].fx) uq[GEAR[it.key].fx] = 1; }
+  const sets = setInfo(); P.sets = sets;
+  for (const S of Object.values(sets)) { const F = SET_FAM[S.fam]; const bon = Object.assign({}, S.n >= 2 ? F.b2(S.tier) : {}, S.n >= 3 ? F.b3(S.tier) : {}); for (const [k, v] of Object.entries(bon)) { if (k === 'setPerk') uq[v] = 1; else g[k] = (g[k] || 0) + v; } }
   for (const k of Object.keys(ATTRS)) A[k] += g[k] || 0;
   const fx = {};
   for (const sl of ['food', 'drink']) { const b = P.buffs[sl]; if (!b || b.t <= 0) continue; const d = DISHES[b.id], mul = FOODQ[b.q || 0][1]; for (const [k, v] of Object.entries(d.fx)) fx[k] = (fx[k] || 0) + (typeof v === 'number' && v < 1 && !k.startsWith('imm') ? v * mul : v); }
@@ -48,8 +59,10 @@ function calcStats() {
     atk: Object.entries(c.atkW).reduce((s, [k, w]) => s + A[k] * w, 0) + (g.atk || 0), atkm: A.INT * 2.2 + A.ESP * .6 + (g.atkm || 0),
     def: A.VIT * .8 + A.FOR * .2 + (g.def || 0), res: A.ESP * 1.2 + A.INT * .2 + (g.res || 0),
     crit: .05 + A.DES * .004 + (g.crit || 0), critDmg: 1.5, aspd: 1 + A.DES * .006, spd: 72 * (1 + (g.spd || 0)), mpr: .6 + A.ESP * .07 + (g.mpr || 0),
-    dodge: A.DES * .002, range: 1, ls: g.ls || 0, shield: 0, skill: 0, poisonR: 0, A, fx
+    dodge: A.DES * .002 + (g.dodge || 0), range: 1, ls: g.ls || 0, shield: 0, skill: g.skill || 0, poisonR: 0, cdr: g.cdr || 0, bossP: g.bossP || 0, uq, A, fx
   };
+  st.aspd += g.aspd || 0; st.critDmg += g.critDmg || 0; if (g.burn) fx.burn = (fx.burn || 0) + g.burn;
+  st.def *= 1 + (g.defP || 0); st.hp *= 1 + (g.hpP || 0); st.mp *= 1 + (g.mpP || 0); st.atkm *= 1 + (g.atkmP || 0); st.spd *= 1 + (g.spdP || 0);
   st.hp *= 1 + .08 * R('ferro'); st.def += 3 * R('ferro'); st.ls += .02 * R('sangue'); st.crit += .03 * R('afiada'); st.critDmg += .1 * R('afiada');
   st.mpr *= 1 + .25 * R('mente'); st.mp += 10 * R('mente'); st.skill += .06 * R('foco'); st.shield = .08 * R('escudo');
   st.crit += .04 * R('aguia'); st.range += .08 * R('aguia'); st.spd *= 1 + .05 * R('leve'); st.dodge += .03 * R('leve'); st.poisonR = R('veneno');
@@ -131,6 +144,7 @@ function finishGather(n) {
   addItem(N.item, q); bus.emit('gather', { id: N.item, n: q });
   if (N.rare && Math.random() < N.rare[1] * (1 + .05 * p.l)) { if (GEAR[N.rare[0]]) giveGear(N.rare[0], 0); else addItem(N.rare[0], 1); G.toast('Achado raro!'); sfx('rare'); }
   gainProf(N.prof, 2 + N.tier);
+  if (N.prof === 'mineracao' && Math.random() < .015 + .01 * N.tier) { const gm = randomGem(0); addItem(gm, 1); G.toast(`Gema encontrada: ${ITEMS[gm].name}!`); sfx('rare'); }
   burst(n.x * 16 + (n.w ? 16 : 8), n.y * 16 + 6, N.prof === 'lenhador' ? 0x8a5a30 : N.prof === 'mineracao' ? 0x8b9bb4 : N.water ? 0x9fe2ff : 0x65a556, 8, 40, 40, .5);
   n.hits--;
   if (n.hits <= 0) { n.depleted = 1; n.regrow = G.time + N.regrow * (G.map.id === 'vila' ? .4 : 1); setNodeTile(n); }
@@ -150,7 +164,7 @@ function giveGear(key, q = 0) {
   for (const [k, v] of Object.entries(g.st)) st[k] = k === 'crit' || k === 'spd' || k === 'mpr' ? +(v * QUALITY[q][1]).toFixed(3) : Math.round(v * QUALITY[q][1]);
   const aff = [];
   for (let i = 0; i < (q >= 3 ? 2 : q >= 2 ? 1 : 0); i++) { const [k, b] = pick(AFF_POOL); const v = b * (1 + g.tier); aff.push({ k, v: b < 1 ? +v.toFixed(3) : Math.round(v) }); }
-  const it = { uid: P.uidN++, key, q, st, aff, plus: 0 }; P.gear.push(it);
+  const it = { uid: P.uidN++, key, q, st, aff, plus: 0, gems: [] }; P.gear.push(it);
   bus.emit('gear', it); return it;
 }
 function equip(uid) {
@@ -159,18 +173,45 @@ function equip(uid) {
   if (P.lvl < g.lvl) return G.toast(`Requer nível ${g.lvl}.`);
   P.eq[g.slot] = uid; calcStats(); sfx('equip'); bus.emit('equip', it); G.save(true);
 }
-function upgradeCost(it) { const g = GEAR[it.key], mat = g.mat || 'lingote_cobre', n = (it.plus || 0) + 1; return { cost: { [mat]: ITEMS[mat] && ITEMS[mat].value > 100 ? 1 : n * 2 }, gold: n * 25 * (g.tier + 1) }; }
-function upgrade(uid) {
-  const it = itemByUid(uid); if (!it || (it.plus || 0) >= 5) return;
-  const u = upgradeCost(it); if (!hasMats(u.cost) || P.gold < u.gold) return G.toast('Faltam materiais ou ouro.');
-  payMats(u.cost); P.gold -= u.gold; it.plus = (it.plus || 0) + 1; calcStats(); gainProf('forja', 4); sfx('anvil'); G.toast(`${GEAR[it.key].name} +${it.plus}`); G.save(true);
+function upgradeCost(it) {
+  const g = GEAR[it.key], mat = g.mat || 'lingote_cobre', n = (it.plus || 0) + 1;
+  const q = g.unique ? Math.ceil(n / 2) : ITEMS[mat] && ITEMS[mat].value > 100 ? Math.ceil(n / 3) : n * 2;
+  return { cost: { [mat]: q }, gold: Math.round(n * 12 * (g.tier + 1) * (n > 5 ? 1.6 : 1)), chance: UP_CHANCE[n - 1] || 0 };
 }
+/* +1 a +5 nunca falha; de +6 em diante pode falhar (só gasta material e ouro). Pedra de Proteção garante. */
+function upgrade(uid, protect) {
+  const it = itemByUid(uid); if (!it || (it.plus || 0) >= UP_MAX) return;
+  if (it.perkPending) return G.toast('Escolha antes o bônus deste marco.');
+  const u = upgradeCost(it); if (!hasMats(u.cost) || P.gold < u.gold) return G.toast('Faltam materiais ou ouro.');
+  if (protect && !takeItem('pedra_protecao')) return G.toast('Sem Pedra de Proteção.');
+  payMats(u.cost); P.gold -= u.gold; gainProf('forja', 4);
+  if (!protect && Math.random() > u.chance) { sfx('break'); G.toast(`Falhou! ${GEAR[it.key].name} continua +${it.plus || 0}.`); G.save(true); return; }
+  it.plus = (it.plus || 0) + 1;
+  if (GEAR[it.key].slot === 'arma' && [3, 6, 9].includes(it.plus)) { it.perkPending = it.plus; G.toast('Marco atingido: escolha um bônus para a arma.'); }
+  calcStats(); sfx('anvil'); G.toast(`${GEAR[it.key].name} +${it.plus}`); G.save(true);
+}
+function choosePerk(uid, p) { const it = itemByUid(uid); if (!it || !it.perkPending || !perkChoices(it, it.perkPending).includes(p)) return; (it.perks = it.perks || []).push(p); it.perkPending = 0; calcStats(); sfx('mastery'); G.toast(`${PERKS[p].name}: ${PERKS[p].desc}`); G.save(true); }
+/* joalheria */
+function socketGem(uid, gem) {
+  const it = itemByUid(uid), n = socketCount(it); it.gems = it.gems || [];
+  const free = [...Array(n).keys()].find(i => !it.gems[i]); if (free === undefined) return G.toast('Sem encaixe livre.');
+  if (!takeItem(gem)) return; it.gems[free] = gem; calcStats(); sfx('equip'); G.toast(`${ITEMS[gem].name} encaixado.`); G.save(true);
+}
+const UNSOCKET_GOLD = [20, 60, 150];
+function unsocketGem(uid, i, keep) {
+  const it = itemByUid(uid), gem = it && it.gems && it.gems[i]; if (!gem) return;
+  if (keep) { const c = UNSOCKET_GOLD[ITEMS[gem].gt]; if (P.gold < c) return G.toast(`Precisa de ${c} de ouro.`); P.gold -= c; addItem(gem, 1, 1); }
+  it.gems[i] = null; calcStats(); sfx(keep ? 'pop' : 'break'); G.toast(keep ? 'Gema retirada.' : 'Gema quebrada.'); G.save(true);
+}
+function combineGems(type, t) { const id = gemId(type, t); if (t >= 2 || !has(id, 3)) return; const c = [15, 45][t]; if (P.gold < c) return G.toast(`Precisa de ${c} de ouro.`); takeItem(id, 3); P.gold -= c; addItem(gemId(type, t + 1), 1); sfx('craft'); G.save(true); }
+function randomGem(t = 0) { return gemId(pick(Object.keys(GEMS)), t); }
 function salvage(uid) {
   const it = itemByUid(uid), g = GEAR[it.key]; if (Object.values(P.eq).includes(uid)) return;
   const back = []; for (const [k, v] of Object.entries(g.cost || {})) { const n = Math.floor(v * .4); if (n > 0) { addItem(k, n, 1); back.push(`${ITEMS[k].name} ×${n}`); } }
   P.gear = P.gear.filter(x => x !== it); G.toast(back.length ? 'Recuperou ' + back.join(', ') : 'Item desmontado'); sfx('pop');
 }
-function gearValue(it) { const g = GEAR[it.key]; return Math.round((g.gold || 10) * .35 + g.tier * 6 + (it.q * 10) + (it.plus || 0) * 15); }
+function gearValue(it) { const g = GEAR[it.key]; return Math.round(((g.gold || 10) + g.tier * 20 + it.q * 30 + (it.plus || 0) * 40) * SELL); }
+const SELL = .25; // venda dá 25% do valor (ouro vem das missões)
 
 /* ---------- craft ---------- */
 function canCraft(r, mult = 1) { return P.lvl >= r.lvl && hasMats(r.cost, mult) && P.gold >= r.gold * mult; }
@@ -222,7 +263,7 @@ function usePotion(id) {
   if (P.dead) return; if ((G.potCd || 0) > 0) return;
   if (!has(id)) return G.toast(`Sem ${ITEMS[id].name}. Faça na alquimia ou compre na loja.`);
   const it = ITEMS[id]; takeItem(id); G.potCd = POT_CD;
-  if (it.heal) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * it.heal);
+  if (it.heal) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * it.heal * (P.st.uq.u_calice ? 1.5 : 1));
   if (it.mana) P.mp = Math.min(P.st.mp, P.mp + P.st.mp * it.mana);
   if (it.cure) { P.status.poison = null; P.status.burn = null; P.status.slow = 0; P.status.root = 0; P.status.freeze = 0; }
   fxPlay('boost', P.x, P.y - 10, { follow: P, dy: -10, tint: it.heal ? 0xff9a8a : 0x9ab8ff }); sfx('potion');
@@ -253,7 +294,7 @@ function turnInQuest(id) {
   const q = questDef(id); if (!questDone(id)) return;
   delete P.quests.active[id]; P.quests.done[id] = 1;
   const r = q.rew, D = DIFFS[P.diff];
-  const xp = Math.round((r.xp || 0) * (1 + (D.xp - 1) * .5)), gold = Math.round((r.gold || 0) * (1 + (D.gold - 1) * .5));
+  const ql = Math.max(1, q.lvl || P.lvl), xp = Math.round((r.xp || 0) * xpNeed(ql) / xpNeedOld(ql) * (1 + (D.xp - 1) * .5)), gold = Math.round((r.gold || 0) * questStarMul(q) * (1 + (D.gold - 1) * .5));
   P.gold += gold; if (r.items) for (const [k, v] of Object.entries(r.items)) addItem(k, v); if (r.rep) P.rep += r.rep; else P.rep += 5;
   if (r.spec) { P.specOK = 1; G.toast('Especialização liberada! Abra a Árvore.'); }
   G.banner('Missão concluída', `${q.title} · +${fmt(xp)} XP · +${fmt(gold)} ouro`); sfx('questDone');
@@ -285,16 +326,33 @@ function questProgress(type, key, n = 1, extra) {
 }
 /* contratos */
 function regionsForLevel() { return Object.keys(REGIONS).filter(k => k !== 'vila' && REGIONS[k].lv[0] <= P.lvl + 2).sort((a, b) => REGIONS[b].lv[0] - REGIONS[a].lv[0]).slice(0, 2); }
-function genContract(mult = 1) {
-  const regs = regionsForLevel(), reg = REGIONS[pick(regs.length ? regs : ['campina'])], tpl = pick(CONTRACTS), n = randi(tpl.n[0], tpl.n[1]);
+/* estrelas: 1 a 5. Mais estrelas = mais quantidade, região mais alta, alvos especiais e condição "sem cair"; recompensa cresce bem mais */
+const STAR_MUL = [0, 1, 1.6, 2.4, 3.5, 5];
+const maxStars = () => Math.min(5, 2 + repLevel());
+const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+function questStars(q) { let s = 1 + (q.lvl >= 6) + (q.lvl >= 12) + (q.lvl >= 18); if (q.obj.some(o => o.t === 'boss' || o.t === 'elite' || (o.n || 0) >= 12)) s++; return clamp(s, 1, 5); }
+const questStarMul = q => [1, 1, 1.15, 1.3, 1.5, 1.8][questStars(q)];
+function genContract(mult = 1, st) {
+  st = st || randi(1, maxStars());
+  const regs = regionsForLevel(), regId = regs.length ? (st >= 3 ? regs[0] : pick(regs)) : 'campina', reg = REGIONS[regId];
+  if (st >= 5 && reg.boss) return { id: Math.random().toString(36).slice(2, 8), t: 'cboss', target: reg.boss, n: 1, prog: 0, stars: 5, label: `Derrote ${MOBS[reg.boss].name}`, ...starReward(5, 4, mult, regId) };
+  if (st >= 4 && MINIS[regId] && chance(.5)) return { id: Math.random().toString(36).slice(2, 8), t: 'cmini', target: regId, n: 1, prog: 0, stars: 4, label: `Derrote o mini-chefe ${MINIS[regId].name}`, ...starReward(4, 4, mult, regId) };
+  const tpl = pick(CONTRACTS), n = Math.max(1, Math.round(randi(tpl.n[0], tpl.n[1]) * [.6, .8, 1, 1.25, 1.5][st - 1]));
   let target = null, label = '';
   if (tpl.t === 'kill') { const sp = pick(reg.camps); target = sp[0]; label = tpl.label(MOBS[target].name.toLowerCase()); }
   else if (tpl.t === 'gather') { const nk = pick(Object.keys(reg.nodes).filter(k => NODES[k].item && NODES[k].tier <= (P.tools[NODES[k].tool] || 0))); if (!nk) return genContract(mult); target = NODES[nk].item; label = tpl.label(ITEMS[target].name.toLowerCase()); }
   else if (tpl.t === 'craft') { const ok = Object.values(RECIPES).filter(r => !r.gear && !r.tool && r.lvl <= P.lvl && ['serraria', 'fornalha', 'tear', 'curtume', 'alquimia'].includes(r.station)); const r = pick(ok); target = r.out; label = tpl.label(ITEMS[target].name.toLowerCase()); }
   else if (tpl.t === 'cook') { target = pick(P.known.filter(k => k !== 'gororoba')); label = tpl.label(DISHES[target].name); }
   else label = tpl.label();
-  const xp = Math.round(xpNeed(P.lvl) * (.12 + .02 * n) * mult), gold = Math.round((20 + 8 * P.lvl) * (1 + n / 10) * mult);
-  return { id: Math.random().toString(36).slice(2, 8), t: tpl.t, target, n: tpl.t === 'cook' ? Math.min(n, 2) : n, prog: 0, label, xp, gold, rep: 4 * mult };
+  const c = { id: Math.random().toString(36).slice(2, 8), t: tpl.t, target, n: tpl.t === 'cook' ? Math.min(n, 2) : n, prog: 0, label, stars: st, ...starReward(st, n, mult, regId) };
+  if (st >= 4 && chance(.5)) { c.nodeath = 1; c.label += ' sem cair'; c.gold = Math.round(c.gold * 1.2); }
+  return c;
+}
+function starReward(st, n, mult, regId) {
+  const M = STAR_MUL[st] * mult, items = {};
+  if (st === 3 && chance(.4)) items[randomGem(0)] = 1;
+  if (st >= 4) { items[randomGem(st === 5 ? 1 : 0)] = 1; if (chance(.3)) items.pedra_protecao = 1; }
+  return { xp: Math.round(xpNeed(P.lvl) * (.06 + .012 * n) * M), gold: Math.round((15 + 6 * P.lvl) * (1 + n / 10) * M), rep: Math.round(3 * st * mult), items, setPiece: st === 5 ? regId : null };
 }
 function refreshContracts(force) {
   const C = P.contracts, now = Date.now();
@@ -309,6 +367,8 @@ function refreshContracts(force) {
 function acceptContract(id) { const C = P.contracts; if (C.active.length >= 3) return G.toast('Máximo de 3 contratos ativos.'); const i = C.offers.findIndex(c => c.id === id); if (i < 0) return; C.active.push(C.offers[i]); C.offers.splice(i, 1, genContract()); sfx('quest'); }
 function claimContract(c, daily) {
   if (c.prog < c.n) return; P.gold += c.gold; P.rep += c.rep; gainXP(c.xp);
+  for (const [k, v] of Object.entries(c.items || {})) addItem(k, v);
+  if (c.setPiece) { const it = giveGear(setPieceFor(c.setPiece), 3); G.toast(`Recompensa: ${GEAR[it.key].name}`); }
   if (daily) { c.claimed = 1; if (P.daily.list.every(x => x.claimed)) { P.daily.streak++; const b = 50 * P.daily.streak; P.gold += b; G.banner('Diárias completas!', `Sequência de ${P.daily.streak} dia(s): +${b} ouro`); } }
   else { P.contracts.active = P.contracts.active.filter(x => x !== c); P.contracts.done++; questProgress('contract', null, 1); }
   G.toast(`Contrato concluído: +${fmt(c.xp)} XP, +${c.gold} ouro`); sfx('questDone'); G.save(true);
@@ -330,26 +390,30 @@ G.streak = { n: 0, t: 0 };
 bus.on('kill', m => {
   if (G.mode !== 'play') return;
   const D = DIFFS[m.diff || P.diff], fx = P.st.fx || {}, diff = P.lvl - m.lvl; // dificuldade do momento em que o monstro nasceu
-  const f = diff > 3 ? Math.max(.1, 1 - (diff - 3) * .2) : diff < -3 ? 1.25 : 1;
+  const f = diff > 2 ? Math.max(.05, 1 - (diff - 2) * .3) : diff < -3 ? 1.25 : 1; // monstro fraco quase não dá XP
   G.streak.n = G.streak.t > 0 ? G.streak.n + 1 : 1; G.streak.t = 6;
   const sm = 1 + Math.min(.3, (G.streak.n - 1) * .02);
   const xp = Math.max(1, Math.round(m.xp * D.xp * f * (1 + (fx.xpP || 0)) * sm * (isNight() && G.bloodMoon ? 1.5 : 1)));
-  const gold = Math.max(0, Math.round(m.gold * D.gold * rand(.7, 1.3)));
-  P.gold += gold; const got = [];
-  if (!m.minor) for (const [id, ch, a, b] of m.def.drops) {
-    if (Math.random() < Math.min(1, ch * D.drop * (m.elite ? 2 : 1))) { const n = randi(a, b) + (m.elite ? 1 : 0); addItem(id, n, 1); got.push(`${ITEMS[id].name} ×${n}`); bus.emit('gain', { id, n }); }
+  const got = []; // monstros não dão ouro: ouro vem das missões
+  const give = (id, n) => { addItem(id, n, 1); got.push(`${ITEMS[id].name} ×${n}`); bus.emit('gain', { id, n }); };
+  // comuns: no máximo 1 material por abate (elite: 2 sorteios); nada de equipamento
+  if (!m.minor) for (let r = 0; r < (m.elite || m.def.mini ? 2 : 1); r++) {
+    for (const [id, ch] of [...m.def.drops].sort(() => Math.random() - .5)) if (Math.random() < Math.min(.85, ch * .45 * D.drop)) { give(id, 1); break; }
   }
-  if (m.def.beast && !m.minor) { const p = prof('esfolar'); gainProf('esfolar', 2); if (Math.random() < .08 + .02 * p.l) { const extra = m.def.drops[0][0]; addItem(extra, 1, 1); got.push(`${ITEMS[extra].name} (esfolar)`); } }
-  if (m.elite) { P.stats.elites++; questProgress('elite', null, 1); const g2 = pick(Object.keys(GEAR).filter(k => GEAR[k].cost && Math.abs(GEAR[k].lvl - m.lvl) <= 4 && (!GEAR[k].cls || GEAR[k].cls === P.cls))); if (g2 && chance(.35)) { const it = giveGear(g2, randi(1, 2)); got.push(`<b>${GEAR[g2].name}</b>`); } }
-  if (m.def.boss) { // equipamento do chefe: 1 por dia (antes: a cada 4 min)
-    const today = new Date().toDateString(); P.bossLoot = P.bossLoot || {};
-    const g2 = Object.keys(GEAR).filter(k => GEAR[k].cls === P.cls && GEAR[k].tier === Math.min(5, Math.ceil(m.lvl / 5)));
-    if (P.bossLoot[m.type] !== today && g2.length) { const it = giveGear(pick(g2), randi(2, 3)); got.push(`<b>${GEAR[it.key].name}</b>`); P.bossLoot[m.type] = today; }
-    else { addItem('cristal_mana', 1, 1); got.push('Cristal de Mana (equipamento do chefe: 1 por dia)'); }
+  if (m.def.beast && !m.minor) { const p = prof('esfolar'); gainProf('esfolar', 2); if (Math.random() < .04 + .01 * p.l) give(m.def.drops[0][0], 1); }
+  if (m.elite) { P.stats.elites++; questProgress('elite', null, 1); if (chance(.08 * D.drop)) give(randomGem(0), 1); }
+  if (m.def.mini) { // mini-chefe: peça de conjunto da região + gema
+    const it = giveGear(setPieceFor(G.map.id), randi(2, 3)); got.push(`<b>${GEAR[it.key].name}</b>`); give(randomGem(chance(.25) ? 1 : 0), 1); if (chance(.25)) give('pedra_protecao', 1);
+    questProgress('cmini', G.map.id, 1); G.minis = G.minis || {}; G.minis[G.map.id] = G.time;
+  }
+  if (m.def.boss) { // chefe: 25% de chance do equipamento único; sempre Fragmentos de Relíquia
+    if (chance(.25)) { const k = chance(.7) ? `u_${m.type}_${P.cls}` : `u_${m.type}_acc`; const it = giveGear(k, 3); got.push(`<b>${GEAR[k].name}</b>`); G.banner('Equipamento único!', GEAR[k].name); sfx('rare'); }
+    give('fragmento_reliquia', randi(1, 2) + (P.diff === 'pesadelo' ? 1 : 0)); questProgress('cboss', m.type, 1);
   }
   if (P.cls === 'esp' && !P.dead) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .02); // espadachim: 2% da vida por abate
+  if (P.st.uq.u_coroa && !P.dead) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .03); if (P.st.uq.u_almas) P.mp = Math.min(P.st.mp, P.mp + P.st.mp * .06);
   P.stats.kills++; P.best[m.type] = (P.best[m.type] || 0) + 1;
-  const bk = P.best[m.type]; if (bk === 10) { gainXP(m.xp * 5); G.toast(`Bestiário: ${m.def.name} (10 abates) +XP`); } if (bk === 30) { P.gold += 100 + m.lvl * 10; G.toast(`Bestiário: ${m.def.name} completo! +ouro`); }
+  const bk = P.best[m.type]; if (bk === 10) { gainXP(m.xp * 5); G.toast(`Bestiário: ${m.def.name} (10 abates) +XP`); } if (bk === 30) { gainXP(m.xp * 15); G.toast(`Bestiário: ${m.def.name} completo! +XP`); }
   G.xpPop(xp); // só o XP sobe da cabeça do herói (o histórico de abates saiu)
   for (const g of got) if (g.includes('<b>')) G.pop(g.replace(/<[^>]+>/g, ''), '#feae34'); // equipamento aparece; material só pisca a Bolsa
   if (got.length) G.bagPulse();

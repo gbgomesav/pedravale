@@ -69,10 +69,10 @@ const TREES = {
 };
 
 const DIFFS = {
-  facil: { name: 'Fácil', hp: .75, dmg: .65, regen: 1.5, xp: .8, gold: .8, drop: .9, elite: .6, desc: 'Monstros mais fracos. Recompensas menores.' },
-  normal: { name: 'Normal', hp: 1, dmg: 1, regen: 1, xp: 1, gold: 1, drop: 1, elite: 1, desc: 'A experiência pensada para o jogo.' },
-  dificil: { name: 'Difícil', hp: 1.45, dmg: 1.4, regen: .7, xp: 1.5, gold: 1.5, drop: 1.35, elite: 1.6, desc: 'Monstros bem mais fortes e vida volta mais devagar. +50% de XP e ouro, +35% de drops.' },
-  pesadelo: { name: 'Pesadelo', hp: 2.1, dmg: 1.9, regen: .45, xp: 2.2, gold: 2.2, drop: 1.7, elite: 2.4, desc: 'Para quem domina as mecânicas. Vida quase não volta sozinha. +120% de XP e ouro, +70% de drops, mais elites.' }
+  facil: { name: 'Fácil', hp: .75, dmg: .65, regen: 1.5, wind: 1.15, tok: 2, xp: .8, gold: .8, drop: .9, elite: .6, desc: 'Monstros mais fracos. Recompensas menores.' },
+  normal: { name: 'Normal', hp: 1, dmg: 1, regen: 1, wind: 1, tok: 3, xp: 1, gold: 1, drop: 1, elite: 1, desc: 'A experiência pensada para o jogo.' },
+  dificil: { name: 'Difícil', hp: 1.45, dmg: 1.4, regen: .7, wind: .9, tok: 3, xpLoss: .05, xp: 1.5, gold: 1.5, drop: 1.35, elite: 1.6, desc: 'Monstros bem mais fortes e ataques mais rápidos; vida volta mais devagar; cair custa 5% do XP do nível. +50% de XP e ouro de missões, +35% de drops.' },
+  pesadelo: { name: 'Pesadelo', hp: 2.1, dmg: 1.9, regen: .45, wind: .75, tok: 4, xpLoss: .1, noKnock: 1, xp: 2.2, gold: 2.2, drop: 1.7, elite: 2.4, desc: 'Ataques bem mais rápidos, até 4 monstros atacando juntos, eles não recuam ao apanhar e cair custa 10% do XP do nível. +120% de XP e ouro de missões, +70% de drops.' }
 };
 const QUALITY = [['Comum', 1, 'q0'], ['Bom', 1.15, 'q1'], ['Excelente', 1.3, 'q2'], ['Obra-prima', 1.5, 'q3']];
 const FOODQ = [['Comum', 1, 1], ['Saborosa', 1.25, 1.2], ['Deliciosa', 1.5, 1.4], ['Divina', 2, 1.7]];
@@ -216,7 +216,8 @@ const STATIONS = {
   tear: { name: 'Tear', desc: 'Tece fibras em tecidos.' },
   curtume: { name: 'Curtume', desc: 'Curte peles e escamas em couro.' },
   alquimia: { name: 'Mesa de Alquimia', desc: 'Poções e antídotos.' },
-  cozinha: { name: 'Cozinha', desc: 'Pratos e bebidas que dão bônus. Experimente combinações na panela.' }
+  cozinha: { name: 'Cozinha', desc: 'Pratos e bebidas que dão bônus. Experimente combinações na panela.' },
+  joalheria: { name: 'Joalheria', desc: 'Encaixa, retira e funde gemas.' }
 };
 const RECIPES = {};
 function rec(id, station, out, cost, o) { RECIPES[id] = Object.assign({ id, station, out, qty: 1, cost, gold: 0, lvl: 1 }, o || {}); }
@@ -405,7 +406,7 @@ const CONTRACTS = [
   { t: 'gather', label: m => `Colete ${m}`, n: [8, 16] },
   { t: 'craft', label: m => `Produza ${m}`, n: [3, 6] },
   { t: 'cook', label: m => `Prepare ${m}`, n: [1, 3] },
-  { t: 'elite', label: () => 'Derrote monstros de elite', n: [1, 2] }
+  { t: 'elite', label: () => 'Derrote monstros de elite', n: [1, 3] }
 ];
 const REP = [[0, 'Desconhecido'], [50, 'Conhecido'], [150, 'Respeitado'], [350, 'Honrado'], [700, 'Herói de Pedravale']];
 const SHOP = [

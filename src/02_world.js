@@ -324,6 +324,7 @@ function genVillage() {
   station('tear', 30, 27, 'NH:609', 'NH:326');
   station('curtume', 33, 27, 'NH:514', 'NH:516');
   station('bancada', 18, 27, 'NH:326', 'NH:138');
+  station('joalheria', 27, 24, 'ND:29', 'NH:104'); m.lights.push({ x: 27, y: 24, r: 28 });
   // decoração
   setProp(m, 25, 18, 'ND:26'); m.lights.push({ x: 25, y: 18, r: 30 });
   setProp(m, 31, 19, 'NH:102'); m.stations.push({ key: 'quadro', x: 31, y: 19 });

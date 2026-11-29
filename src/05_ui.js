@@ -4,8 +4,8 @@ G.joy = { x: 0, y: 0, id: null }; G.keys = {}; G.atkHeld = false;
 G.settings = Object.assign({ sound: 1, music: 1, nums: 1, btn: 1, cam: 0 }, (() => { try { return JSON.parse(store.get('pedravale2_cfg') || '{}'); } catch (e) { return {}; } })());
 const saveCfg = () => store.set('pedravale2_cfg', JSON.stringify(G.settings));
 const btn = (label, data, cls = '', dis = false) => `<button type="button" class="b ${cls}" ${data} ${dis ? 'disabled' : ''}>${label}</button>`;
-const stName = { atk: 'ATK', atkm: 'ATKM', def: 'DEF', res: 'RES', hp: 'Vida', mp: 'Energia', crit: 'Crítico', spd: 'Veloc.', mpr: 'Regen.', ls: 'Roubo de vida', FOR: 'FOR', INT: 'INT', DES: 'DES', VIT: 'VIT', ESP: 'ESP' };
-const stFmt = (k, v) => (['crit', 'spd', 'ls'].includes(k) ? `${stName[k]} +${(v * 100).toFixed(v < .1 ? 1 : 0)}%` : k === 'mpr' ? `${stName[k]} +${v.toFixed(1)}/s` : `${stName[k]} +${Math.round(v)}`);
+const stName = { atk: 'ATK', atkm: 'ATKM', def: 'DEF', res: 'RES', hp: 'Vida', mp: 'Energia', crit: 'Crítico', spd: 'Veloc.', mpr: 'Regen.', ls: 'Roubo de vida', FOR: 'FOR', INT: 'INT', DES: 'DES', VIT: 'VIT', ESP: 'ESP', dodge: 'Esquiva', skill: 'Dano de habilidade', cdr: 'Recarga', aspd: 'Vel. de ataque', bossP: 'Dano em chefes', critDmg: 'Dano crítico', burn: 'Queimar', mpP: 'Energia', hpP: 'Vida', defP: 'DEF', atkmP: 'ATKM', spdP: 'Veloc.' };
+const stFmt = (k, v) => k === 'cdr' ? `${stName[k]} −${Math.round(v * 100)}%` : (['crit', 'spd', 'ls', 'dodge', 'skill', 'aspd', 'bossP', 'critDmg', 'burn', 'mpP', 'hpP', 'defP', 'atkmP', 'spdP'].includes(k) ? `${stName[k]} +${(v * 100).toFixed(v < .1 ? 1 : 0)}%` : k === 'mpr' ? `${stName[k]} +${v.toFixed(1)}/s` : `${stName[k]} +${Math.round(v)}`);
 const stList = st => Object.entries(st).filter(([, v]) => v).map(([k, v]) => stFmt(k, v)).join(' · ');
 
 /* ---------- toasts, banner, feed ---------- */
@@ -232,7 +232,9 @@ const matChips = (cost, mult = 1) => Object.entries(cost).map(([k, v]) => { cons
 function gearCard(it, actions) {
   const g = GEAR[it.key], cur = itemByUid(P.eq[g.slot]); const s = gearStats(it), cs = cur && cur !== it ? gearStats(cur) : null;
   const diff = cs ? [...new Set([...Object.keys(s), ...Object.keys(cs)])].map(k => { const v = (s[k] || 0) - (cs[k] || 0); if (Math.abs(v) < .001) return ''; return `<span class="${v > 0 ? 'up' : 'dn'}">${v > 0 ? '+' : ''}${['crit', 'spd', 'ls'].includes(k) ? (v * 100).toFixed(1) + '%' : k === 'mpr' ? v.toFixed(1) : Math.round(v)} ${stName[k]}</span>`; }).join(' ') : '';
-  return `<div class="card">${ic(g.icon, 'big')}<div class="cb"><h4 class="${QUALITY[it.q][2]}">${esc(g.name)}${it.plus ? ' +' + it.plus : ''}</h4><div class="meta">${QUALITY[it.q][0]} · ${SLOTS.find(s => s[0] === g.slot)[1]} · Nv ${g.lvl}${g.cls ? ' · ' + CLASSES[g.cls].name : ''}</div><div class="sts">${stList(s)}</div>${diff ? `<div class="sts small">${diff}</div>` : ''}<div class="row">${actions}</div></div></div>`;
+  const ns = socketCount(it), gems = ns ? `<div class="chips">${[...Array(ns).keys()].map(i => { const gm = it.gems && it.gems[i]; return gm ? `<span class="chip">${ic(ITEMS[gm].icon)}${esc(ITEMS[gm].name)}</span>` : '<span class="chip miss">◇ encaixe livre</span>'; }).join('')}</div>` : '';
+  const extra = (g.unique ? `<div class="meta uq">Único de ${esc(MOBS[g.unique].name)}: ${esc(UNIQ_FX[g.fx])}</div>` : '') + (it.perks && it.perks.length ? `<div class="meta">${it.perks.map(p => `<b>${PERKS[p].name}</b> ${PERKS[p].desc}`).join(' · ')}</div>` : '') + (g.set ? `<div class="meta set">${esc(setName(g.set))}: 2 peças ${stList(SET_FAM[g.setFam].b2(g.tier))} · 3 peças ${stList(Object.fromEntries(Object.entries(SET_FAM[g.setFam].b3(g.tier)).filter(([k]) => k !== 'setPerk')))}, ${esc(SET_FAM[g.setFam].perk)}</div>` : '');
+  return `<div class="card">${ic(g.icon, 'big')}<div class="cb"><h4 class="${g.unique ? 'qu' : QUALITY[it.q][2]}">${esc(g.name)}${it.plus ? ' +' + it.plus : ''}</h4><div class="meta">${QUALITY[it.q][0]} · ${SLOTS.find(s => s[0] === g.slot)[1]} · Nv ${g.lvl}${g.cls ? ' · ' + CLASSES[g.cls].name : ''}</div><div class="sts">${stList(s)}</div>${diff ? `<div class="sts small">${diff}</div>` : ''}${gems}${extra}<div class="row">${actions}</div></div></div>`;
 }
 function pBag() {
   head('Bolsa'); const t = pTab.bag || 'eq';
@@ -316,7 +318,7 @@ function pQuests() {
   let h = '';
   const act = Object.keys(P.quests.active);
   h += '<h3>Em andamento</h3>' + (act.length ? '' : '<p class="note">Nenhuma missão ativa. Procure NPCs com "!" na vila.</p>');
-  for (const id of act) { const q = questDef(id), a = P.quests.active[id]; h += `<div class="card">${ic(NPCS[q.giver].spr, 'big')}<div class="cb"><h4>${esc(q.title)}${q.ch ? ` <span class="tag">Cap. ${q.ch}</span>` : ''}</h4><div class="meta">${esc(NPCS[q.giver].name)}</div>${q.obj.map((o, i) => `<div class="obj${a.p[i] >= o.n ? ' ok' : ''}">${a.p[i] >= o.n ? '✔' : '•'} ${esc(o.label)} ${a.p[i]}/${o.n}</div>`).join('')}<div class="sts small">Recompensa: ${fmt(q.rew.xp || 0)} XP · ${fmt(q.rew.gold || 0)} ouro${q.rew.items ? ' · itens' : ''}</div></div></div>`; }
+  for (const id of act) { const q = questDef(id), a = P.quests.active[id]; h += `<div class="card">${ic(NPCS[q.giver].spr, 'big')}<div class="cb"><h4><span class="stars">${stars(questStars(q))}</span> ${esc(q.title)}${q.ch ? ` <span class="tag">Cap. ${q.ch}</span>` : ''}</h4><div class="meta">${esc(NPCS[q.giver].name)}</div>${q.obj.map((o, i) => `<div class="obj${a.p[i] >= o.n ? ' ok' : ''}">${a.p[i] >= o.n ? '✔' : '•'} ${esc(o.label)} ${a.p[i]}/${o.n}</div>`).join('')}<div class="sts small">Recompensa: ${fmt(q.rew.xp || 0)} XP · ${fmt(q.rew.gold || 0)} ouro${q.rew.items ? ' · itens' : ''}</div></div></div>`; }
   h += '<h3>Contratos ativos</h3>' + (P.contracts.active.length ? P.contracts.active.map(c => `<div class="obj${c.prog >= c.n ? ' ok' : ''}">• ${esc(c.label)} ${c.prog}/${c.n} · ${fmt(c.xp)} XP · ${c.gold} ouro</div>`).join('') : '<p class="note">Pegue contratos no quadro do Guarda Rui.</p>');
   const avail = QUESTS.filter(q => questAvailable(q));
   h += '<h3>Disponíveis</h3>' + (avail.length ? avail.map(q => `<div class="obj">${q.lvl && q.lvl > P.lvl ? '🔒' : '!'} ${esc(q.title)} · ${esc(NPCS[q.giver].name)}${q.lvl && q.lvl > P.lvl ? ` (nível ${q.lvl})` : ''}</div>`).join('') : '<p class="note">Nada novo por enquanto.</p>');
@@ -364,11 +366,19 @@ function pStation() {
     $('pBody').innerHTML = h; return;
   }
   const t = key === 'forja' ? (pTab.forge || 'craft') : 'craft';
-  if (key === 'forja') h += tabs('forge', [['craft', 'Forjar'], ['up', 'Reforçar']]);
+  if (key === 'forja') h += tabs('forge', [['craft', 'Forjar'], ['up', 'Aprimorar']]);
+  if (key === 'joalheria') { $('pBody').innerHTML = pJewel(); return; }
   if (key === 'forja' || key === 'bancada') { const o = qualityOdds('forja'); h += `<div class="forgebar"><b>Ferreiro nível ${prof('forja').l}</b><span>${QUALITY.map((q, i) => `<i class="${q[2]}">${q[0]} ${Math.round(o[i] * 100)}%</i>`).join(' ')}</span></div>`; }
   if (t === 'up') {
-    h += '<p class="note">Cada reforço aumenta 8% dos atributos base. Máximo +5. Nunca falha.</p><div class="cards">';
-    for (const it of P.gear) { const u = upgradeCost(it), ok = hasMats(u.cost) && P.gold >= u.gold && (it.plus || 0) < 5; h += gearCard(it, (it.plus || 0) >= 5 ? '<span class="note">Máximo</span>' : `<span class="chips">${matChips(u.cost)}<span class="chip${P.gold < u.gold ? ' miss' : ''}">${ic('T:93')}${u.gold}</span></span>${btn('Reforçar', `data-up="${it.uid}"`, '', !ok)}`); }
+    h += `<p class="note">Cada aprimoramento soma 8% aos atributos base, até +10. Até +5 nunca falha; depois a chance cai (falhar só gasta o material e o ouro). A Pedra de Proteção garante. Armas ganham um bônus à escolha em +3, +6 e +9. Você tem ${P.bag.pedra_protecao || 0} Pedra(s) de Proteção.</p><div class="cards">`;
+    for (const it of P.gear) {
+      const u = upgradeCost(it), ok = hasMats(u.cost) && P.gold >= u.gold, lvl = it.plus || 0;
+      let act;
+      if (it.perkPending) act = `<span class="note">Escolha o bônus do +${it.perkPending}:</span>` + perkChoices(it, it.perkPending).map(p => btn(`${PERKS[p].name} (${PERKS[p].desc})`, `data-perk="${it.uid}" data-p="${p}"`)).join('');
+      else if (lvl >= UP_MAX) act = '<span class="note">Máximo</span>';
+      else act = `<span class="chips">${matChips(u.cost)}<span class="chip${P.gold < u.gold ? ' miss' : ''}">${ic('T:93')}${u.gold}</span><span class="chip">${Math.round(u.chance * 100)}% de sucesso</span></span>${btn(`Aprimorar para +${lvl + 1}`, `data-up="${it.uid}"`, '', !ok)}${u.chance < 1 ? btn('Com Pedra de Proteção', `data-upp="${it.uid}"`, 'ghost', !ok || !P.bag.pedra_protecao) : ''}`;
+      h += gearCard(it, act);
+    }
     h += '</div>'; $('pBody').innerHTML = h; return;
   }
   const list = Object.values(RECIPES).filter(r => r.station === key && (!r.gear || !GEAR[r.out].cls || GEAR[r.out].cls === P.cls) && (!r.tool || (P.tools[r.tool] || 0) < r.tier));
@@ -388,13 +398,14 @@ function pStation() {
 function pContracts() {
   refreshContracts(); head('Quadro de Contratos', `Reputação: ${REP[repLevel()][1]} (${P.rep})`);
   const C = P.contracts, mins = Math.max(0, Math.ceil((C.refresh - Date.now()) / 60000));
-  let h = `<h3>Diárias · sequência de ${P.daily.streak} dia(s)</h3><p class="note">Três contratos especiais por dia, com recompensa dobrada. Complete os três para ganhar bônus de sequência.</p><div class="cards">`;
-  for (const c of P.daily.list) h += `<div class="card"><div class="cb"><h4>${esc(c.label)} ${c.prog}/${c.n}</h4><div class="meta">${fmt(c.xp)} XP · ${c.gold} ouro · +${c.rep} reputação</div><div class="row">${c.claimed ? '<span class="note">Entregue</span>' : btn('Receber', `data-claimd="${c.id}"`, '', c.prog < c.n)}</div></div></div>`;
+  let h = `<h3>Diárias · sequência de ${P.daily.streak} dia(s)</h3><p class="note">Três contratos especiais por dia, com recompensa dobrada. Mais estrelas, mais difícil e melhor a recompensa. Sua reputação libera até ${maxStars()} estrelas.</p><div class="cards">`;
+  const rw = c => `${fmt(c.xp)} XP · ${c.gold} ouro · +${c.rep} reputação${Object.keys(c.items || {}).map(k => ' · ' + ITEMS[k].name).join('')}${c.setPiece ? ' · peça de conjunto' : ''}`, sh = c => `<span class="stars">${stars(c.stars || 1)}</span> `;
+  for (const c of P.daily.list) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ${c.prog}/${c.n}</h4><div class="meta">${rw(c)}</div><div class="row">${c.claimed ? '<span class="note">Entregue</span>' : btn('Receber', `data-claimd="${c.id}"`, '', c.prog < c.n)}</div></div></div>`;
   h += `</div><h3>Ativos (${C.active.length}/3)</h3><div class="cards">`;
-  for (const c of C.active) h += `<div class="card"><div class="cb"><h4>${esc(c.label)} ${c.prog}/${c.n}</h4><div class="meta">${fmt(c.xp)} XP · ${c.gold} ouro</div><div class="row">${btn('Receber', `data-claim="${c.id}"`, '', c.prog < c.n)}${btn('Desistir', `data-drop="${c.id}"`, 'ghost')}</div></div></div>`;
+  for (const c of C.active) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ${c.prog}/${c.n}</h4><div class="meta">${rw(c)}</div><div class="row">${btn('Receber', `data-claim="${c.id}"`, '', c.prog < c.n)}${btn('Desistir', `data-drop="${c.id}"`, 'ghost')}</div></div></div>`;
   if (!C.active.length) h += '<p class="note">Nenhum contrato ativo.</p>';
   h += `</div><h3>Oferecidos · renovam em ${mins} min</h3><div class="cards">`;
-  for (const c of C.offers) h += `<div class="card"><div class="cb"><h4>${esc(c.label)} ×${c.n}</h4><div class="meta">${fmt(c.xp)} XP · ${c.gold} ouro · +${c.rep} reputação</div><div class="row">${btn('Aceitar', `data-acc="${c.id}"`, '', C.active.length >= 3)}</div></div></div>`;
+  for (const c of C.offers) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ×${c.n}</h4><div class="meta">${rw(c)}</div><div class="row">${btn('Aceitar', `data-acc="${c.id}"`, '', C.active.length >= 3)}</div></div></div>`;
   h += '</div>'; $('pBody').innerHTML = h;
 }
 function pShop() {
@@ -410,8 +421,8 @@ function pShop() {
     }
     h += '</div>';
   } else if (t === 'sell') {
-    h += '<p class="note">Itens equipados não aparecem aqui.</p><div class="cards">';
-    for (const k of Object.keys(P.bag)) { const d = itemDef(k); if (!d) continue; const v = Math.max(1, Math.round(d.value * (1 + (d.q || 0) * .3))); h += `<div class="card">${ic(d.icon)}<div class="cb"><h4>${esc(itemName(k))} ×${P.bag[k]}</h4><div class="row">${btn(`Vender 1 (${v})`, `data-sell="${k}" data-v="${v}"`)}${btn(`Vender tudo (${v * P.bag[k]})`, `data-sellall="${k}" data-v="${v}"`, 'ghost')}</div></div></div>`; }
+    h += '<p class="note">O mercador paga 25% do valor. Itens equipados não aparecem aqui.</p><div class="cards">';
+    for (const k of Object.keys(P.bag)) { const d = itemDef(k); if (!d) continue; const v = Math.max(1, Math.round(d.value * (1 + (d.q || 0) * .3) * SELL)); h += `<div class="card">${ic(d.icon)}<div class="cb"><h4>${esc(itemName(k))} ×${P.bag[k]}</h4><div class="row">${btn(`Vender 1 (${v})`, `data-sell="${k}" data-v="${v}"`)}${btn(`Vender tudo (${v * P.bag[k]})`, `data-sellall="${k}" data-v="${v}"`, 'ghost')}</div></div></div>`; }
     for (const it of P.gear.filter(g => !Object.values(P.eq).includes(g.uid))) { const v = gearValue(it); h += gearCard(it, btn(`Vender (${v})`, `data-sellg="${it.uid}" data-v="${v}"`)); }
     h += '</div>';
   } else {
@@ -420,6 +431,21 @@ function pShop() {
     h += '</div>';
   }
   $('pBody').innerHTML = h;
+}
+/* joalheria: encaixar, retirar e fundir gemas */
+function pJewel() {
+  const gems = Object.keys(P.bag).filter(k => ITEMS[k] && ITEMS[k].cat === 'gem');
+  let h = `<p class="note">Na arma a gema dá ataque, energia, roubo de vida, crítico ou dano de habilidade; na armadura, vida, RES, DEF, esquiva ou recarga. Retirar custa ouro; quebrar é de graça. Três gemas iguais viram uma melhor.</p>`;
+  h += `<h3>Suas gemas</h3><div class="cards">${gems.length ? gems.map(k => { const d = ITEMS[k], G2 = GEMS[d.gem]; return `<div class="card">${ic(d.icon, 'big')}<div class="cb"><h4>${esc(d.name)} ×${P.bag[k]}</h4><div class="meta">Arma: ${stList(G2.arma[d.gt])} · Armadura: ${stList(G2.arm[d.gt])}</div><div class="row">${d.gt < 2 ? btn(`Fundir 3 (${[15, 45][d.gt]} ouro)`, `data-comb="${d.gem}" data-t="${d.gt}"`, 'ghost', P.bag[k] < 3) : ''}</div></div></div>`; }).join('') : '<p class="note">Nenhuma gema. Elas vêm da mineração, de elites, de mini-chefes e de contratos de 3 estrelas ou mais.</p>'}</div>`;
+  h += '<h3>Equipamentos com encaixe</h3><div class="cards">';
+  for (const it of P.gear) {
+    const n = socketCount(it); if (!n) continue; it.gems = it.gems || [];
+    const free = [...Array(n).keys()].some(i => !it.gems[i]);
+    let act = gems.length && free ? gems.map(k => btn(`Encaixar ${esc(ITEMS[k].name)}`, `data-sock="${it.uid}" data-gem="${k}"`, 'ghost')).join('') : '';
+    it.gems.forEach((gm, i) => { if (gm) act += btn(`Retirar ${esc(ITEMS[gm].name)} (${UNSOCKET_GOLD[ITEMS[gm].gt]})`, `data-unsock="${it.uid}" data-i="${i}" data-keep="1"`, 'ghost', P.gold < UNSOCKET_GOLD[ITEMS[gm].gt]) + btn('Quebrar', `data-unsock="${it.uid}" data-i="${i}" data-keep="0"`, 'ghost'); });
+    h += gearCard(it, act || '<span class="note">Sem gemas para encaixar.</span>');
+  }
+  return h + '</div>';
 }
 function pPlot() {
   const i = pArg, s = plotState(i); head('Canteiro');
@@ -468,6 +494,11 @@ function panelClick(e) {
   else if (d.panclr) G.pan = [];
   else if (d.pango) { experiment(G.pan); G.pan = G.pan.filter(k => has(k)); }
   else if (d.up) upgrade(+d.up);
+  else if (d.upp) upgrade(+d.upp, true);
+  else if (d.perk) choosePerk(+d.perk, d.p);
+  else if (d.sock) socketGem(+d.sock, d.gem);
+  else if (d.unsock) unsocketGem(+d.unsock, +d.i, d.keep === '1');
+  else if (d.comb) combineGems(d.comb, +d.t);
   else if (d.craft) craft(d.craft);
   else if (d.craft5) craft(d.craft5, 5);
   else if (d.craftall) { const r = RECIPES[d.craftall]; let n = 1; while (n < 99 && canCraft(r, n + 1)) n++; craft(d.craftall, n); }
@@ -500,7 +531,7 @@ G.talk = id => {
   let lines = [], opts = [];
   const done = q.act.filter(a => a.giver === id && questDone(a.id));
   if (done.length) { const d = done[0]; lines = [d.done]; opts.push(btn(`Concluir: ${esc(d.title)}`, `data-turn="${d.id}"`)); }
-  else if (q.av.length) { const a = q.av[0]; lines = a.offer; if (a.lvl && P.lvl < a.lvl) { lines = [`Tenho um trabalho para você, mas volte quando estiver no nível ${a.lvl}.`]; } else opts.push(btn(`Aceitar: ${esc(a.title)}`, `data-acceptq="${a.id}"`)); }
+  else if (q.av.length) { const a = q.av[0]; lines = a.offer; if (a.lvl && P.lvl < a.lvl) { lines = [`Tenho um trabalho para você, mas volte quando estiver no nível ${a.lvl}.`]; } else opts.push(btn(`Aceitar: ${esc(a.title)} <span class="stars">${stars(questStars(a))}</span>`, `data-acceptq="${a.id}"`)); }
   else if (q.act.some(a => a.giver === id)) { const a = q.act.find(x => x.giver === id); lines = ['Como vai aquela tarefa?', `${a.title}: ${a.obj.map((o, i) => `${o.label} ${P.quests.active[a.id].p[i]}/${o.n}`).join(', ')}.`]; }
   else lines = [{ lucia: 'Pedravale conta com você.', bruno: 'Precisa de algo forjado? A forja e a fornalha estão aqui do lado.', rosa: 'Comida boa é metade da vitória. A cozinha é toda sua.', iris: 'A mesa de alquimia transforma ervas em poções.', tiao: 'A serraria corta tábuas. Madeira boa faz arma boa.', rui: 'O quadro de contratos se renova a cada 15 minutos.', otto: 'Dá uma olhada nas mercadorias!', ze: 'Paciência é tudo na pescaria.', ana: 'Os canteiros estão aqui. Plante e volte depois.', vera: 'Cada monstro tem um ponto fraco. O bestiário ajuda.' }[id]];
   if (id === 'otto') opts.push(btn('Abrir a loja', 'data-shop="1"'));
@@ -581,5 +612,6 @@ function setupUI() {
   $('panel').addEventListener('pointerdown', e => { if (e.target.id === 'panel') G.closeAll(); });
   setupControls(); addEventListener('resize', resizeOverlay);
 }
+bus.on('death', () => { for (const c of P.contracts.active) if (c.nodeath && c.prog < c.n) { c.prog = 0; G.toast(`Contrato "${c.label}" reiniciado: você caiu.`, 3000); } });
 bus.on('death', lost => { $('dead').hidden = false; G.toast(`Você caiu! Perdeu ${lost} de ouro.`, 3000); });
 bus.on('hurt', () => { const v = $('vig'); v.classList.remove('flashred'); void v.offsetWidth; v.classList.add('flashred'); if (navigator.vibrate && G.settings.vib !== 0) try { navigator.vibrate(25); } catch (e) { } });
