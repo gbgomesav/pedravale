@@ -27,12 +27,12 @@ def copy_assets(out):
         os.makedirs(f'{out}/assets/{d}', exist_ok=True)
         for f in glob.glob(f'assets/{d}/{pat}'): shutil.copy(f, f'{out}/assets/{d}/')
     for f in ('atlas.png', 'faces.png', 'skills.png'): shutil.copy(f'assets/{f}', f'{out}/assets/{f}')
-    open(f'{out}/game.js', 'w', encoding='utf-8').write(js)
+    open(f'{out}/game.js', 'w', encoding='utf-8-sig').write(js)  # BOM: acentos certos mesmo se o servidor não mandar o charset
 
 # ---------- artefato ----------
 shutil.rmtree('dist', ignore_errors=True); os.makedirs('dist')
 copy_assets('dist')
-html = tpl.replace('{{HEAD}}', '<meta name="claude:viewport-fit-sides" content="cover">').replace(
+html = tpl.replace('{{HEAD}}', '<meta charset="utf-8">\n<meta name="claude:viewport-fit-sides" content="cover">').replace(
     '{{PHASER}}', f'<script src="https://cdn.jsdelivr.net/npm/phaser@{PHASER_VER}/dist/phaser.min.js"></script>').replace('{{PWA}}', '')
 open('dist/index.html', 'w', encoding='utf-8').write(html)
 
