@@ -42,6 +42,8 @@ ACTORS = {
     'racoon': 'Monster/Racoon', 'bat': 'Monster/BlueBat', 'mole': 'Monster/Mole', 'frog2': 'Monster/GreenOctopus',
     'lizard': 'Monster/Lizard', 'flam2': 'Monster/Flam2', 'spirit': 'Monster/Spirit', 'cyclope': 'Monster/Cyclope', 'beast': 'Monster/Beast',
     'statue': 'Character/Statue', 'goldstatue': 'Character/GoldStatue', 'sorcerer': 'Character/SorcererBlack',
+    # visual do conjunto lendário completo
+    'knight_gold': 'Character/KnightGold', 'sorc_orange': 'Character/SorcererOrange', 'ninja_green': 'Character/NinjaGreen',
     # animais (2 quadros, vista lateral)
     'boar': 'Animal/WildBoar', 'wolf': 'Animal/DogBlack'
 }

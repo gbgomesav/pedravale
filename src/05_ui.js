@@ -177,6 +177,7 @@ function drawOverlay(dt) {
     const k = p.t / p.life, row = G.pops.length - 1 - i;
     x.globalAlpha = k < .6 ? 1 : 1 - (k - .6) / .4; label(p.txt, hs.x, hs.y - row * 15 - k * 16, p.col, p.xp ? 20 : 15); x.globalAlpha = 1;
   }
+  if (P.casting) { const c = P.casting, s = S(P.x, P.y + 4), w = 40; x.fillStyle = 'rgba(20,14,22,.85)'; x.fillRect(s.x - w / 2 - 1, s.y - 1, w + 2, 7); x.fillStyle = '#b9b2ff'; x.fillRect(s.x - w / 2, s.y, w * Math.min(1, c.t / c.T), 5); label(SK[c.id].name, s.x, s.y + 18, '#e4dcff', 12); }
   offscreenArrows(x, S, wv, z);
 }
 /* setas na borda: inimigos fora da tela que estão atacando o herói */
@@ -285,7 +286,7 @@ function pChar() {
     for (const n of tr) { const s = SK[n.id], r = P.ranks[n.id] || 0, av = canLearn(n) === true; h += `<button type="button" class="node${s.passive ? ' pas' : ''}${r ? ' has' : ''}${av ? ' av' : ''}${sel === n.id ? ' sel' : ''}" data-node="${n.id}" style="left:${X(n.c)}%;top:${Y(n.r)}px"><span class="ring">${ic(s.icon)}</span><span class="nm">${esc(s.name)}</span><span class="rk">${r}/${MAXR}${!s.passive && r ? ' · M' + mastery(n.id).l : ''}</span></button>`; }
     h += '</div>';
     const n = tr.find(o => o.id === sel) || { id: sel }, s = SK[sel], r = P.ranks[sel] || 0, can = s.spec ? (P.spec === s.spec && r < MAXR && P.points > 0 ? true : 'Sem pontos.') : canLearn(n);
-    h += `<div class="detail"><span class="kind">${s.passive ? 'Passiva' : `Ativa · ${s.cost} ${CLASSES[P.cls].res.toLowerCase()} · recarga ${s.cd} s${s.dmg ? ' · ' + (s.dmg === 'mag' ? 'dano mágico' : s.dmg === 'mista' ? 'dano misto' : 'dano físico') : ''}`}</span><h4>${esc(s.name)}</h4><p>${esc(s.desc(Math.max(1, r)))}</p>${r && r < MAXR ? `<p class="nx">Próximo nível: ${esc(s.desc(r + 1))}</p>` : ''}`;
+    h += `<div class="detail"><span class="kind">${s.passive ? 'Passiva' : `Ativa · ${s.cost} ${CLASSES[P.cls].res.toLowerCase()} · recarga ${s.cd} s${CAST_T[sel] ? ` · conjuração ${castTime(sel).toFixed(2).replace('.', ',')} s` : ''}${s.dmg ? ' · ' + (s.dmg === 'mag' ? 'dano mágico' : s.dmg === 'mista' ? 'dano misto' : 'dano físico') : ''}`}</span><h4>${esc(s.name)}</h4><p>${esc(s.desc(Math.max(1, r)))}</p>${r && r < MAXR ? `<p class="nx">Próximo nível: ${esc(s.desc(r + 1))}</p>` : ''}`;
     if (!s.passive) { const m = mastery(sel); h += `<div class="mbar">Maestria ${m.l}/10 · ${m.l > 1 ? `+${(m.l - 1) * 5}% de dano, −${((m.l - 1) * 2.5).toFixed(1).replace('.', ',')}% de recarga` : 'sem bônus ainda'}<div class="bar"><i style="width:${m.l >= 10 ? 100 : 100 * m.x / mNeed(m.l)}%"></i></div>${m.l < 10 ? `Use mais ${mNeed(m.l) - m.x}× para subir` : 'Maestria máxima'}</div>`; }
     h += btn(r ? 'Melhorar (1 ponto)' : 'Aprender (1 ponto)', `data-learn="${sel}"`, '', can !== true) + (can !== true ? `<p class="note">${esc(can)}</p>` : '');
     const bm = mastery('basic'); h += `<div class="mbar">${esc(CLASSES[P.cls].basic.name)} (ataque básico) · Maestria ${bm.l}/10<div class="bar"><i style="width:${bm.l >= 10 ? 100 : 100 * bm.x / mNeed(bm.l)}%"></i></div></div></div></div>`;
@@ -462,7 +463,7 @@ function panelClick(e) {
   sfx('click');
   if (d.tab) { const [k, v] = d.tab.split(':'); pTab[k] = v; }
   else if (d.eq) equip(+d.eq);
-  else if (d.uneq) { if (d.uneq === 'arma') G.toast('A arma não pode ficar vazia.'); else if (P.eq[d.uneq]) { delete P.eq[d.uneq]; calcStats(); } }
+  else if (d.uneq) { if (d.uneq === 'arma') G.toast('A arma não pode ficar vazia.'); else if (P.eq[d.uneq]) { delete P.eq[d.uneq]; refreshHero(); calcStats(); } }
   else if (d.salv) salvage(+d.salv);
   else if (d.use) usePotion(d.use);
   else if (d.eat) eat(d.eat);

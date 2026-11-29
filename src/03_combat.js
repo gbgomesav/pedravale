@@ -55,7 +55,7 @@ function updateAreas(dt) {
 /* ---------- jogador ---------- */
 function makePlayerSprite(scene) {
   P.shadow = scene.add.ellipse(P.x, P.y, 11, 4, 0x000000, .3).setDepth(2);
-  P.sprite = actor(scene, ART.cls[P.cls], P.x, P.y).setDepth(P.y);
+  P.sprite = actor(scene, heroTexture(scene), P.x, P.y).setDepth(P.y); // roupa equipada muda as cores do herói
   P.wpn = scene.add.image(P.x, P.y, { esp: 'w_sword', mag: 'w_wand', arq: 'w_bow' }[P.cls]).setOrigin(.5, .15).setVisible(false);
   P.d4 = 0;
 }
@@ -80,6 +80,7 @@ function hurtPlayer(m, mult, type, o = {}) {
   if (P.st.shield > 0) { const ab = Math.min(P.mp, d * P.st.shield); P.mp -= ab; d -= ab; }
   d = Math.max(1, Math.round(d));
   P.hp -= d; P.combatT = 0; G.cancelChannel && G.cancelChannel();
+  if (P.casting && !o.noFlinch && Math.random() < (P.sbuff.egide > 0 ? .1 : .35)) cancelCast('Interrompido');
   floatText(P.x, P.y - 22, '-' + d, '#ff6a5a', 1.1);
   if (m && m.affix && m.affix.vampirico) m.hp = Math.min(m.maxhp, m.hp + d * .3);
   if (m && m.affix && m.affix.gelido) applyP('slow', 1.5);
@@ -290,6 +291,20 @@ function tryCast(id) {
     cost = skillCost(id); if (P.mp < cost) { floatText(P.x, P.y - 26, 'Sem ' + CLASSES[P.cls].res.toLowerCase(), '#7fb0ff'); return false; }
   }
   G.cancelChannel && G.cancelChannel();
+  if (P.casting) return false;
+  const ct = castTime(id);
+  if (ct > 0) { // conjuração: barra e círculo; termina e só então gasta a energia e lança
+    if (id === 'raio' || id === 'prisao') { if (!nearestMob(150 * P.st.range)) { G.toast('Nenhum inimigo ao alcance'); return false; } }
+    P.casting = { id, r, t: 0, T: ct, cost }; P.atkAnim = 0;
+    P.castFx = fxPlay('circle', P.x, P.y - 2, { follow: P, dy: -2, depth: 1.5, fps: 10, alpha: .85 }); if (P.castFx) P.castFx.play({ key: 'fx_circle_loop', repeat: -1 });
+    sfx('cast', .4); return true;
+  }
+  return fireCast(id, r, cost);
+}
+/* tempo de conjuração por complexidade; cada ponto de DES reduz 1% (até −45%) */
+const CAST_T = { fogo: .6, gelo: .8, raio: .3, meteoro: 1.6, inferno: 1.2, prisao: .8, arcana: .5, sismo: .5, chuva: .6, multi: .25, perfura: .4 };
+function castTime(id) { const b = CAST_T[id] || 0; return b ? b * Math.max(.55, 1 - (P.st.A.DES || 0) * .01) : 0; }
+function fireCast(id, r, cost) {
   if (CAST[id](r) === false) return false;
   P.mp -= cost;
   const aspd = P.st.aspd * (P.sbuff.furia > 0 ? 1.2 : 1);
@@ -297,8 +312,20 @@ function tryCast(id) {
   gainMastery(id, 1);
   return true;
 }
+function cancelCast(why) {
+  const c = P.casting; if (!c) return; P.casting = null; if (P.castFx) { P.castFx.destroy(); P.castFx = null; }
+  if (why) { floatText(P.x, P.y - 28, why, '#ffe45c', .9); P.cds[c.id] = Math.max(P.cds[c.id] || 0, .5); }
+}
+function updateCast(dt, moved) {
+  const c = P.casting; if (!c) return;
+  if (P.status.stun > 0 || P.status.freeze > 0 || P.status.silence > 0) return cancelCast('Interrompido');
+  if (moved && c.T > .7) return cancelCast('Cancelada'); // magias longas pedem o herói parado
+  c.t += dt;
+  if (c.t >= c.T) { P.casting = null; if (P.castFx) { P.castFx.destroy(); P.castFx = null; } if (P.mp < c.cost) { floatText(P.x, P.y - 26, 'Sem ' + CLASSES[P.cls].res.toLowerCase(), '#7fb0ff'); return; } fireCast(c.id, c.r, c.cost); }
+}
 function dodge() {
   if (G.mode !== 'play' || G.paused || P.dead || P.dash || P.status.stun > 0 || P.dodgeCd > 0) return;
+  cancelCast();
   const d = moveVec(); const a = d.m > .1 ? Math.atan2(d.y, d.x) : P.face + Math.PI;
   P.dash = { t: .22, a, speed: 240, roll: 1 }; P.inv = .3; P.status.root = 0;
   if (P.st.uq.sombra) { P.nextCrit = 2; P.critBonus = Math.max(P.critBonus || 0, .2); } // conjunto de couro completo
@@ -343,13 +370,14 @@ function updatePlayer(dt) {
   } else if (!(S.stun > 0) && !(S.freeze > 0) && !(S.root > 0)) {
     const v = moveVec();
     if (v.m > .12) {
-      const spd = P.st.spd * (S.slow > 0 ? .55 : 1) * clamp(.25 + (v.m - .12) * 1.5, .25, 1), l = Math.hypot(v.x, v.y);
+      const spd = P.st.spd * (S.slow > 0 ? .55 : 1) * clamp(.25 + (v.m - .12) * 1.5, .25, 1) * (P.casting ? .4 : 1), l = Math.hypot(v.x, v.y);
       moveEnt(P, v.x / l * spd * dt, v.y / l * spd * dt, PR, false, true);
       if (P.faceT <= 0) P.face = Math.atan2(v.y, v.x); moving = true;
       if (G.channel) G.cancelChannel('move');
       P.stepT = (P.stepT || 0) - dt; if (P.stepT <= 0) { P.stepT = .3; sfx('step', .25); }
     }
   }
+  updateCast(dt, moving && moveVec().m > .5);
   if (P.pull) { const pl = P.pull; pl.t -= dt; moveEnt(P, (pl.x - P.x) * dt * 7, (pl.y - P.y) * dt * 7, PR); if (pl.t <= 0) P.pull = null; }
   if (P.buf && !P.dash) { const b = P.buf; P.buf = null; if ((b.t -= dt) > 0) tryCast(b.id); } else if (P.buf) P.buf.t -= dt;
   if (G.atkHeld) tryCast('basic');
@@ -357,7 +385,8 @@ function updatePlayer(dt) {
   const sp = P.sprite, atk = P.atkAnim > .06, roll = P.dash && P.dash.roll;
   P.d4 = dirOf(P.face, atk ? null : P.d4);
   if (P.spin > 0) P.d4 = [0, 3, 1, 2][Math.floor(P.spin * 18) % 4];
-  animate(sp, P.d4, moving, roll ? 'jump' : atk || P.spin > 0 ? 'atk' : null);
+  if (P.casting) { const t = nearestMob(170); if (t) { P.face = Math.atan2(t.y - P.y, t.x - P.x); P.d4 = dirOf(P.face); } }
+  animate(sp, P.d4, moving && !P.casting, roll ? 'jump' : atk || P.spin > 0 || P.casting ? 'atk' : null);
   sp.setPosition(snap(P.x), snap(P.y)).setDepth(P.y).setAngle(0);
   if (P.flashT <= 0) { if (P.inv > 0 && !P.dash) sp.setAlpha(.5 + .5 * Math.sin(G.time * 40)); else sp.setAlpha(roll ? .75 : 1); if (P.sbuff.egide > 0) sp.setTint(0x9fe2ff); else if (P.sbuff.furia > 0) sp.setTint(0xff9a9a); else sp.clearTint(); }
   // arma só aparece durante o golpe, apontada para o alvo

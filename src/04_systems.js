@@ -171,7 +171,7 @@ function equip(uid) {
   const it = itemByUid(uid), g = GEAR[it.key];
   if (g.cls && g.cls !== P.cls) return G.toast(`Só ${CLASSES[g.cls].name} pode usar.`);
   if (P.lvl < g.lvl) return G.toast(`Requer nível ${g.lvl}.`);
-  P.eq[g.slot] = uid; calcStats(); sfx('equip'); bus.emit('equip', it); G.save(true);
+  P.eq[g.slot] = uid; calcStats(); refreshHero(); sfx('equip'); bus.emit('equip', it); G.save(true);
 }
 function upgradeCost(it) {
   const g = GEAR[it.key], mat = g.mat || 'lingote_cobre', n = (it.plus || 0) + 1;

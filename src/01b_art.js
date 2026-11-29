@@ -111,3 +111,45 @@ for (const k in NPCS) if (ART.npc[k]) NPCS[k].spr = 'face:' + ART.npc[k];
 for (const k in CLASSES) { CLASSES[k].sprite = 'face:' + ART.cls[k]; if (SKICON['basic_' + k]) CLASSES[k].basic.icon = 'sk:' + SKICON['basic_' + k]; }
 for (const k in SK) if (SKICON[k]) SK[k].icon = 'sk:' + SKICON[k];
 for (const k in MOBS) if (ART.mob[k] && NAJ.faces[ART.mob[k]] !== undefined) MOBS[k].ico = 'face:' + ART.mob[k];
+
+/* ---------- visual do herói conforme o equipamento ----------
+   Cada classe tem poucas cores de roupa. Elas são trocadas pela cor do material equipado, por faixa do corpo:
+   cabeça (linhas 0–7 de cada quadro), corpo (8–12) e pés (13–15). Conjunto lendário completo troca o personagem. */
+const HERO_PAL = {
+  knight: { '8d977f': 0, '5f7160': 1, '4e484a': 2, '3b3643': 2 },
+  mage: { '5f7160': 0, '4e484a': 1 },
+  hunter: { 'd14b34': 0, '8f3e56': 1, '4a5270': 2, '548789': 1 }
+};
+const MAT_RAMP = {
+  placas: [null, ['e0a060', 'b06a35', '6e3f22'], ['b8bec8', '7d8592', '4a505c'], ['eef4fb', 'a9b8cc', '6b7a90'], ['7fe0c8', '3a9d8f', '1f5a5a'], ['ffe27a', 'd9a62e', '8a5a12']],
+  couro: [null, ['c08a5a', '8a5a35', '5a3a22'], ['b0b0b8', '6d6d78', '44444c'], ['8fcf7a', '4f8f4a', '2f5a35'], ['8a6aa8', '5a3f78', '33224a'], ['ffd27a', 'c8862e', '7a4a12']],
+  tecido: [null, ['f4ecd8', 'cfc3a8', '8f8370'], ['b8dcf0', '7aa8c8', '4a6a88'], ['f0a8d8', 'c068a8', '7a3a6a'], ['9a7ad0', '5f45a0', '352560'], ['ffe27a', 'e0a030', '9a6010']]
+};
+const HERO_GOLD = { esp: 'knight_gold', mag: 'sorc_orange', arq: 'ninja_green' };
+function heroLook() { // { base, sig, parts: {cabeca: [fam, t], ...} }
+  const base = ART.cls[P.cls], parts = {};
+  for (const s of ['cabeca', 'corpo', 'pes']) { const it = itemByUid(P.eq[s]); const m = it && /^(placas|couro|tecido)_\w+_(\d)$/.exec(it.key); if (m) parts[s] = [m[1], +m[2]]; }
+  const full5 = ['cabeca', 'corpo', 'pes'].every(s => parts[s] && parts[s][1] === 5);
+  if (full5) return { base: HERO_GOLD[P.cls], sig: HERO_GOLD[P.cls], parts: {} };
+  const sig = base + ':' + ['cabeca', 'corpo', 'pes'].map(s => parts[s] ? parts[s].join('') : '-').join(',');
+  return { base, sig, parts };
+}
+function heroTexture(scene) {
+  const L = heroLook(); if (!Object.keys(L.parts).length) return L.base;
+  const key = 'hero_' + L.sig.replace(/[^\w]/g, '_'); if (scene.textures.exists(key)) return key;
+  const src = scene.textures.get(L.base).getSourceImage(), c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const x = c.getContext('2d'); x.drawImage(src, 0, 0); const img = x.getImageData(0, 0, c.width, c.height), d = img.data, pal = HERO_PAL[L.base];
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const hex = ((1 << 24) | (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]).toString(16).slice(1), tone = pal[hex]; if (tone === undefined) continue;
+    const ly = ((i / 4) / c.width | 0) % 16, part = ly <= 7 ? 'cabeca' : ly <= 12 ? 'corpo' : 'pes', p = L.parts[part]; if (!p) continue;
+    const col = MAT_RAMP[p[0]][p[1]][tone]; d[i] = parseInt(col.slice(0, 2), 16); d[i + 1] = parseInt(col.slice(2, 4), 16); d[i + 2] = parseInt(col.slice(4, 6), 16);
+  }
+  x.putImageData(img, 0, 0);
+  scene.textures.addSpriteSheet(key, c, { frameWidth: 16, frameHeight: 16 });
+  NAJ.actors[key] = Object.assign({}, NAJ.actors[L.base]);
+  const rows = Math.min(4, NAJ.actors[key].h / 16);
+  for (let dd = 0; dd < 4; dd++) scene.anims.create({ key: key + '_w' + dd, frames: [...Array(rows)].map((_, r) => ({ key, frame: r * 4 + dd })), frameRate: 8, repeat: -1 });
+  return key;
+}
+function refreshHero() { const sc = G.scene; if (!sc || !P || !P.sprite || !P.sprite.active) return; const k = heroTexture(sc); if (P.sprite.akey !== k) { P.sprite.setTexture(k, 0); P.sprite.akey = k; P.sprite.amode = ''; } }
