@@ -68,7 +68,7 @@ const UNIQ = {
 };
 const UNIQ_FX = {};
 for (const [boss, U] of Object.entries(UNIQ)) {
-  const L = TIERLV[U.t] + 2;
+  const L = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25 }[boss]; // pode usar já no nível do chefe
   for (const c of ['esp', 'mag', 'arq']) {
     const base = WATK[U.t] * 1.25, st = c === 'mag' ? { atkm: Math.round(base), mp: 20 + 15 * U.t } : c === 'esp' ? { atk: Math.round(base), hp: 20 + 20 * U.t } : { atk: Math.round(base * .95), crit: .02 + .01 * U.t };
     GEAR[`u_${boss}_${c}`] = { name: U.w[c], icon: WICON[c][Math.min(5, U.t + 1)], slot: 'arma', cls: c, tier: U.t, lvl: L, st, gold: WGOLD[U.t] * 2, mat: 'fragmento_reliquia', unique: boss, fx: U.wfx[0] };

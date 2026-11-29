@@ -124,8 +124,8 @@ class World extends Phaser.Scene {
     const W = Math.round(innerWidth * G.dpr), H = Math.round(innerHeight * G.dpr);
     if (this.scale.width !== W || this.scale.height !== H) this.scale.resize(W, H);
     const c = this.game.canvas; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px';
-    const div = [200, 240, 290][G.settings.cam || 0]; // câmera perto (padrão), média, longe: px de mundo na altura
-    let z = Math.max(2, Math.round(H / div)); if (W / z < 340) z = Math.max(2, Math.floor(W / 340));
+    let mid = Math.max(2, Math.round(H / 250)); if (W / mid < 340) mid = Math.max(2, Math.floor(W / 340)); // "média"
+    const z = [mid + 1, mid, Math.max(1, mid - 1)][G.settings.cam || 0]; // perto (padrão), média, longe: sempre três zooms diferentes
     this.cameras.main.setZoom(z); this.cameras.main.setSize(W, H); G.zoom = z;
   }
   update(t, delta) {

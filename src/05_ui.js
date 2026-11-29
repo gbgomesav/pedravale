@@ -340,7 +340,7 @@ function pMenu() {
   const D = DIFFS[P.diff];
   $('pBody').innerHTML = `<div class="grid2"><section><h3>Jogo</h3><div class="row">${btn('Salvar agora', 'data-m="save"')}${btn('Voltar à vila (3 s)', 'data-m="recall"')}${btn('Tela inicial', 'data-m="title"', 'ghost')}</div>
     <h3>Dificuldade · ${D.name}</h3><div class="row">${Object.entries(DIFFS).map(([k, d]) => btn(d.name, `data-diff="${k}"`, k === P.diff ? '' : 'ghost', G.map.id !== 'vila')).join('')}</div><p class="note">${esc(D.desc)} ${G.map.id === 'vila' ? 'Pode trocar aqui na vila.' : 'Só dá para trocar na vila.'}</p>
-    <h3>Opções</h3><div class="row">${btn('Som: ' + (G.settings.sound ? 'ligado' : 'desligado'), 'data-m="sound"', 'ghost')}${btn('Música: ' + (G.settings.music ? 'ligada' : 'desligada'), 'data-m="music"', 'ghost')}${btn('Câmera: ' + ['perto', 'média', 'longe'][G.settings.cam || 0], 'data-m="cam"', 'ghost')}${btn('Números de dano: ' + (G.settings.nums ? 'sim' : 'não'), 'data-m="nums"', 'ghost')}${btn('Botões: ' + ({ .85: 'pequenos', 1: 'médios', 1.15: 'grandes' }[G.settings.btn] || 'médios'), 'data-m="btn"', 'ghost')}</div>
+    <h3>Opções</h3><div class="row">${btn('Som: ' + (G.settings.sound ? 'ligado' : 'desligado'), 'data-m="sound"', 'ghost')}${btn('Música: ' + (G.settings.music ? 'ligada' : 'desligada'), 'data-m="music"', 'ghost')}${btn('Câmera: ' + ['perto', 'média', 'longe'][G.settings.cam || 0] + ' (zoom ' + G.zoom + '×)', 'data-m="cam"', 'ghost')}${btn('Números de dano: ' + (G.settings.nums ? 'sim' : 'não'), 'data-m="nums"', 'ghost')}${btn('Botões: ' + ({ .85: 'pequenos', 1: 'médios', 1.15: 'grandes' }[G.settings.btn] || 'médios'), 'data-m="btn"', 'ghost')}</div>
     <p class="note">Controles no teclado: WASD andar · Espaço atacar · 1–5 habilidades · Shift esquivar · E interagir · H/G poções · B bolsa · C personagem · Q missões · M mapa.</p></section>
     <section><h3>Código de save</h3><p class="note">Copie para guardar um backup ou levar o personagem para outro aparelho.</p><textarea id="exTxt" readonly>${encodeSave(serialize())}</textarea><div class="row">${btn('Copiar código', 'data-m="copy"')}<span class="note" id="copyMsg"></span></div>
     <h3>Estatísticas</h3><dl class="stats"><div><dt>Monstros derrotados</dt><dd>${fmt(P.stats.kills)}</dd></div><div><dt>Elites</dt><dd>${P.stats.elites}</dd></div><div><dt>Itens produzidos</dt><dd>${fmt(P.stats.crafts)}</dd></div><div><dt>Tempo de jogo</dt><dd>${Math.floor(P.play / 3600)}h ${Math.floor(P.play / 60) % 60}min</dd></div></dl>
@@ -372,7 +372,7 @@ function pStation() {
   if (key === 'forja' || key === 'bancada') { const o = qualityOdds('forja'); h += `<div class="forgebar"><b>Ferreiro nível ${prof('forja').l}</b><span>${QUALITY.map((q, i) => `<i class="${q[2]}">${q[0]} ${Math.round(o[i] * 100)}%</i>`).join(' ')}</span></div>`; }
   if (t === 'up') {
     h += `<p class="note">Cada aprimoramento soma 8% aos atributos base, até +10. Até +5 nunca falha; depois a chance cai (falhar só gasta o material e o ouro). A Pedra de Proteção garante. Armas ganham um bônus à escolha em +3, +6 e +9. Você tem ${P.bag.pedra_protecao || 0} Pedra(s) de Proteção.</p><div class="cards">`;
-    for (const it of P.gear) {
+    for (const it of P.gear.filter(o => !GEAR[o.key].cls || GEAR[o.key].cls === P.cls)) {
       const u = upgradeCost(it), ok = hasMats(u.cost) && P.gold >= u.gold, lvl = it.plus || 0;
       let act;
       if (it.perkPending) act = `<span class="note">Escolha o bônus do +${it.perkPending}:</span>` + perkChoices(it, it.perkPending).map(p => btn(`${PERKS[p].name} (${PERKS[p].desc})`, `data-perk="${it.uid}" data-p="${p}"`)).join('');
@@ -400,7 +400,7 @@ function pContracts() {
   refreshContracts(); head('Quadro de Contratos', `Reputação: ${REP[repLevel()][1]} (${P.rep})`);
   const C = P.contracts, mins = Math.max(0, Math.ceil((C.refresh - Date.now()) / 60000));
   let h = `<h3>Diárias · sequência de ${P.daily.streak} dia(s)</h3><p class="note">Três contratos especiais por dia, com recompensa dobrada. Mais estrelas, mais difícil e melhor a recompensa. Sua reputação libera até ${maxStars()} estrelas.</p><div class="cards">`;
-  const rw = c => `${fmt(c.xp)} XP · ${c.gold} ouro · +${c.rep} reputação${Object.keys(c.items || {}).map(k => ' · ' + ITEMS[k].name).join('')}${c.setPiece ? ' · peça de conjunto' : ''}`, sh = c => `<span class="stars">${stars(c.stars || 1)}</span> `;
+  const rw = c => { const p = contractPay(c); return `${fmt(p.xp)} XP · ${p.gold} ouro · +${c.rep} reputação${Object.keys(c.items || {}).map(k => ' · ' + ITEMS[k].name).join('')}${c.setPiece ? ' · peça de conjunto' : ''}`; }, sh = c => `<span class="stars">${stars(c.stars || 1)}</span> `;
   for (const c of P.daily.list) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ${c.prog}/${c.n}</h4><div class="meta">${rw(c)}</div><div class="row">${c.claimed ? '<span class="note">Entregue</span>' : btn('Receber', `data-claimd="${c.id}"`, '', c.prog < c.n)}</div></div></div>`;
   h += `</div><h3>Ativos (${C.active.length}/3)</h3><div class="cards">`;
   for (const c of C.active) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ${c.prog}/${c.n}</h4><div class="meta">${rw(c)}</div><div class="row">${btn('Receber', `data-claim="${c.id}"`, '', c.prog < c.n)}${btn('Desistir', `data-drop="${c.id}"`, 'ghost')}</div></div></div>`;
@@ -423,7 +423,7 @@ function pShop() {
     h += '</div>';
   } else if (t === 'sell') {
     h += '<p class="note">O mercador paga 25% do valor. Itens equipados não aparecem aqui.</p><div class="cards">';
-    for (const k of Object.keys(P.bag)) { const d = itemDef(k); if (!d) continue; const v = Math.max(1, Math.round(d.value * (1 + (d.q || 0) * .3) * SELL)); h += `<div class="card">${ic(d.icon)}<div class="cb"><h4>${esc(itemName(k))} ×${P.bag[k]}</h4><div class="row">${btn(`Vender 1 (${v})`, `data-sell="${k}" data-v="${v}"`)}${btn(`Vender tudo (${v * P.bag[k]})`, `data-sellall="${k}" data-v="${v}"`, 'ghost')}</div></div></div>`; }
+    for (const k of Object.keys(P.bag)) { const d = itemDef(k); if (!d) continue; const v = Math.floor(d.value * (1 + (d.q || 0) * .3) * SELL); if (v < 1) continue; h += `<div class="card">${ic(d.icon)}<div class="cb"><h4>${esc(itemName(k))} ×${P.bag[k]}</h4><div class="row">${btn(`Vender 1 (${v})`, `data-sell="${k}" data-v="${v}"`)}${btn(`Vender tudo (${v * P.bag[k]})`, `data-sellall="${k}" data-v="${v}"`, 'ghost')}</div></div></div>`; }
     for (const it of P.gear.filter(g => !Object.values(P.eq).includes(g.uid))) { const v = gearValue(it); h += gearCard(it, btn(`Vender (${v})`, `data-sellg="${it.uid}" data-v="${v}"`)); }
     h += '</div>';
   } else {
@@ -479,7 +479,7 @@ function panelClick(e) {
   else if (d.m === 'recall') { G.closeAll(); G.recall(); return; }
   else if (d.m === 'title') { G.save(true); G.closeAll(); G.toTitle(); return; }
   else if (d.m === 'sound') { G.settings.sound = G.settings.sound ? 0 : 1; saveCfg(); }
-  else if (d.m === 'cam') { G.settings.cam = ((G.settings.cam || 0) + 1) % 3; saveCfg(); G.scene && G.scene.fitZoom(); }
+  else if (d.m === 'cam') { G.settings.cam = ((G.settings.cam || 0) + 1) % 3; saveCfg(); G.scene && G.scene.fitZoom(); renderPanel(); return; }
   else if (d.m === 'music') { G.settings.music = G.settings.music ? 0 : 1; saveCfg(); G.music(G.map.id); }
   else if (d.m === 'errclr') { store.del('pedravale2_err'); }
   else if (d.m === 'sndtest') { G.audioUnlock(); G.settings.sound = 1; G.settings.music = 1; saveCfg(); sfx('questDone', .8); G.music(G.map.id); setTimeout(() => { const e = $('sndSt'); if (e) e.textContent = G.audioStatus(); }, 600); return; }
@@ -506,10 +506,10 @@ function panelClick(e) {
   else if (d.acc) acceptContract(d.acc);
   else if (d.claim) { const c = P.contracts.active.find(x => x.id === d.claim); if (c) claimContract(c); }
   else if (d.claimd) { const c = P.daily.list.find(x => x.id === d.claimd); if (c) claimContract(c, 1); }
-  else if (d.drop) P.contracts.active = P.contracts.active.filter(x => x.id !== d.drop);
+  else if (d.drop) dropContract(d.drop);
   else if (d.buy || d.buy5) { const k = d.buy || d.buy5, n = d.buy5 ? 5 : 1, p = +d.p * n; if (P.gold >= p) { P.gold -= p; if (k === 'vara_1') { P.tools.vara = Math.max(1, P.tools.vara || 0); G.toast('Comprou uma Vara de Pesca.'); } else addItem(k, n); sfx('coins'); } }
   else if (d.sell || d.sellall) { const k = d.sell || d.sellall, n = d.sellall ? P.bag[k] : 1; if (takeItem(k, n)) { P.gold += +d.v * n; sfx('coins'); } }
-  else if (d.sellg) { const it = itemByUid(+d.sellg); P.gear = P.gear.filter(x => x !== it); P.gold += +d.v; sfx('coins'); }
+  else if (d.sellg) { const it = itemByUid(+d.sellg); for (const gm of it.gems || []) if (gm) addItem(gm, 1); P.gear = P.gear.filter(x => x !== it); P.gold += +d.v; sfx('coins'); }
   else if (d.rec) { if (P.gold >= +d.p) { P.gold -= +d.p; P.known.push(d.rec); G.toast(`Aprendeu: ${DISHES[d.rec].name}`); sfx('mastery'); } }
   else if (d.plant) { plant(pArg, d.plant); }
   else if (d.harv) harvest(pArg);
@@ -613,6 +613,6 @@ function setupUI() {
   $('panel').addEventListener('pointerdown', e => { if (e.target.id === 'panel') G.closeAll(); });
   setupControls(); addEventListener('resize', resizeOverlay);
 }
-bus.on('death', () => { for (const c of P.contracts.active) if (c.nodeath && c.prog < c.n) { c.prog = 0; G.toast(`Contrato "${c.label}" reiniciado: você caiu.`, 3000); } });
+bus.on('death', () => { for (const c of [...P.contracts.active, ...P.daily.list]) if (c.nodeath && !c.claimed && c.prog < c.n) { c.prog = 0; G.toast(`Contrato "${c.label}" reiniciado: você caiu.`, 3000); } });
 bus.on('death', lost => { $('dead').hidden = false; G.toast(`Você caiu! Perdeu ${lost} de ouro.`, 3000); });
 bus.on('hurt', () => { const v = $('vig'); v.classList.remove('flashred'); void v.offsetWidth; v.classList.add('flashred'); if (navigator.vibrate && G.settings.vib !== 0) try { navigator.vibrate(25); } catch (e) { } });

@@ -3,7 +3,7 @@ const ATLAS = {"cols":64,"tile":16,"count":3680,"offsets":{"T":0,"D":132,"F":264
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = 'aa2c4a63';
+const BUILD = 'e541c7dd';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -132,10 +132,10 @@ const TREES = {
 };
 
 const DIFFS = {
-  facil: { name: 'Fácil', hp: .75, dmg: .65, regen: 1.5, wind: 1.15, tok: 2, xp: .8, gold: .8, drop: .9, elite: .6, desc: 'Monstros mais fracos. Recompensas menores.' },
-  normal: { name: 'Normal', hp: 1, dmg: 1, regen: 1, wind: 1, tok: 3, xp: 1, gold: 1, drop: 1, elite: 1, desc: 'A experiência pensada para o jogo.' },
-  dificil: { name: 'Difícil', hp: 1.45, dmg: 1.4, regen: .7, wind: .9, tok: 3, xpLoss: .05, xp: 1.5, gold: 1.5, drop: 1.35, elite: 1.6, desc: 'Monstros bem mais fortes e ataques mais rápidos; vida volta mais devagar; cair custa 5% do XP do nível. +50% de XP e ouro de missões, +35% de drops.' },
-  pesadelo: { name: 'Pesadelo', hp: 2.1, dmg: 1.9, regen: .45, wind: .75, tok: 4, xpLoss: .1, noKnock: 1, xp: 2.2, gold: 2.2, drop: 1.7, elite: 2.4, desc: 'Ataques bem mais rápidos, até 4 monstros atacando juntos, eles não recuam ao apanhar e cair custa 10% do XP do nível. +120% de XP e ouro de missões, +70% de drops.' }
+  facil: { name: 'Fácil', hp: .75, dmg: .65, regen: 1.5, wind: 1.15, tok: 2, killXp: .9, xp: .8, gold: .8, drop: .9, elite: .6, desc: 'Monstros mais fracos. XP de abates −10%, recompensas de missões menores.' },
+  normal: { name: 'Normal', hp: 1, dmg: 1, regen: 1, wind: 1, tok: 3, killXp: 1, xp: 1, gold: 1, drop: 1, elite: 1, desc: 'A experiência pensada para o jogo.' },
+  dificil: { name: 'Difícil', hp: 1.45, dmg: 1.4, regen: .7, wind: .9, tok: 3, xpLoss: .05, killXp: 1.1, xp: 1.5, gold: 1.5, drop: 1.35, elite: 1.6, desc: 'Monstros bem mais fortes e ataques mais rápidos; vida volta mais devagar; cair custa 5% do XP do nível. XP de abates +10%; missões +25% de XP e ouro; +35% de drops.' },
+  pesadelo: { name: 'Pesadelo', hp: 2.1, dmg: 1.9, regen: .45, wind: .75, tok: 4, xpLoss: .1, noKnock: 1, killXp: 1.2, xp: 2.2, gold: 2.2, drop: 1.7, elite: 2.4, desc: 'Ataques bem mais rápidos, até 4 monstros atacando juntos, eles não recuam ao apanhar e cair custa 10% do XP do nível. XP de abates +20%; missões +60% de XP e ouro; +70% de drops.' }
 };
 const QUALITY = [['Comum', 1, 'q0'], ['Bom', 1.15, 'q1'], ['Excelente', 1.3, 'q2'], ['Obra-prima', 1.5, 'q3']];
 const FOODQ = [['Comum', 1, 1], ['Saborosa', 1.25, 1.2], ['Deliciosa', 1.5, 1.4], ['Divina', 2, 1.7]];
@@ -343,8 +343,8 @@ const REGIONS = {
   campina: { name: 'Campina dos Ventos', sub: 'Nível 1 a 6', lv: [1, 6], w: 84, h: 60, biome: 'campina', boss: 'rei_gosma',
     camps: [['gosma', 4, 1, 3, 5], ['gosma', 3, 2, 4, 3, 'gosma_grande'], ['rato', 3, 1, 3, 3], ['javali', 3, 3, 6, 4], ['vespa', 3, 3, 6, 3, 'ninho']],
     nodes: { arvore: 40, pedra: 14, cobre: 8, erva_doce: 14, algodao: 12, frutas: 8, cogumelo_n: 6, pesca_lago: 3 }, rare: 'ciclope' },
-  bosque: { name: 'Bosque Sombrio', sub: 'Nível 6 a 12', lv: [6, 12], w: 84, h: 64, biome: 'bosque', boss: 'mae_aranha',
-    camps: [['lobo', 3, 6, 10, 4, 'lobo_alfa'], ['cogumelo', 3, 7, 11, 3], ['aranha', 4, 6, 12, 4], ['duende', 1, 7, 12, 2], ['lobo', 4, 8, 12, 3]],
+  bosque: { name: 'Bosque Sombrio', sub: 'Nível 7 a 12', lv: [7, 12], w: 84, h: 64, biome: 'bosque', boss: 'mae_aranha',
+    camps: [['lobo', 3, 7, 10, 4, 'lobo_alfa'], ['cogumelo', 3, 7, 11, 3], ['aranha', 4, 7, 12, 4], ['duende', 1, 7, 12, 2], ['lobo', 4, 8, 12, 3]],
     nodes: { carvalho: 60, cobre: 10, erva_doce: 8, linho: 14, frutas: 12, cogumelo_n: 14, toco: 7 }, rare: 'ciclope', dark: .25 },
   mina: { name: 'Mina Abandonada', sub: 'Nível 10 a 16', lv: [10, 16], w: 72, h: 56, biome: 'mina', boss: 'golem_antigo',
     camps: [['morcego', 4, 10, 15, 4], ['golem', 2, 11, 16, 3], ['lodo', 3, 10, 15, 4], ['toupeira', 2, 11, 16, 3]],
@@ -377,7 +377,7 @@ const NODES = {
   raiz: { name: 'Raiz-amarga', spr: 'raiz_planta', prof: 'coleta', tool: 'foice', tier: 2, item: 'raiz', n: [1, 2], hits: 1, regrow: 100, rare: ['sem_nabo', .06] },
   pimenta: { name: 'Pimenteira', spr: 'pimenta_planta', prof: 'coleta', tool: 'foice', tier: 2, item: 'pimenta', n: [1, 2], hits: 1, regrow: 100, rare: ['sem_milho', .05] },
   flor_lunar: { name: 'Flor Lunar', spr: 'flor_lunar', prof: 'coleta', tool: 'foice', tier: 3, item: 'flor_lunar', n: [1, 1], hits: 1, regrow: 140, glow: 1 },
-  pesca_lago: { name: 'Cardume', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 1, item: 'peixe', n: [1, 1], hits: 3, regrow: 40, rare: ['anel_gosma', .01], water: 1 },
+  pesca_lago: { name: 'Cardume', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 1, item: 'peixe', n: [1, 1], hits: 3, regrow: 40, rare: ['gema_safira_0', .02], water: 1 },
   pesca_brejo: { name: 'Cardume do Brejo', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 2, item: 'bagre', n: [1, 1], hits: 3, regrow: 40, water: 1 },
   pesca_mina: { name: 'Lago Subterrâneo', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 3, item: 'peixe_cego', n: [1, 1], hits: 3, regrow: 50, water: 1 },
   toco: { name: 'Bambuzal', spr: 'T:28', fake: 1, solid: 1 }
@@ -708,7 +708,7 @@ const UNIQ = {
 };
 const UNIQ_FX = {};
 for (const [boss, U] of Object.entries(UNIQ)) {
-  const L = TIERLV[U.t] + 2;
+  const L = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25 }[boss]; // pode usar já no nível do chefe
   for (const c of ['esp', 'mag', 'arq']) {
     const base = WATK[U.t] * 1.25, st = c === 'mag' ? { atkm: Math.round(base), mp: 20 + 15 * U.t } : c === 'esp' ? { atk: Math.round(base), hp: 20 + 20 * U.t } : { atk: Math.round(base * .95), crit: .02 + .01 * U.t };
     GEAR[`u_${boss}_${c}`] = { name: U.w[c], icon: WICON[c][Math.min(5, U.t + 1)], slot: 'arma', cls: c, tier: U.t, lvl: L, st, gold: WGOLD[U.t] * 2, mat: 'fragmento_reliquia', unique: boss, fx: U.wfx[0] };
@@ -1329,7 +1329,7 @@ function hurtPlayer(m, mult, type, o = {}) {
   if (P.st.shield > 0) { const ab = Math.min(P.mp, d * P.st.shield); P.mp -= ab; d -= ab; }
   d = Math.max(1, Math.round(d));
   P.hp -= d; P.combatT = 0; G.cancelChannel && G.cancelChannel();
-  if (P.casting && !o.noFlinch && Math.random() < (P.sbuff.egide > 0 ? .1 : .35)) cancelCast('Interrompido');
+  if (P.casting && !o.noFlinch) { const c = P.casting; if (d > P.st.hp * .12 && Math.random() < (P.sbuff.egide > 0 ? .15 : .5)) cancelCast('Interrompido'); else if (c.push < c.T * .5) { const pb = Math.min(.2, c.T * .5 - (c.push || 0)); c.T += pb; c.push = (c.push || 0) + pb; } } // golpe comum atrasa; golpe pesado pode interromper
   floatText(P.x, P.y - 22, '-' + d, '#ff6a5a', 1.1);
   if (m && m.affix && m.affix.vampirico) m.hp = Math.min(m.maxhp, m.hp + d * .3);
   if (m && m.affix && m.affix.gelido) applyP('slow', 1.5);
@@ -1552,7 +1552,7 @@ function tryCast(id) {
 }
 /* tempo de conjuração por complexidade; cada ponto de DES reduz 1% (até −45%) */
 const CAST_T = { fogo: .6, gelo: .8, raio: .3, meteoro: 1.6, inferno: 1.2, prisao: .8, arcana: .5, sismo: .5, chuva: .6, multi: .25, perfura: .4 };
-function castTime(id) { const b = CAST_T[id] || 0; return b ? b * Math.max(.55, 1 - (P.st.A.DES || 0) * .01) : 0; }
+function castTime(id) { const b = CAST_T[id] || 0; return b ? b * Math.max(.55, 1 - (P.st.A.DES || 0) * .01) * (P.cls === 'mag' ? .85 : 1) : 0; } // mago conjura 15% mais rápido
 function fireCast(id, r, cost) {
   if (CAST[id](r) === false) return false;
   P.mp -= cost;
@@ -1658,8 +1658,8 @@ function mobStats(type, lvl, elite) {
   const d = MOBS[type], D = DIFFS[P.diff], k = lvl - 1;
   const boss = d.boss;
   return {
-    maxhp: Math.round((boss ? d.hp * BOSS_HP : d.hp * 1.5 * (1 + .4 * k)) * D.hp * (elite ? 2.6 : 1) * (d.rare ? 1 + .25 * k : 1)),
-    atk: (boss ? d.atk : d.atk * (1 + .22 * k)) * (elite ? 1.35 : 1),
+    maxhp: Math.round((boss ? d.hp * BOSS_HP : d.hp * (1.5 + .9 * clamp((8 - k) / 8, 0, 1)) * (1 + .4 * k)) * D.hp * (elite ? 2.6 : 1) * (d.rare ? 1 + .25 * k : 1)),
+    atk: (boss ? d.atk : d.atk * (1 + .22 * k) * (1 + .3 * clamp((6 - k) / 6, 0, 1))) * (elite ? 1.35 : 1), // começo menos indulgente
     defv: (boss ? d.def : d.def * (1 + .15 * k)) * (elite && elite.blindado ? 1.6 : 1),
     res: (boss ? d.res : d.res * (1 + .15 * k)) * (elite && elite.blindado ? 1.6 : 1),
     xp: Math.round((6 + 3 * lvl) * d.xp * (elite ? 3 : 1)),
@@ -1706,7 +1706,7 @@ function killMob(m) {
   m.sprite.destroy(); m.shadow.destroy(); if (m.crown) m.crown.destroy(); if (m.bar) m.bar.destroy();
   if (m.stolen) { P.gold += m.stolen; floatText(m.x, m.y - 16, `+${m.stolen} ouro recuperado`, '#fee761'); }
   if (m.def.split) for (let i = 0; i < m.def.split; i++) { const c = makeMob('gosma', Math.max(1, m.lvl - 1), m.x + rand(-10, 10), m.y + rand(-8, 8), { minion: 1, camp: null }); c.state = 'chase'; c.xp = Math.round(c.xp * .4); }
-  if (m.affix && m.affix.explosivo) { const x = m.x, y = m.y; tele('circle', { x, y, r: 30, life: 1, color: 0xfeae34, done: () => { if (Math.hypot(P.x - x, P.y - y) < 32) hurtPlayer(null, m.atk * 1.8 * DIFFS[P.diff].dmg, 'fis'); ringFx(x, y, 32, 0xfeae34); sfx('boom'); } }); }
+  if (m.affix && m.affix.explosivo) { const x = m.x, y = m.y; tele('circle', { x, y, r: 30, life: 1, color: 0xfeae34, done: () => { if (Math.hypot(P.x - x, P.y - y) < 32) hurtPlayer(null, m.atk * 1.8, 'fis'); ringFx(x, y, 32, 0xfeae34); sfx('boom'); } }); }
   if (['esq_escudo', 'esq_arco'].includes(m.type)) G.corpses.push({ type: m.type, lvl: m.lvl, x: m.x, y: m.y, t: 14, camp: m.camp });
   if (m.camp) { m.camp.alive = m.camp.alive.filter(o => o !== m); if (!m.minion) m.camp.queue.push(G.time + rand(8, 14) / (P.diff === 'pesadelo' ? 1.3 : 1)); }
   if (m.node) { m.node.depleted = 1; m.node.regrow = G.time + 120; setNodeTile(m.node); }
@@ -2096,7 +2096,7 @@ function updateSpawns(dt) {
     G.rareT -= dt;
     if (G.rareT <= 0) {
       G.rareT = rand(240, 360);
-      if (!G.mobs.some(o => !o.dead && o.def.mini)) {
+      if (!G.mobs.some(o => !o.dead && o.def.mini) && Date.now() - ((P.miniDead || {})[m.id] || 0) > 300000) { // 5 min de tempo real após derrotado
         const c = pick(m.camps); if (offscreen(c.x * 16, c.y * 16)) { const r = makeMob(MI.base, MI.lvl, c.x * 16 + 8, c.y * 16 + 8, { mini: MI }); r.camp = null; G.toast(`Mini-chefe à solta: ${MI.name}!`, 3000); sfx('rare'); }
       }
     }
@@ -2269,12 +2269,14 @@ function rollQuality(profK) {
   let x = Math.random() * tot, q = 0; for (; q < 3; q++) { if (x < w[q]) break; x -= w[q]; } return q;
 }
 function qualityOdds(profK) { const f = prof(profK).l, w = [60 - 3 * f, 28 + 1.5 * f, 10 + f, 2 + .5 * f], t = w.reduce((a, b) => a + b, 0); return w.map(v => v / t); }
+const AFF_CLS = { esp: ['FOR', 'VIT', 'crit', 'ls', 'hp'], mag: ['INT', 'ESP', 'mpr', 'hp', 'VIT'], arq: ['DES', 'VIT', 'crit', 'spd', 'ls'] }; // afixos úteis para a classe
 const AFF_POOL = [['FOR', 1], ['INT', 1], ['DES', 1], ['VIT', 1], ['ESP', 1], ['crit', .01], ['spd', .015], ['ls', .008], ['mpr', .2], ['hp', 10]];
 function giveGear(key, q = 0) {
   const g = GEAR[key], st = {};
   for (const [k, v] of Object.entries(g.st)) st[k] = k === 'crit' || k === 'spd' || k === 'mpr' ? +(v * QUALITY[q][1]).toFixed(3) : Math.round(v * QUALITY[q][1]);
   const aff = [];
-  for (let i = 0; i < (q >= 3 ? 2 : q >= 2 ? 1 : 0); i++) { const [k, b] = pick(AFF_POOL); const v = b * (1 + g.tier); aff.push({ k, v: b < 1 ? +v.toFixed(3) : Math.round(v) }); }
+  const pool = AFF_POOL.filter(([k]) => (AFF_CLS[g.cls || P.cls] || []).includes(k));
+  for (let i = 0; i < (q >= 3 ? 2 : q >= 2 ? 1 : 0); i++) { const [k, b] = pick(pool.length ? pool : AFF_POOL); const v = b * (1 + g.tier); aff.push({ k, v: b < 1 ? +v.toFixed(3) : Math.round(v) }); }
   const it = { uid: P.uidN++, key, q, st, aff, plus: 0, gems: [] }; P.gear.push(it);
   bus.emit('gear', it); return it;
 }
@@ -2294,6 +2296,7 @@ function upgrade(uid, protect) {
   const it = itemByUid(uid); if (!it || (it.plus || 0) >= UP_MAX) return;
   if (it.perkPending) return G.toast('Escolha antes o bônus deste marco.');
   const u = upgradeCost(it); if (!hasMats(u.cost) || P.gold < u.gold) return G.toast('Faltam materiais ou ouro.');
+  if (u.chance >= 1) protect = false;
   if (protect && !takeItem('pedra_protecao')) return G.toast('Sem Pedra de Proteção.');
   payMats(u.cost); P.gold -= u.gold; gainProf('forja', 4);
   if (!protect && Math.random() > u.chance) { sfx('break'); G.toast(`Falhou! ${GEAR[it.key].name} continua +${it.plus || 0}.`); G.save(true); return; }
@@ -2318,7 +2321,7 @@ function combineGems(type, t) { const id = gemId(type, t); if (t >= 2 || !has(id
 function randomGem(t = 0) { return gemId(pick(Object.keys(GEMS)), t); }
 function salvage(uid) {
   const it = itemByUid(uid), g = GEAR[it.key]; if (Object.values(P.eq).includes(uid)) return;
-  const back = []; for (const [k, v] of Object.entries(g.cost || {})) { const n = Math.floor(v * .4); if (n > 0) { addItem(k, n, 1); back.push(`${ITEMS[k].name} ×${n}`); } }
+  const back = []; for (const gm of it.gems || []) if (gm) { addItem(gm, 1, 1); back.push(ITEMS[gm].name); } for (const [k, v] of Object.entries(g.cost || {})) { const n = Math.floor(v * .4); if (n > 0) { addItem(k, n, 1); back.push(`${ITEMS[k].name} ×${n}`); } }
   P.gear = P.gear.filter(x => x !== it); G.toast(back.length ? 'Recuperou ' + back.join(', ') : 'Item desmontado'); sfx('pop');
 }
 function gearValue(it) { const g = GEAR[it.key]; return Math.round(((g.gold || 10) + g.tier * 20 + it.q * 30 + (it.plus || 0) * 40) * SELL); }
@@ -2405,7 +2408,7 @@ function turnInQuest(id) {
   const q = questDef(id); if (!questDone(id)) return;
   delete P.quests.active[id]; P.quests.done[id] = 1;
   const r = q.rew, D = DIFFS[P.diff];
-  const ql = Math.max(1, q.lvl || P.lvl), xp = Math.round((r.xp || 0) * xpNeed(ql) / xpNeedOld(ql) * (1 + (D.xp - 1) * .5)), gold = Math.round((r.gold || 0) * questStarMul(q) * (1 + (D.gold - 1) * .5));
+  const ql = Math.max(1, q.lvl || P.lvl), xp = Math.round((r.xp || 0) * xpNeed(ql) / xpNeedOld(ql) * questStarMul(q) * (1 + (D.xp - 1) * .5)), gold = Math.round((r.gold || 0) * questStarMul(q) * (1 + (D.gold - 1) * .5));
   P.gold += gold; if (r.items) for (const [k, v] of Object.entries(r.items)) addItem(k, v); if (r.rep) P.rep += r.rep; else P.rep += 5;
   if (r.spec) { P.specOK = 1; G.toast('Especialização liberada! Abra a Árvore.'); }
   G.banner('Missão concluída', `${q.title} · +${fmt(xp)} XP · +${fmt(gold)} ouro`); sfx('questDone');
@@ -2441,13 +2444,13 @@ function regionsForLevel() { return Object.keys(REGIONS).filter(k => k !== 'vila
 const STAR_MUL = [0, 1, 1.6, 2.4, 3.5, 5];
 const maxStars = () => Math.min(5, 2 + repLevel());
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
-function questStars(q) { let s = 1 + (q.lvl >= 6) + (q.lvl >= 12) + (q.lvl >= 18); if (q.obj.some(o => o.t === 'boss' || o.t === 'elite' || (o.n || 0) >= 12)) s++; return clamp(s, 1, 5); }
+function questStars(q) { const L = q.lvl || 1; let s = 1 + (L >= 5) + (L >= 11) + (L >= 17); if (q.obj.some(o => o.t === 'kill' && MOBS[o.mob] && MOBS[o.mob].boss)) s++; if (q.obj.length >= 3 || q.obj.some(o => o.t === 'elite' || (o.n || 0) >= 12)) s++; return clamp(s, 1, 5); }
 const questStarMul = q => [1, 1, 1.15, 1.3, 1.5, 1.8][questStars(q)];
-function genContract(mult = 1, st) {
+function genContract(mult = 1, st, daily) {
   st = st || randi(1, maxStars());
   const regs = regionsForLevel(), regId = regs.length ? (st >= 3 ? regs[0] : pick(regs)) : 'campina', reg = REGIONS[regId];
-  if (st >= 5 && reg.boss) return { id: Math.random().toString(36).slice(2, 8), t: 'cboss', target: reg.boss, n: 1, prog: 0, stars: 5, label: `Derrote ${MOBS[reg.boss].name}`, ...starReward(5, 4, mult, regId) };
-  if (st >= 4 && MINIS[regId] && chance(.5)) return { id: Math.random().toString(36).slice(2, 8), t: 'cmini', target: regId, n: 1, prog: 0, stars: 4, label: `Derrote o mini-chefe ${MINIS[regId].name}`, ...starReward(4, 4, mult, regId) };
+  if (st >= 5 && reg.boss && !daily) return { id: Math.random().toString(36).slice(2, 8), t: 'cboss', target: reg.boss, n: 1, prog: 0, stars: 5, label: `Derrote ${MOBS[reg.boss].name}`, ...starReward(5, 4, mult, regId) };
+  if (st >= 4 && MINIS[regId] && !daily && chance(.5)) return { id: Math.random().toString(36).slice(2, 8), t: 'cmini', target: regId, n: 1, prog: 0, stars: 4, label: `Derrote o mini-chefe ${MINIS[regId].name}`, ...starReward(4, 4, mult, regId) };
   const tpl = pick(CONTRACTS), n = Math.max(1, Math.round(randi(tpl.n[0], tpl.n[1]) * [.6, .8, 1, 1.25, 1.5][st - 1]));
   let target = null, label = '';
   if (tpl.t === 'kill') { const sp = pick(reg.camps); target = sp[0]; label = tpl.label(MOBS[target].name.toLowerCase()); }
@@ -2456,28 +2459,36 @@ function genContract(mult = 1, st) {
   else if (tpl.t === 'cook') { target = pick(P.known.filter(k => k !== 'gororoba')); label = tpl.label(DISHES[target].name); }
   else label = tpl.label();
   const c = { id: Math.random().toString(36).slice(2, 8), t: tpl.t, target, n: tpl.t === 'cook' ? Math.min(n, 2) : n, prog: 0, label, stars: st, ...starReward(st, n, mult, regId) };
-  if (st >= 4 && chance(.5)) { c.nodeath = 1; c.label += ' sem cair'; c.gold = Math.round(c.gold * 1.2); }
+  if (st >= 4 && chance(.5)) { c.nodeath = 1; c.label += ' sem cair'; }
   return c;
 }
+/* recompensa em ouro e XP calculada na hora (nível atual e dificuldade); itens sorteados ao gerar */
+function contractPay(c) { const D = DIFFS[P.diff], M = STAR_MUL[c.stars || 1] * (c.mult || 1) * (c.nodeath ? 1.2 : 1), n = c.n; return { xp: Math.round(xpNeed(P.lvl) * (.06 + .012 * n) * M * (1 + (D.xp - 1) * .5)), gold: Math.round((15 + 6 * P.lvl) * (1 + n / 10) * M * (1 + (D.gold - 1) * .5)) }; }
 function starReward(st, n, mult, regId) {
   const M = STAR_MUL[st] * mult, items = {};
   if (st === 3 && chance(.4)) items[randomGem(0)] = 1;
   if (st >= 4) { items[randomGem(st === 5 ? 1 : 0)] = 1; if (chance(.3)) items.pedra_protecao = 1; }
-  return { xp: Math.round(xpNeed(P.lvl) * (.06 + .012 * n) * M), gold: Math.round((15 + 6 * P.lvl) * (1 + n / 10) * M), rep: Math.round(3 * st * mult), items, setPiece: st === 5 ? regId : null };
+  return { mult, rep: Math.round(3 * st * mult), items, setPiece: st === 5 ? regId : null };
 }
 function refreshContracts(force) {
   const C = P.contracts, now = Date.now();
-  if (force || now > C.refresh || C.offers.length < 3) { while (C.offers.length < 3) C.offers.push(genContract()); if (force || now > C.refresh) { C.offers = [genContract(), genContract(), genContract()]; C.refresh = now + 15 * 60000; } }
+  if (force || now > C.refresh) { C.offers = [genContract(), genContract(), genContract()]; C.refresh = now + 15 * 60000; }
   const today = new Date().toISOString().slice(0, 10);
   if (P.daily.date !== today) {
     const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
     if (P.daily.date !== y || !P.daily.list.every(c => c.claimed)) P.daily.streak = P.daily.date === y && P.daily.list.every(c => c.claimed) ? P.daily.streak : 0;
-    P.daily.date = today; P.daily.list = [genContract(2), genContract(2), genContract(2)];
+    P.daily.date = today; P.daily.list = [genContract(2, 0, 1), genContract(2, 0, 1), genContract(2, 0, 1)];
   }
 }
-function acceptContract(id) { const C = P.contracts; if (C.active.length >= 3) return G.toast('Máximo de 3 contratos ativos.'); const i = C.offers.findIndex(c => c.id === id); if (i < 0) return; C.active.push(C.offers[i]); C.offers.splice(i, 1, genContract()); sfx('quest'); }
+function acceptContract(id) {
+  const C = P.contracts; if (C.active.length >= 3) return G.toast('Máximo de 3 contratos ativos.');
+  const i = C.offers.findIndex(c => c.id === id); if (i < 0) return; const c = C.offers[i];
+  if ((c.t === 'cboss' || c.t === 'cmini') && C.active.some(o => o.t === c.t)) return G.toast(c.t === 'cboss' ? 'Só um contrato de chefe por vez.' : 'Só um contrato de mini-chefe por vez.');
+  C.active.push(c); C.offers.splice(i, 1); sfx('quest'); // a vaga só é reposta no próximo ciclo de 15 min
+}
+function dropContract(id) { const C = P.contracts; if (!C.active.some(c => c.id === id)) return; C.active = C.active.filter(c => c.id !== id); P.rep = Math.max(0, P.rep - 5); G.toast('Contrato abandonado: −5 de reputação.'); }
 function claimContract(c, daily) {
-  if (c.prog < c.n) return; P.gold += c.gold; P.rep += c.rep; gainXP(c.xp);
+  if (c.prog < c.n) return; const pay = contractPay(c); c.xp = pay.xp; c.gold = pay.gold; P.gold += c.gold; P.rep += c.rep; gainXP(c.xp);
   for (const [k, v] of Object.entries(c.items || {})) addItem(k, v);
   if (c.setPiece) { const it = giveGear(setPieceFor(c.setPiece), 3); G.toast(`Recompensa: ${GEAR[it.key].name}`); }
   if (daily) { c.claimed = 1; if (P.daily.list.every(x => x.claimed)) { P.daily.streak++; const b = 50 * P.daily.streak; P.gold += b; G.banner('Diárias completas!', `Sequência de ${P.daily.streak} dia(s): +${b} ouro`); } }
@@ -2503,10 +2514,10 @@ bus.on('kill', m => {
   const D = DIFFS[m.diff || P.diff], fx = P.st.fx || {}, diff = P.lvl - m.lvl; // dificuldade do momento em que o monstro nasceu
   const f = diff > 2 ? Math.max(.05, 1 - (diff - 2) * .3) : diff < -3 ? 1.25 : 1; // monstro fraco quase não dá XP
   G.streak.n = G.streak.t > 0 ? G.streak.n + 1 : 1; G.streak.t = 6;
-  const sm = 1 + Math.min(.3, (G.streak.n - 1) * .02);
-  const xp = Math.max(1, Math.round(m.xp * D.xp * f * (1 + (fx.xpP || 0)) * sm * (isNight() && G.bloodMoon ? 1.5 : 1)));
+  const sm = 1 + Math.min(.15, (G.streak.n - 1) * .01);
+  const xp = Math.max(1, Math.round(m.xp * (D.killXp || 1) * (m.minor ? .25 : 1) * f * (1 + (fx.xpP || 0)) * sm * (isNight() && G.bloodMoon ? 1.5 : 1)));
   const got = []; // monstros não dão ouro: ouro vem das missões
-  const give = (id, n) => { addItem(id, n, 1); got.push(`${ITEMS[id].name} ×${n}`); bus.emit('gain', { id, n }); };
+  const give = (id, n) => { addItem(id, n, 1); got.push(`${ITEMS[id].name} ×${n}`); }; // addItem já avisa as missões
   // comuns: no máximo 1 material por abate (elite: 2 sorteios); nada de equipamento
   if (!m.minor) for (let r = 0; r < (m.elite || m.def.mini ? 2 : 1); r++) {
     for (const [id, ch] of [...m.def.drops].sort(() => Math.random() - .5)) if (Math.random() < Math.min(.85, ch * .45 * D.drop)) { give(id, 1); break; }
@@ -2515,7 +2526,7 @@ bus.on('kill', m => {
   if (m.elite) { P.stats.elites++; questProgress('elite', null, 1); if (chance(.08 * D.drop)) give(randomGem(0), 1); }
   if (m.def.mini) { // mini-chefe: peça de conjunto da região + gema
     const it = giveGear(setPieceFor(G.map.id), randi(2, 3)); got.push(`<b>${GEAR[it.key].name}</b>`); give(randomGem(chance(.25) ? 1 : 0), 1); if (chance(.25)) give('pedra_protecao', 1);
-    questProgress('cmini', G.map.id, 1); G.minis = G.minis || {}; G.minis[G.map.id] = G.time;
+    questProgress('cmini', G.map.id, 1); P.miniDead = P.miniDead || {}; P.miniDead[G.map.id] = Date.now();
   }
   if (m.def.boss) { // chefe: 25% de chance do equipamento único; sempre Fragmentos de Relíquia
     if (chance(.25)) { const k = chance(.7) ? `u_${m.type}_${P.cls}` : `u_${m.type}_acc`; const it = giveGear(k, 3); got.push(`<b>${GEAR[k].name}</b>`); G.banner('Equipamento único!', GEAR[k].name); sfx('rare'); }
@@ -2524,7 +2535,7 @@ bus.on('kill', m => {
   if (P.cls === 'esp' && !P.dead) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .02); // espadachim: 2% da vida por abate
   if (P.st.uq.u_coroa && !P.dead) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .03); if (P.st.uq.u_almas) P.mp = Math.min(P.st.mp, P.mp + P.st.mp * .06);
   P.stats.kills++; P.best[m.type] = (P.best[m.type] || 0) + 1;
-  const bk = P.best[m.type]; if (bk === 10) { gainXP(m.xp * 5); G.toast(`Bestiário: ${m.def.name} (10 abates) +XP`); } if (bk === 30) { gainXP(m.xp * 15); G.toast(`Bestiário: ${m.def.name} completo! +XP`); }
+  const bk = P.best[m.type]; if (bk === 10) { gainXP(m.xp * 2); G.toast(`Bestiário: ${m.def.name} (10 abates) +XP`); } if (bk === 30) { gainXP(m.xp * 5); G.toast(`Bestiário: ${m.def.name} completo! +XP`); }
   G.xpPop(xp); // só o XP sobe da cabeça do herói (o histórico de abates saiu)
   for (const g of got) if (g.includes('<b>')) G.pop(g.replace(/<[^>]+>/g, ''), '#feae34'); // equipamento aparece; material só pisca a Bolsa
   if (got.length) G.bagPulse();
@@ -2539,7 +2550,7 @@ bus.on('discover', () => questProgress('discover', null, 1));
 
 /* ---------- save ---------- */
 const SKEY = s => 'pedravale2_slot_' + s;
-const RUNTIME = ['x', 'y', 'hp', 'mp', 'st', 'cds', 'dash', 'inv', 'status', 'sbuff', 'sprite', 'wpn', 'shadow', 'face', 'faceT', 'atkAnim', 'atkKind', 'spin', 'walk', 'dead', 'deadT', 'nextCrit', 'critBonus', 'combatT', 'dodgeCd', 'pull', 'flashT', 'stepT', 'hitWall', 'lostGold'];
+const RUNTIME = ['casting', 'castFx', 'quakeN', 'buf', 'heartT', 'fenixT', 'x', 'y', 'hp', 'mp', 'st', 'cds', 'dash', 'inv', 'status', 'sbuff', 'sprite', 'wpn', 'shadow', 'face', 'faceT', 'atkAnim', 'atkKind', 'spin', 'walk', 'dead', 'deadT', 'nextCrit', 'critBonus', 'combatT', 'dodgeCd', 'pull', 'flashT', 'stepT', 'hitWall', 'lostGold'];
 function serialize() { const o = {}; for (const [k, v] of Object.entries(P)) if (!RUNTIME.includes(k)) o[k] = v; o.pos = [Math.round(P.x), Math.round(P.y)]; o.region = G.map ? G.map.id : P.region; o.clock = G.clock; o.bossDead = G.bossDead; return o; }
 G.save = function (silent) {
   if (!P || G.mode !== 'play') return;
@@ -2893,7 +2904,7 @@ function pMenu() {
   const D = DIFFS[P.diff];
   $('pBody').innerHTML = `<div class="grid2"><section><h3>Jogo</h3><div class="row">${btn('Salvar agora', 'data-m="save"')}${btn('Voltar à vila (3 s)', 'data-m="recall"')}${btn('Tela inicial', 'data-m="title"', 'ghost')}</div>
     <h3>Dificuldade · ${D.name}</h3><div class="row">${Object.entries(DIFFS).map(([k, d]) => btn(d.name, `data-diff="${k}"`, k === P.diff ? '' : 'ghost', G.map.id !== 'vila')).join('')}</div><p class="note">${esc(D.desc)} ${G.map.id === 'vila' ? 'Pode trocar aqui na vila.' : 'Só dá para trocar na vila.'}</p>
-    <h3>Opções</h3><div class="row">${btn('Som: ' + (G.settings.sound ? 'ligado' : 'desligado'), 'data-m="sound"', 'ghost')}${btn('Música: ' + (G.settings.music ? 'ligada' : 'desligada'), 'data-m="music"', 'ghost')}${btn('Câmera: ' + ['perto', 'média', 'longe'][G.settings.cam || 0], 'data-m="cam"', 'ghost')}${btn('Números de dano: ' + (G.settings.nums ? 'sim' : 'não'), 'data-m="nums"', 'ghost')}${btn('Botões: ' + ({ .85: 'pequenos', 1: 'médios', 1.15: 'grandes' }[G.settings.btn] || 'médios'), 'data-m="btn"', 'ghost')}</div>
+    <h3>Opções</h3><div class="row">${btn('Som: ' + (G.settings.sound ? 'ligado' : 'desligado'), 'data-m="sound"', 'ghost')}${btn('Música: ' + (G.settings.music ? 'ligada' : 'desligada'), 'data-m="music"', 'ghost')}${btn('Câmera: ' + ['perto', 'média', 'longe'][G.settings.cam || 0] + ' (zoom ' + G.zoom + '×)', 'data-m="cam"', 'ghost')}${btn('Números de dano: ' + (G.settings.nums ? 'sim' : 'não'), 'data-m="nums"', 'ghost')}${btn('Botões: ' + ({ .85: 'pequenos', 1: 'médios', 1.15: 'grandes' }[G.settings.btn] || 'médios'), 'data-m="btn"', 'ghost')}</div>
     <p class="note">Controles no teclado: WASD andar · Espaço atacar · 1–5 habilidades · Shift esquivar · E interagir · H/G poções · B bolsa · C personagem · Q missões · M mapa.</p></section>
     <section><h3>Código de save</h3><p class="note">Copie para guardar um backup ou levar o personagem para outro aparelho.</p><textarea id="exTxt" readonly>${encodeSave(serialize())}</textarea><div class="row">${btn('Copiar código', 'data-m="copy"')}<span class="note" id="copyMsg"></span></div>
     <h3>Estatísticas</h3><dl class="stats"><div><dt>Monstros derrotados</dt><dd>${fmt(P.stats.kills)}</dd></div><div><dt>Elites</dt><dd>${P.stats.elites}</dd></div><div><dt>Itens produzidos</dt><dd>${fmt(P.stats.crafts)}</dd></div><div><dt>Tempo de jogo</dt><dd>${Math.floor(P.play / 3600)}h ${Math.floor(P.play / 60) % 60}min</dd></div></dl>
@@ -2925,7 +2936,7 @@ function pStation() {
   if (key === 'forja' || key === 'bancada') { const o = qualityOdds('forja'); h += `<div class="forgebar"><b>Ferreiro nível ${prof('forja').l}</b><span>${QUALITY.map((q, i) => `<i class="${q[2]}">${q[0]} ${Math.round(o[i] * 100)}%</i>`).join(' ')}</span></div>`; }
   if (t === 'up') {
     h += `<p class="note">Cada aprimoramento soma 8% aos atributos base, até +10. Até +5 nunca falha; depois a chance cai (falhar só gasta o material e o ouro). A Pedra de Proteção garante. Armas ganham um bônus à escolha em +3, +6 e +9. Você tem ${P.bag.pedra_protecao || 0} Pedra(s) de Proteção.</p><div class="cards">`;
-    for (const it of P.gear) {
+    for (const it of P.gear.filter(o => !GEAR[o.key].cls || GEAR[o.key].cls === P.cls)) {
       const u = upgradeCost(it), ok = hasMats(u.cost) && P.gold >= u.gold, lvl = it.plus || 0;
       let act;
       if (it.perkPending) act = `<span class="note">Escolha o bônus do +${it.perkPending}:</span>` + perkChoices(it, it.perkPending).map(p => btn(`${PERKS[p].name} (${PERKS[p].desc})`, `data-perk="${it.uid}" data-p="${p}"`)).join('');
@@ -2953,7 +2964,7 @@ function pContracts() {
   refreshContracts(); head('Quadro de Contratos', `Reputação: ${REP[repLevel()][1]} (${P.rep})`);
   const C = P.contracts, mins = Math.max(0, Math.ceil((C.refresh - Date.now()) / 60000));
   let h = `<h3>Diárias · sequência de ${P.daily.streak} dia(s)</h3><p class="note">Três contratos especiais por dia, com recompensa dobrada. Mais estrelas, mais difícil e melhor a recompensa. Sua reputação libera até ${maxStars()} estrelas.</p><div class="cards">`;
-  const rw = c => `${fmt(c.xp)} XP · ${c.gold} ouro · +${c.rep} reputação${Object.keys(c.items || {}).map(k => ' · ' + ITEMS[k].name).join('')}${c.setPiece ? ' · peça de conjunto' : ''}`, sh = c => `<span class="stars">${stars(c.stars || 1)}</span> `;
+  const rw = c => { const p = contractPay(c); return `${fmt(p.xp)} XP · ${p.gold} ouro · +${c.rep} reputação${Object.keys(c.items || {}).map(k => ' · ' + ITEMS[k].name).join('')}${c.setPiece ? ' · peça de conjunto' : ''}`; }, sh = c => `<span class="stars">${stars(c.stars || 1)}</span> `;
   for (const c of P.daily.list) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ${c.prog}/${c.n}</h4><div class="meta">${rw(c)}</div><div class="row">${c.claimed ? '<span class="note">Entregue</span>' : btn('Receber', `data-claimd="${c.id}"`, '', c.prog < c.n)}</div></div></div>`;
   h += `</div><h3>Ativos (${C.active.length}/3)</h3><div class="cards">`;
   for (const c of C.active) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ${c.prog}/${c.n}</h4><div class="meta">${rw(c)}</div><div class="row">${btn('Receber', `data-claim="${c.id}"`, '', c.prog < c.n)}${btn('Desistir', `data-drop="${c.id}"`, 'ghost')}</div></div></div>`;
@@ -2976,7 +2987,7 @@ function pShop() {
     h += '</div>';
   } else if (t === 'sell') {
     h += '<p class="note">O mercador paga 25% do valor. Itens equipados não aparecem aqui.</p><div class="cards">';
-    for (const k of Object.keys(P.bag)) { const d = itemDef(k); if (!d) continue; const v = Math.max(1, Math.round(d.value * (1 + (d.q || 0) * .3) * SELL)); h += `<div class="card">${ic(d.icon)}<div class="cb"><h4>${esc(itemName(k))} ×${P.bag[k]}</h4><div class="row">${btn(`Vender 1 (${v})`, `data-sell="${k}" data-v="${v}"`)}${btn(`Vender tudo (${v * P.bag[k]})`, `data-sellall="${k}" data-v="${v}"`, 'ghost')}</div></div></div>`; }
+    for (const k of Object.keys(P.bag)) { const d = itemDef(k); if (!d) continue; const v = Math.floor(d.value * (1 + (d.q || 0) * .3) * SELL); if (v < 1) continue; h += `<div class="card">${ic(d.icon)}<div class="cb"><h4>${esc(itemName(k))} ×${P.bag[k]}</h4><div class="row">${btn(`Vender 1 (${v})`, `data-sell="${k}" data-v="${v}"`)}${btn(`Vender tudo (${v * P.bag[k]})`, `data-sellall="${k}" data-v="${v}"`, 'ghost')}</div></div></div>`; }
     for (const it of P.gear.filter(g => !Object.values(P.eq).includes(g.uid))) { const v = gearValue(it); h += gearCard(it, btn(`Vender (${v})`, `data-sellg="${it.uid}" data-v="${v}"`)); }
     h += '</div>';
   } else {
@@ -3032,7 +3043,7 @@ function panelClick(e) {
   else if (d.m === 'recall') { G.closeAll(); G.recall(); return; }
   else if (d.m === 'title') { G.save(true); G.closeAll(); G.toTitle(); return; }
   else if (d.m === 'sound') { G.settings.sound = G.settings.sound ? 0 : 1; saveCfg(); }
-  else if (d.m === 'cam') { G.settings.cam = ((G.settings.cam || 0) + 1) % 3; saveCfg(); G.scene && G.scene.fitZoom(); }
+  else if (d.m === 'cam') { G.settings.cam = ((G.settings.cam || 0) + 1) % 3; saveCfg(); G.scene && G.scene.fitZoom(); renderPanel(); return; }
   else if (d.m === 'music') { G.settings.music = G.settings.music ? 0 : 1; saveCfg(); G.music(G.map.id); }
   else if (d.m === 'errclr') { store.del('pedravale2_err'); }
   else if (d.m === 'sndtest') { G.audioUnlock(); G.settings.sound = 1; G.settings.music = 1; saveCfg(); sfx('questDone', .8); G.music(G.map.id); setTimeout(() => { const e = $('sndSt'); if (e) e.textContent = G.audioStatus(); }, 600); return; }
@@ -3059,10 +3070,10 @@ function panelClick(e) {
   else if (d.acc) acceptContract(d.acc);
   else if (d.claim) { const c = P.contracts.active.find(x => x.id === d.claim); if (c) claimContract(c); }
   else if (d.claimd) { const c = P.daily.list.find(x => x.id === d.claimd); if (c) claimContract(c, 1); }
-  else if (d.drop) P.contracts.active = P.contracts.active.filter(x => x.id !== d.drop);
+  else if (d.drop) dropContract(d.drop);
   else if (d.buy || d.buy5) { const k = d.buy || d.buy5, n = d.buy5 ? 5 : 1, p = +d.p * n; if (P.gold >= p) { P.gold -= p; if (k === 'vara_1') { P.tools.vara = Math.max(1, P.tools.vara || 0); G.toast('Comprou uma Vara de Pesca.'); } else addItem(k, n); sfx('coins'); } }
   else if (d.sell || d.sellall) { const k = d.sell || d.sellall, n = d.sellall ? P.bag[k] : 1; if (takeItem(k, n)) { P.gold += +d.v * n; sfx('coins'); } }
-  else if (d.sellg) { const it = itemByUid(+d.sellg); P.gear = P.gear.filter(x => x !== it); P.gold += +d.v; sfx('coins'); }
+  else if (d.sellg) { const it = itemByUid(+d.sellg); for (const gm of it.gems || []) if (gm) addItem(gm, 1); P.gear = P.gear.filter(x => x !== it); P.gold += +d.v; sfx('coins'); }
   else if (d.rec) { if (P.gold >= +d.p) { P.gold -= +d.p; P.known.push(d.rec); G.toast(`Aprendeu: ${DISHES[d.rec].name}`); sfx('mastery'); } }
   else if (d.plant) { plant(pArg, d.plant); }
   else if (d.harv) harvest(pArg);
@@ -3166,7 +3177,7 @@ function setupUI() {
   $('panel').addEventListener('pointerdown', e => { if (e.target.id === 'panel') G.closeAll(); });
   setupControls(); addEventListener('resize', resizeOverlay);
 }
-bus.on('death', () => { for (const c of P.contracts.active) if (c.nodeath && c.prog < c.n) { c.prog = 0; G.toast(`Contrato "${c.label}" reiniciado: você caiu.`, 3000); } });
+bus.on('death', () => { for (const c of [...P.contracts.active, ...P.daily.list]) if (c.nodeath && !c.claimed && c.prog < c.n) { c.prog = 0; G.toast(`Contrato "${c.label}" reiniciado: você caiu.`, 3000); } });
 bus.on('death', lost => { $('dead').hidden = false; G.toast(`Você caiu! Perdeu ${lost} de ouro.`, 3000); });
 bus.on('hurt', () => { const v = $('vig'); v.classList.remove('flashred'); void v.offsetWidth; v.classList.add('flashred'); if (navigator.vibrate && G.settings.vib !== 0) try { navigator.vibrate(25); } catch (e) { } });
 
@@ -3297,8 +3308,8 @@ class World extends Phaser.Scene {
     const W = Math.round(innerWidth * G.dpr), H = Math.round(innerHeight * G.dpr);
     if (this.scale.width !== W || this.scale.height !== H) this.scale.resize(W, H);
     const c = this.game.canvas; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px';
-    const div = [200, 240, 290][G.settings.cam || 0]; // câmera perto (padrão), média, longe: px de mundo na altura
-    let z = Math.max(2, Math.round(H / div)); if (W / z < 340) z = Math.max(2, Math.floor(W / 340));
+    let mid = Math.max(2, Math.round(H / 250)); if (W / mid < 340) mid = Math.max(2, Math.floor(W / 340)); // "média"
+    const z = [mid + 1, mid, Math.max(1, mid - 1)][G.settings.cam || 0]; // perto (padrão), média, longe: sempre três zooms diferentes
     this.cameras.main.setZoom(z); this.cameras.main.setSize(W, H); G.zoom = z;
   }
   update(t, delta) {

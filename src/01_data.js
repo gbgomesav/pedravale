@@ -69,10 +69,10 @@ const TREES = {
 };
 
 const DIFFS = {
-  facil: { name: 'Fácil', hp: .75, dmg: .65, regen: 1.5, wind: 1.15, tok: 2, xp: .8, gold: .8, drop: .9, elite: .6, desc: 'Monstros mais fracos. Recompensas menores.' },
-  normal: { name: 'Normal', hp: 1, dmg: 1, regen: 1, wind: 1, tok: 3, xp: 1, gold: 1, drop: 1, elite: 1, desc: 'A experiência pensada para o jogo.' },
-  dificil: { name: 'Difícil', hp: 1.45, dmg: 1.4, regen: .7, wind: .9, tok: 3, xpLoss: .05, xp: 1.5, gold: 1.5, drop: 1.35, elite: 1.6, desc: 'Monstros bem mais fortes e ataques mais rápidos; vida volta mais devagar; cair custa 5% do XP do nível. +50% de XP e ouro de missões, +35% de drops.' },
-  pesadelo: { name: 'Pesadelo', hp: 2.1, dmg: 1.9, regen: .45, wind: .75, tok: 4, xpLoss: .1, noKnock: 1, xp: 2.2, gold: 2.2, drop: 1.7, elite: 2.4, desc: 'Ataques bem mais rápidos, até 4 monstros atacando juntos, eles não recuam ao apanhar e cair custa 10% do XP do nível. +120% de XP e ouro de missões, +70% de drops.' }
+  facil: { name: 'Fácil', hp: .75, dmg: .65, regen: 1.5, wind: 1.15, tok: 2, killXp: .9, xp: .8, gold: .8, drop: .9, elite: .6, desc: 'Monstros mais fracos. XP de abates −10%, recompensas de missões menores.' },
+  normal: { name: 'Normal', hp: 1, dmg: 1, regen: 1, wind: 1, tok: 3, killXp: 1, xp: 1, gold: 1, drop: 1, elite: 1, desc: 'A experiência pensada para o jogo.' },
+  dificil: { name: 'Difícil', hp: 1.45, dmg: 1.4, regen: .7, wind: .9, tok: 3, xpLoss: .05, killXp: 1.1, xp: 1.5, gold: 1.5, drop: 1.35, elite: 1.6, desc: 'Monstros bem mais fortes e ataques mais rápidos; vida volta mais devagar; cair custa 5% do XP do nível. XP de abates +10%; missões +25% de XP e ouro; +35% de drops.' },
+  pesadelo: { name: 'Pesadelo', hp: 2.1, dmg: 1.9, regen: .45, wind: .75, tok: 4, xpLoss: .1, noKnock: 1, killXp: 1.2, xp: 2.2, gold: 2.2, drop: 1.7, elite: 2.4, desc: 'Ataques bem mais rápidos, até 4 monstros atacando juntos, eles não recuam ao apanhar e cair custa 10% do XP do nível. XP de abates +20%; missões +60% de XP e ouro; +70% de drops.' }
 };
 const QUALITY = [['Comum', 1, 'q0'], ['Bom', 1.15, 'q1'], ['Excelente', 1.3, 'q2'], ['Obra-prima', 1.5, 'q3']];
 const FOODQ = [['Comum', 1, 1], ['Saborosa', 1.25, 1.2], ['Deliciosa', 1.5, 1.4], ['Divina', 2, 1.7]];
@@ -280,8 +280,8 @@ const REGIONS = {
   campina: { name: 'Campina dos Ventos', sub: 'Nível 1 a 6', lv: [1, 6], w: 84, h: 60, biome: 'campina', boss: 'rei_gosma',
     camps: [['gosma', 4, 1, 3, 5], ['gosma', 3, 2, 4, 3, 'gosma_grande'], ['rato', 3, 1, 3, 3], ['javali', 3, 3, 6, 4], ['vespa', 3, 3, 6, 3, 'ninho']],
     nodes: { arvore: 40, pedra: 14, cobre: 8, erva_doce: 14, algodao: 12, frutas: 8, cogumelo_n: 6, pesca_lago: 3 }, rare: 'ciclope' },
-  bosque: { name: 'Bosque Sombrio', sub: 'Nível 6 a 12', lv: [6, 12], w: 84, h: 64, biome: 'bosque', boss: 'mae_aranha',
-    camps: [['lobo', 3, 6, 10, 4, 'lobo_alfa'], ['cogumelo', 3, 7, 11, 3], ['aranha', 4, 6, 12, 4], ['duende', 1, 7, 12, 2], ['lobo', 4, 8, 12, 3]],
+  bosque: { name: 'Bosque Sombrio', sub: 'Nível 7 a 12', lv: [7, 12], w: 84, h: 64, biome: 'bosque', boss: 'mae_aranha',
+    camps: [['lobo', 3, 7, 10, 4, 'lobo_alfa'], ['cogumelo', 3, 7, 11, 3], ['aranha', 4, 7, 12, 4], ['duende', 1, 7, 12, 2], ['lobo', 4, 8, 12, 3]],
     nodes: { carvalho: 60, cobre: 10, erva_doce: 8, linho: 14, frutas: 12, cogumelo_n: 14, toco: 7 }, rare: 'ciclope', dark: .25 },
   mina: { name: 'Mina Abandonada', sub: 'Nível 10 a 16', lv: [10, 16], w: 72, h: 56, biome: 'mina', boss: 'golem_antigo',
     camps: [['morcego', 4, 10, 15, 4], ['golem', 2, 11, 16, 3], ['lodo', 3, 10, 15, 4], ['toupeira', 2, 11, 16, 3]],
@@ -314,7 +314,7 @@ const NODES = {
   raiz: { name: 'Raiz-amarga', spr: 'raiz_planta', prof: 'coleta', tool: 'foice', tier: 2, item: 'raiz', n: [1, 2], hits: 1, regrow: 100, rare: ['sem_nabo', .06] },
   pimenta: { name: 'Pimenteira', spr: 'pimenta_planta', prof: 'coleta', tool: 'foice', tier: 2, item: 'pimenta', n: [1, 2], hits: 1, regrow: 100, rare: ['sem_milho', .05] },
   flor_lunar: { name: 'Flor Lunar', spr: 'flor_lunar', prof: 'coleta', tool: 'foice', tier: 3, item: 'flor_lunar', n: [1, 1], hits: 1, regrow: 140, glow: 1 },
-  pesca_lago: { name: 'Cardume', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 1, item: 'peixe', n: [1, 1], hits: 3, regrow: 40, rare: ['anel_gosma', .01], water: 1 },
+  pesca_lago: { name: 'Cardume', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 1, item: 'peixe', n: [1, 1], hits: 3, regrow: 40, rare: ['gema_safira_0', .02], water: 1 },
   pesca_brejo: { name: 'Cardume do Brejo', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 2, item: 'bagre', n: [1, 1], hits: 3, regrow: 40, water: 1 },
   pesca_mina: { name: 'Lago Subterrâneo', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 3, item: 'peixe_cego', n: [1, 1], hits: 3, regrow: 50, water: 1 },
   toco: { name: 'Bambuzal', spr: 'T:28', fake: 1, solid: 1 }
