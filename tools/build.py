@@ -32,7 +32,8 @@ def copy_assets(out):
 # ---------- artefato ----------
 shutil.rmtree('dist', ignore_errors=True); os.makedirs('dist')
 copy_assets('dist')
-html = tpl.replace('{{HEAD}}', '<meta charset="utf-8">\n<meta name="claude:viewport-fit-sides" content="cover">').replace(
+shutil.copy('tools/thumb.png', 'dist/thumb.png')  # imagem do cartão na galeria do Claude
+html = tpl.replace('{{HEAD}}', '<meta charset="utf-8">\n<link rel="artifact-thumbnail" href="thumb.png">\n<meta name="claude:viewport-fit-sides" content="cover">').replace(
     '{{PHASER}}', f'<script src="https://cdn.jsdelivr.net/npm/phaser@{PHASER_VER}/dist/phaser.min.js"></script>').replace('{{PWA}}', '')
 open('dist/index.html', 'w', encoding='utf-8').write(html)
 

@@ -3,7 +3,7 @@ const ATLAS = {"cols":64,"tile":16,"count":3680,"offsets":{"T":0,"D":132,"F":264
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = '5e405b4b';
+const BUILD = 'd13079d4';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -2551,15 +2551,72 @@ bus.on('discover', () => questProgress('discover', null, 1));
 /* ---------- save ---------- */
 const SKEY = s => 'pedravale2_slot_' + s;
 const RUNTIME = ['casting', 'castFx', 'quakeN', 'buf', 'heartT', 'fenixT', 'x', 'y', 'hp', 'mp', 'st', 'cds', 'dash', 'inv', 'status', 'sbuff', 'sprite', 'wpn', 'shadow', 'face', 'faceT', 'atkAnim', 'atkKind', 'spin', 'walk', 'dead', 'deadT', 'nextCrit', 'critBonus', 'combatT', 'dodgeCd', 'pull', 'flashT', 'stepT', 'hitWall', 'lostGold'];
-function serialize() { const o = {}; for (const [k, v] of Object.entries(P)) if (!RUNTIME.includes(k)) o[k] = v; o.pos = [Math.round(P.x), Math.round(P.y)]; o.region = G.map ? G.map.id : P.region; o.clock = G.clock; o.bossDead = G.bossDead; return o; }
+function serialize() { const o = {}; for (const [k, v] of Object.entries(P)) if (!RUNTIME.includes(k)) o[k] = v; o.pos = [Math.round(P.x), Math.round(P.y)]; o.region = G.map ? G.map.id : P.region; o.clock = G.clock; o.bossDead = G.bossDead; o.savedAt = Date.now(); return o; }
 G.save = function (silent) {
   if (!P || G.mode !== 'play') return;
   const ok = store.set(SKEY(P.slot), JSON.stringify(serialize()));
-  if (!silent) G.toast(ok ? 'Jogo salvo neste aparelho.' : 'O navegador bloqueou o salvamento. Use o código de save no Menu.');
+  cloudPush(P.slot, !silent || G.saveNow); // nuvem do Claude: no máximo a cada 20 s, na hora ao salvar manualmente ou sair
+  if (!silent) G.toast(ok ? (CLOUD.state === 'on' ? 'Jogo salvo neste aparelho e na nuvem do Claude.' : 'Jogo salvo neste aparelho.') : 'O navegador bloqueou o salvamento. Use o código de save no Menu.');
 };
 function loadSlot(s) { try { const j = store.get(SKEY(s)); return j ? JSON.parse(j) : null; } catch (e) { return null; } }
 const encodeSave = o => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const decodeSave = s => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
+
+/* ---- 04b_cloud.js ---- */
+/* ===== Salvamento na nuvem do claude.ai =====
+   Dentro do artefato, o banco de dados do próprio artefato guarda o save de cada jogador numa área privada
+   (data/users/<id>/), que só ele lê. Assim o progresso sobrevive a limpar o navegador, ao app do celular e à troca
+   de aparelho. O save local continua existindo e vale como cópia; vence sempre o mais recente.
+   No site instalável (fora do Claude) não há nuvem: só o save do aparelho. */
+const CLOUD = { db: null, uid: null, state: 'off', busy: {}, again: {}, lastPush: {} };
+const cloudPath = s => `data/users/${CLOUD.uid}/save${s}`;
+CLOUD.label = () => ({ off: 'Salvamento só neste aparelho (copie o código de save no Menu para guardar)', loading: 'Conectando ao salvamento na nuvem…', on: 'Salvamento automático na nuvem do Claude: ativo', ro: 'Seu acesso ao artefato não permite salvar na nuvem: salvando só neste aparelho' })[CLOUD.state];
+function cloudChanged() { if (G.mode === 'title' && $('title') && !$('title').hidden && document.getElementById('cloudSt')) renderTitle(); const e = document.getElementById('cloudMenu'); if (e) e.textContent = CLOUD.label(); }
+async function cloudInit() {
+  if (!window.claude || typeof window.claude.use !== 'function') return;
+  CLOUD.state = 'loading'; cloudChanged();
+  const guard = setTimeout(() => { if (CLOUD.state === 'loading') { CLOUD.state = 'off'; cloudChanged(); } }, 10000);
+  try {
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    const uid = user && await user.id();
+    if (!db || !uid) { CLOUD.state = 'off'; return; }
+    CLOUD.db = db; CLOUD.uid = uid;
+    for (const s of [0, 1, 2]) { // junta nuvem e aparelho: vale o mais recente
+      const snap = await db.doc(cloudPath(s)).get(), local = loadSlot(s), lt = (local && local.savedAt) || 0;
+      if (snap.exists) {
+        const d = snap.data() || {};
+        if (d.deleted) { if (local && lt < d.t) store.del(SKEY(s)); }
+        else if (typeof d.json === 'string' && (!local || lt < d.t)) store.set(SKEY(s), d.json);
+        else if (local && lt > (d.t || 0)) await cloudWrite(s, JSON.stringify(local), lt);
+      } else if (local) await cloudWrite(s, JSON.stringify(local), lt || Date.now());
+    }
+    if (CLOUD.state === 'loading') CLOUD.state = 'on';
+  } catch (e) { if (CLOUD.state !== 'ro') CLOUD.state = 'off'; G.logErr(e, 'nuvem'); }
+  finally { clearTimeout(guard); cloudChanged(); }
+}
+async function cloudWrite(s, json, t, deleted) {
+  if (!CLOUD.db) return;
+  if (json && json.length > 240000) return G.logErr('save grande demais para a nuvem: ' + json.length, 'nuvem');
+  if (CLOUD.busy[s]) { CLOUD.again[s] = [json, t, deleted]; return; } // uma escrita por vez por documento
+  CLOUD.busy[s] = 1;
+  try { await CLOUD.db.doc(cloudPath(s)).set(deleted ? { deleted: true, t } : { json, t, v: 2 }); CLOUD.lastPush[s] = Date.now(); if (CLOUD.state !== 'on') { CLOUD.state = 'on'; cloudChanged(); } }
+  catch (e) {
+    if (e && e.code === 'invalid_argument') { CLOUD.state = 'ro'; CLOUD.db = null; cloudChanged(); }
+    else if (e && e.code === 'unavailable') setTimeout(() => cloudPush(s, true), 2000 + Math.random() * 3000);
+    else G.logErr(e && e.message || e, 'nuvem');
+  } finally {
+    CLOUD.busy[s] = 0;
+    if (CLOUD.again[s]) { const a = CLOUD.again[s]; CLOUD.again[s] = null; cloudWrite(s, ...a); }
+  }
+}
+/* envia o save local da vaga; no jogo, no máximo a cada 20 s (ou na hora, ao sair da página) */
+function cloudPush(s, now) {
+  if (!CLOUD.db) return; const j = store.get(SKEY(s)); if (!j) return;
+  let t = Date.now(); try { t = JSON.parse(j).savedAt || t; } catch (e) { }
+  if (!now && Date.now() - (CLOUD.lastPush[s] || 0) < 20000) { clearTimeout(CLOUD['tm' + s]); CLOUD['tm' + s] = setTimeout(() => cloudPush(s, true), 20000); return; }
+  cloudWrite(s, j, t);
+}
+const cloudDelete = s => cloudWrite(s, null, Date.now(), true);
 
 /* ---- 05_ui.js ---- */
 /* ===== Interface (DOM): HUD, controles, painéis, diálogos, tela inicial ===== */
@@ -2908,6 +2965,7 @@ function pMenu() {
     <p class="note">Controles no teclado: WASD andar · Espaço atacar · 1–5 habilidades · Shift esquivar · E interagir · H/G poções · B bolsa · C personagem · Q missões · M mapa.</p></section>
     <section><h3>Código de save</h3><p class="note">Copie para guardar um backup ou levar o personagem para outro aparelho.</p><textarea id="exTxt" readonly>${encodeSave(serialize())}</textarea><div class="row">${btn('Copiar código', 'data-m="copy"')}<span class="note" id="copyMsg"></span></div>
     <h3>Estatísticas</h3><dl class="stats"><div><dt>Monstros derrotados</dt><dd>${fmt(P.stats.kills)}</dd></div><div><dt>Elites</dt><dd>${P.stats.elites}</dd></div><div><dt>Itens produzidos</dt><dd>${fmt(P.stats.crafts)}</dd></div><div><dt>Tempo de jogo</dt><dd>${Math.floor(P.play / 3600)}h ${Math.floor(P.play / 60) % 60}min</dd></div></dl>
+    <h3>Salvamento</h3><p class="note" id="cloudMenu">${esc(CLOUD.label())}</p>
     <h3>Som</h3><p class="note" id="sndSt">${esc(G.audioStatus())}</p><div class="row">${btn('Testar som', 'data-m="sndtest"', 'ghost')}</div><p class="note">No iPhone, se continuar mudo, confira o volume de mídia e a chave de silencioso.</p>
     <h3>Relatório de erros</h3><p class="note">${(() => { const L = G.errReport(); return L.length ? `${L.length} registro(s). O último: ${esc(L[L.length - 1].m)}` : 'Nenhum erro registrado.'; })()}</p><div class="row">${btn('Copiar relatório', 'data-m="errcopy"', 'ghost')}${btn('Limpar', 'data-m="errclr"', 'ghost')}<span class="note" id="errMsg"></span></div>
     <p class="note">Arte do mundo, personagens, efeitos e músicas: pacote Ninja Adventure, de Pixel-boy e AAA (pixel-boy.itch.io, CC0). Fontes, ícones e sons: Kenney (kenney.nl, CC0). Motor: Phaser (MIT).</p></section></div>`;
@@ -3145,7 +3203,7 @@ function renderTitle() {
     h += d ? `<div class="sc">${ic(CLASSES[d.cls].sprite, 'big')}<div class="cb"><h4>${esc(d.name)}</h4><div class="meta">${CLASSES[d.cls].name} · nível ${d.lvl} · ${DIFFS[d.diff].name}</div><div class="meta">${esc(REGIONS[d.region] ? REGIONS[d.region].name : '')} · ${Math.floor((d.play || 0) / 60)} min de jogo</div><div class="row">${btn('Jogar', `data-play="${s}"`)}${btn(G.delConfirm === s ? 'Confirmar exclusão' : 'Apagar', `data-del="${s}"`, 'ghost')}</div></div></div>`
       : `<div class="sc empty"><div class="cb"><h4>Espaço ${s + 1} vazio</h4><div class="row">${btn('Novo personagem', `data-new="${s}"`)}</div></div></div>`;
   }
-  h += `</div><div class="row">${btn('Importar código de save', 'data-imp="1"', 'ghost')}</div><div id="impBox" hidden><textarea id="impTxt" placeholder="Cole aqui o código de save"></textarea><div class="row">${btn('Carregar no primeiro espaço livre', 'data-impgo="1"')}<span class="note" id="impMsg"></span></div></div>
+  h += `</div>${CLOUD.state !== 'off' || window.claude ? `<p class="note" id="cloudSt">${esc(CLOUD.label())}</p>` : ''}<div class="row">${btn('Importar código de save', 'data-imp="1"', 'ghost')}</div><div id="impBox" hidden><textarea id="impTxt" placeholder="Cole aqui o código de save"></textarea><div class="row">${btn('Carregar no primeiro espaço livre', 'data-impgo="1"')}<span class="note" id="impMsg"></span></div></div>
   <div class="howto"><div><b>Celular</b>Arraste no lado esquerdo para andar. Botões à direita: ataque, habilidades, esquiva, interação e poções. Funciona melhor com o celular deitado.</div><div><b>Teclado</b>WASD andar · Espaço atacar · 1–5 habilidades · Shift esquiva · E interagir · B bolsa · C personagem · Q missões · M mapa</div><div><b>Créditos</b>Arte, fontes e sons de Ninja Adventure, de Pixel-boy e AAA (CC0), e Kenney (kenney.nl, CC0). Motor Phaser.</div></div></div>`;
   t.innerHTML = h;
 }
@@ -3163,14 +3221,14 @@ function renderNew() {
 function titleClick(e) {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset; G.audioUnlock && G.audioUnlock(); sfx('click');
   if (d.play) { G.startGame(loadSlot(+d.play)); return; }
-  if (d.del) { const s = +d.del; if (G.delConfirm === s) { store.del(SKEY(s)); G.delConfirm = null; } else G.delConfirm = s; renderTitle(); return; }
+  if (d.del) { const s = +d.del; if (G.delConfirm === s) { store.del(SKEY(s)); cloudDelete(s); G.delConfirm = null; } else G.delConfirm = s; renderTitle(); return; }
   if (d.new) { newSel = { cls: null, diff: 'normal', slot: +d.new }; renderNew(); return; }
   if (d.imp) { $('impBox').hidden = !$('impBox').hidden; return; }
-  if (d.impgo) { try { const o = decodeSave($('impTxt').value); if (!o || !CLASSES[o.cls] || !o.lvl) throw 0; let s = [0, 1, 2].find(i => !loadSlot(i)); if (s === undefined) { $('impMsg').textContent = 'Todos os espaços estão ocupados. Apague um.'; return; } o.slot = s; store.set(SKEY(s), JSON.stringify(o)); renderTitle(); } catch (err) { $('impMsg').textContent = 'Código inválido.'; } return; }
+  if (d.impgo) { try { const o = decodeSave($('impTxt').value); if (!o || !CLASSES[o.cls] || !o.lvl) throw 0; let s = [0, 1, 2].find(i => !loadSlot(i)); if (s === undefined) { $('impMsg').textContent = 'Todos os espaços estão ocupados. Apague um.'; return; } o.slot = s; o.savedAt = Date.now(); store.set(SKEY(s), JSON.stringify(o)); cloudPush(s, true); renderTitle(); } catch (err) { $('impMsg').textContent = 'Código inválido.'; } return; }
   if (d.cls) { newSel.name = $('nmIn') ? $('nmIn').value : ''; newSel.cls = d.cls; renderNew(); return; }
   if (d.dif) { newSel.name = $('nmIn') ? $('nmIn').value : ''; newSel.diff = d.dif; renderNew(); return; }
   if (d.back) { renderTitle(); return; }
-  if (d.start) { const nm = ($('nmIn').value || '').trim() || CLASSES[newSel.cls].name; const np = newPlayer(newSel.cls, nm, newSel.diff, newSel.slot); store.set(SKEY(newSel.slot), JSON.stringify(np)); G.startGame(np); }
+  if (d.start) { const nm = ($('nmIn').value || '').trim() || CLASSES[newSel.cls].name; const np = newPlayer(newSel.cls, nm, newSel.diff, newSel.slot); np.savedAt = Date.now(); store.set(SKEY(newSel.slot), JSON.stringify(np)); cloudPush(newSel.slot, true); G.startGame(np); }
 }
 function setupUI() {
   $('pClose').onclick = G.closeAll; $('pBody').addEventListener('click', panelClick); $('dialog').addEventListener('click', dialogClick); $('title').addEventListener('click', titleClick);
@@ -3388,8 +3446,9 @@ G.toTitle = () => {
   G.mode = 'title'; G.paused = true; $('hud').hidden = true; $('joy').hidden = true; $('touch').hidden = true; G.closeAll(); G.mode = 'title';
   P = null; G.boss = null; renderTitle(); G.restartWorld();
 };
-addEventListener('visibilitychange', () => { if (document.hidden) G.save(true); });
-addEventListener('pagehide', () => G.save(true));
+const saveNow = () => { G.saveNow = 1; G.save(true); G.saveNow = 0; };
+addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+addEventListener('pagehide', saveNow);
 
 /* o laço do Phaser para de vez se o quadro lançar exceção; o envoltório registra e segue */
 function guardLoop(game) {
@@ -3400,6 +3459,7 @@ function guardLoop(game) {
 }
 window.addEventListener('load', () => {
   setupUI();
+  cloudInit();
   const game = new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', width: Math.round(innerWidth * G.dpr), height: Math.round(innerHeight * G.dpr), backgroundColor: '#1d1320',
     pixelArt: true, roundPixels: false, antialias: false, scale: { mode: Phaser.Scale.NONE }, input: { keyboard: false, mouse: false, touch: false, gamepad: false },

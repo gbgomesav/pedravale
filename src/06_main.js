@@ -204,8 +204,9 @@ G.toTitle = () => {
   G.mode = 'title'; G.paused = true; $('hud').hidden = true; $('joy').hidden = true; $('touch').hidden = true; G.closeAll(); G.mode = 'title';
   P = null; G.boss = null; renderTitle(); G.restartWorld();
 };
-addEventListener('visibilitychange', () => { if (document.hidden) G.save(true); });
-addEventListener('pagehide', () => G.save(true));
+const saveNow = () => { G.saveNow = 1; G.save(true); G.saveNow = 0; };
+addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+addEventListener('pagehide', saveNow);
 
 /* o laço do Phaser para de vez se o quadro lançar exceção; o envoltório registra e segue */
 function guardLoop(game) {
@@ -216,6 +217,7 @@ function guardLoop(game) {
 }
 window.addEventListener('load', () => {
   setupUI();
+  cloudInit();
   const game = new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', width: Math.round(innerWidth * G.dpr), height: Math.round(innerHeight * G.dpr), backgroundColor: '#1d1320',
     pixelArt: true, roundPixels: false, antialias: false, scale: { mode: Phaser.Scale.NONE }, input: { keyboard: false, mouse: false, touch: false, gamepad: false },
