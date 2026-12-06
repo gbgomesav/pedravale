@@ -92,7 +92,7 @@ class World extends Phaser.Scene {
   }
   build() {
     G.scene = this; G.changing = false;
-    G.mobs = []; G.projs = []; G.tele = []; G.areas = []; G.floats = []; G.fx = []; G.parts = []; G.corpses = []; G.traps = []; G.fires = [];
+    G.mobs = []; G.projs = []; G.tele = []; G.areas = []; G.floats = []; G.fx = []; G.parts = []; G.corpses = []; G.traps = []; G.fires = []; for (const c of G.carcass || []) if (c.spr && c.spr.active) c.spr.destroy(); G.carcass = []; if (P) { P.flag = null; P.egideOn = 0; }
     const id = G.mode === 'play' ? P.region : 'vila', m = getMap(id); G.map = m;
     buildMapLayers(this, m);
     const cam = this.cameras.main; cam.setBounds(0, 0, m.w * 16, m.h * 16); cam.roundPixels = false; this.fitZoom();
@@ -190,6 +190,7 @@ G.startGame = data => {
   P = Object.assign(base, JSON.parse(JSON.stringify(data)));
   for (const k of Object.keys(base)) if (P[k] === undefined || (typeof base[k] === 'object' && base[k] && !Array.isArray(base[k]) && (typeof P[k] !== 'object' || !P[k]))) P[k] = base[k];
   if (!itemByUid(P.eq.arma)) P.eq.arma = P.gear[0].uid;
+  migrateTree(data.treeV);
   Object.assign(P, { cds: {}, status: {}, sbuff: {}, inv: 0, dash: null, nextCrit: 0, combatT: 99, dead: false, face: 0, faceT: 0, atkAnim: 0, spin: 0, dodgeCd: 0, flashT: 0 });
   G.clock = P.clock || 60; G.bossDead = P.bossDead || {}; G.maps = {};
   calcStats(); P.hp = P.st.hp; P.mp = P.st.mp;

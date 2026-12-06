@@ -9,7 +9,7 @@ Leia `HISTORICO.md` antes de começar: lá estão as decisões já tomadas e os 
 ## Escopo
 
 - 3 classes (Guerreiro `esp`, antes Espadachim, Mago `mag`, Arqueiro `arq`), atributos FOR/INT/DES/VIT/ESP, árvore de habilidades,
-  maestria por uso, especializações no nível 15.
+  maestria por uso (Efeito de Mestre na maestria 10), 3 ramos por classe com 1 habilidade-chave no nível 15, elementos (tipos de monstro).
 - 6 mapas: vila (segura), campina, bosque, mina, pântano, ruínas. 5 chefes com fases + 1 mini-chefe por região.
 - Coleta (lenhador, mineração, coleta, pesca, esfolar), forja, aprimoramento +10 com bônus em +3/+6/+9, gemas e Joalheria,
   conjuntos de armadura, únicos de chefe, culinária com buffs, missões com estrelas (1–5), contratos e diárias, horta.

@@ -19,7 +19,8 @@ Leia isto em vez de reconstruir a conversa. Datas: novembro–dezembro de 2026.
 8. **v2.4:** tela inicial com "Novo jogo" / "Carregar jogo"; Menu › "Salvar em arquivo" (menu Compartilhar do iPhone → Arquivos; no PC baixa). Carregar abre o seletor do app Arquivos (`accept` só de .json/.txt) e reconhece o mesmo herói pelo `cid`; pede confirmação se o save do aparelho for mais recente. Teste: `tests/save_arquivo.js`. Web não escolhe a pasta inicial do seletor: o iPhone abre na última pasta usada.
 9. **Skill `pedravale-ajustes` (6/12/2026):** todo pedido de ajuste vira especificação item por item em `ajustes/`, com resumo no chat e espera do OK do dono antes de mexer em `src/` (decisão do dono). Testada com 3 pedidos: 100% dos critérios com a skill contra 60% sem.
 10. **Rodada de 11 ajustes (6/12/2026)** — `ajustes/2026-12-06-rodada-11-itens.md`: Espadachim → Guerreiro; aprimoramento mais difícil/caro e com bônus maior; energia 1/s (+0,25 por 10 de INT), sem recarga fora de combate; missões em botão recolhível (tecla L); profissões com bônus e marcos; monstros sem volta/cura; passivas de classe; erva-doce com desenho próprio; estações completas; Nevasca; maestria muda área e visual.
-11. **Pendente:** instalação offline no iPhone (Pages já no ar).
+11. **Rodada de 10 ajustes (6/12/2026)** — `ajustes/2026-12-06-rodada-10-itens-elementos-arvores.md`: tipos de monstro e vantagem elemental; conjurar andando (70% da velocidade); Efeito de Mestre na maestria 10; 3 ramos por classe (especializações removidas); passivas com pontos; contratos sem NaN; marca verde no minimapa; esfolar no corpo; Lich imune corrigido; chefes mais fortes que minis e elites.
+12. **Pendente:** instalação offline no iPhone (Pages já no ar).
 
 ## Pendências para resolver depois
 
@@ -41,6 +42,10 @@ Leia isto em vez de reconstruir a conversa. Datas: novembro–dezembro de 2026.
 - Energia (6/12): **sem recarga rápida fora de combate, nem na vila** (D4 c); 1/s no mago, 0,5/s nos outros, +0,25/s a cada 10 de INT.
 - Monstros (6/12): **não voltam para casa nem curam** ao se afastar; chefes mantêm a regra da arena.
 - Classe `esp` se chama **Guerreiro** (código interno mantido).
+- Elementos (6/12, D1–D3 a): 6 tipos de monstro; fogo/gelo/raio ×1,5 ou ×0,5, arcano ×1,25 em Sombra; físico sempre neutro. Encharcado (Nevasca/Prisão na maestria 10) faz o monstro contar como Água por 4 s.
+- Árvore (6/12, D4–D6 a): **3 ramos × 4 nós** (níveis 1/4/8/15), **só 1 habilidade-chave** (nível 15) por personagem, especializações removidas, 5 botões escolhidos pelo jogador; redefinir grátis na 1ª vez, depois 60 × nível em ouro; saves antigos recebem os pontos de volta uma vez (`treeV: 2`).
+- Esfolar (6/12, D7 a): couro/pele/escama **só esfolando o corpo** (sem ferramenta); a profissão só sobe esfolando.
+- Chefes (6/12, D8 a): ATK do chefe = 1,25 × o comum mais forte da região no nível do chefe; mini-chefe = 1,2 × e vida até 40% da do chefe da região.
 
 ## Erros já cometidos e como evitar
 
@@ -67,6 +72,11 @@ Leia isto em vez de reconstruir a conversa. Datas: novembro–dezembro de 2026.
 | Agente auditor parou por limite de uso | Limite de 5 h | Retomar o mesmo agente com SendMessage depois do reset |
 | Servidores locais morrem quando o contêiner reinicia | Ambiente efêmero | Subir de novo: `cd docs && python3 -m http.server 8790` |
 | Pacote Ninja: fonte própria tem espaçamento ruim | — | Diálogos usam M PLUS Rounded 700 (OFL) |
+| Fonte trocava "fi" por "A" ("undeAned") | Ligadura da fonte pixelada | CSS `font-variant-ligatures:none` e `noLig()` no canvas |
+| Lich ficava "Imune" para sempre | Chefe voltava para casa e os Filactérios sumiam com a fase | Liberar imunidade quando não há Filactério vivo; ao voltar, `resetBossFight` |
+| Migração de save nunca rodava | `startGame` preenche os padrões antes (treeV já vinha 2) | Passar `data.treeV` cru para `migrateTree` |
+| Erro na tela inicial depois de mexer em limpeza de mapa | `P` ainda é `null` no título | Toda limpeza que toca `P` em `build()` usa `if (P)` |
+| Robô de chefe "morria demais" | Lutava só com a arma inicial | `bossfight.js ... 1` equipa itens comuns do nível; comparar sempre com a versão anterior servida em outra porta |
 
 ## Números atuais de equilíbrio (medidos com o robô, Campina, nível 1)
 

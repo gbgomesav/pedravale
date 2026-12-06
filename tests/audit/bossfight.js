@@ -2,11 +2,12 @@
 const { start } = require('./lib');
 const fs = require('fs');
 const BOT = fs.readFileSync(__dirname + '/bot.js', 'utf8');
-const [cls = 'esp', diff = 'normal', reg = 'campina', L = '6', what = 'boss', pots = '5'] = process.argv.slice(2);
+const [cls = 'esp', diff = 'normal', reg = 'campina', L = '6', what = 'boss', pots = '5', gear = ''] = process.argv.slice(2); // gear=1: equipa o melhor equipamento comum (q0, +0) permitido no nível
 (async () => {
   const g = await start(cls, { diff: diff === 'normal' ? null : diff });
   await g.page.addScriptTag({ content: BOT });
-  await g.ev(([L, pots]) => { for (let l = 1; l < L; l++) { P.lvl++; P.points++; P.free += 3; } AUTO.spend(); P.bag.pocao_vida = pots; P.hp = P.st.hp; P.mp = P.st.mp; }, [+L, +pots]);
+  if (gear) await g.ev(() => { window.GEARON = 1; });
+  await g.ev(([L, pots]) => { for (let l = 1; l < L; l++) { P.lvl++; P.points++; P.free += 3; } AUTO.spend(); if (window.GEARON) { const best = {}; for (const [k, d] of Object.entries(GEAR)) if (d.lvl <= P.lvl && (!d.cls || d.cls === P.cls) && ['arma', 'cabeca', 'corpo', 'pes'].includes(d.slot) && (!best[d.slot] || GEAR[best[d.slot]].lvl < d.lvl)) best[d.slot] = k; for (const k of Object.values(best)) equip(giveGear(k, 0).uid); calcStats(); } P.bag.pocao_vida = pots; P.hp = P.st.hp; P.mp = P.st.mp; }, [+L, +pots]);
   await g.region(reg, 'way');
   const info = await g.ev(([what]) => {
     let tgt;
@@ -26,6 +27,6 @@ const [cls = 'esp', diff = 'normal', reg = 'campina', L = '6', what = 'boss', po
     if (s.dead || s.deaths > 0 || s.map !== reg || s.t > 300) { res = s; break; }
   }
   const st = await g.ev(() => { const s = BOT.stop(); return { dur: +(G.time - s.t0).toFixed(1), dmgTaken: Math.round(s.dmgTaken), hpMinPct: Math.round(100 * s.hpMin / P.st.hp), pots: s.pots, deaths: s.deaths, casts: s.casts, gear: P.gear.slice(FR.g0).map(x => GEAR[x.key].name), frag: (P.bag.fragmento_reliquia || 0) - FR.frag0, err: s.err, errs: G.errReport().map(e => e.m) }; });
-  console.log('RESULT', cls, diff, reg, what, 'L' + L, JSON.stringify(res), JSON.stringify(st));
+  console.log('RESULT', cls, diff, reg, what, 'L' + L, gear ? 'gear' : '', JSON.stringify(res), JSON.stringify(st));
   await g.close();
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

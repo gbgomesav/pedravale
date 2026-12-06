@@ -70,7 +70,7 @@ window.BOT = {
 };
 // progressão automática: gasta pontos de habilidade e atributo ao subir de nível
 window.AUTO = {
-  order: { esp: ['investida', 'ferro', 'giro', 'grito', 'investida', 'giro', 'sangue', 'sismo', 'giro', 'investida', 'sismo'], mag: ['fogo', 'mente', 'raio', 'gelo', 'fogo', 'raio', 'foco', 'meteoro', 'fogo', 'raio', 'meteoro'], arq: ['multi', 'aguia', 'perfura', 'rolar', 'multi', 'perfura', 'leve', 'chuva', 'multi', 'perfura', 'chuva'] },
+  order: { esp: ['investida', 'ferro', 'giro', 'grito', 'investida', 'giro', 'sangue', 'sismo', 'giro', 'investida', 'sismo'], mag: typeof SK !== 'undefined' && SK.brasa ? ['fogo', 'raio', 'mente', 'gelo', 'fogo', 'raio', 'brasa', 'meteoro', 'fogo', 'raio', 'meteoro'] : ['fogo', 'mente', 'raio', 'gelo', 'fogo', 'raio', 'foco', 'meteoro', 'fogo', 'raio', 'meteoro'], arq: ['multi', 'aguia', 'perfura', 'rolar', 'multi', 'perfura', 'leve', 'chuva', 'multi', 'perfura', 'chuva'] },
   attrs: { esp: ['FOR', 'FOR', 'VIT'], mag: ['INT', 'INT', 'ESP'], arq: ['DES', 'DES', 'VIT'] },
   skills() { return { esp: ['grito', 'sismo', 'giro', 'investida'], mag: ['meteoro', 'raio', 'fogo', 'gelo'], arq: ['chuva', 'perfura', 'multi'] }[P.cls]; },
   spend() {
@@ -78,7 +78,7 @@ window.AUTO = {
     while (P.points > 0 && guard++ < 20) {
       const learned = AUTO.order[P.cls].filter(() => true); let done = false;
       // conta quantas vezes cada id já apareceu
-      const cnt = {}; for (const id of AUTO.order[P.cls]) { cnt[id] = (cnt[id] || 0) + 1; if ((P.ranks[id] || 0) < cnt[id]) { const n = TREES[P.cls].find(x => x.id === id); if (n && canLearn(n) === true) { P.ranks[id] = (P.ranks[id] || 0) + 1; P.points--; done = true; break; } } }
+      const cnt = {}; for (const id of AUTO.order[P.cls]) { cnt[id] = (cnt[id] || 0) + 1; if ((P.ranks[id] || 0) < cnt[id]) { const n = TREES[P.cls].find(x => x.id === id); if (n && canLearn(n) === true) { if (window.learnSkill) learnSkill(id); else { P.ranks[id] = (P.ranks[id] || 0) + 1; P.points--; } done = true; break; } } }
       if (!done) break;
     }
     const A = AUTO.attrs[P.cls]; let i = 0; while (P.free > 0) { P.attrs[A[i++ % 3]]++; P.free--; }

@@ -1,6 +1,6 @@
 # Rodada de 10 ajustes — elementos, árvores, esfolar e chefes (6/12/2026)
 
-Status: **aguardando OK do dono**. Nada em `src/` foi alterado.
+Status: **aprovado pelo dono em 6/12/2026 ("ok") — todas as recomendações (D1 a, D2 a, D3 a, D4 a, D5 a, D6 a, D7 a, D8 a)**.
 
 Medições feitas para esta especificação:
 - `tests/audit/forca_chefes.js`: vida e ataque de cada chefe, mini-chefe, raro e elite no nível do chefe.

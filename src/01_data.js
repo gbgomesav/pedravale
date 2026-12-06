@@ -6,21 +6,21 @@ const ATTRS = {
   VIT: ['Vitalidade', 'Aumenta a vida máxima e a DEF.'],
   ESP: ['Espírito', 'Aumenta a RES (defesa mágica) e a energia máxima.']
 };
-const EL = { fogo: ['Fogo', '#ff8a3a'], gelo: ['Gelo', '#9fe2ff'], raio: ['Raio', '#ffe45c'], arcano: ['Arcano', '#b9a7ff'], veneno: ['Veneno', '#9be15d'], sombra: ['Sombra', '#b07ad8'] };
+const EL = { fogo: ['Fogo', '#ff8a3a'], gelo: ['Gelo (água)', '#9fe2ff'], raio: ['Raio', '#ffe45c'], arcano: ['Arcano', '#b9a7ff'], veneno: ['Veneno', '#9be15d'], sombra: ['Sombra', '#b07ad8'] };
 
 const CLASSES = {
   esp: { name: 'Guerreiro', sprite: 'D:96', res: 'Vigor', css: '#e0634c', passive: ['Vigor de Batalha', 'Recupera 0,4% da vida por segundo, mesmo em combate, e 2% a cada abate. +25% de dano em chefes.', 'vida volta em combate'], desc: 'Linha de frente. Muita vida e defesa, golpes em área e investidas. Dano físico.',
     base: { FOR: 8, INT: 2, DES: 4, VIT: 7, ESP: 3 }, grow: { FOR: 1, VIT: 1 }, atkW: { FOR: 2, DES: .5 }, armor: 'placas',
     basic: { name: 'Golpe', icon: 'D:104', kind: 'melee', range: 22, cd: .5, mult: 1, dmg: 'fis' },
-    slots: ['investida', 'giro', 'grito', 'sismo'], specs: ['cavaleiro', 'berserker'] },
+    slots: ['investida', 'giro', 'grito', 'sismo'], cp: 'vigor', branches: ['Cavaleiro', 'Berserker', 'Comandante'] },
   mag: { name: 'Mago', sprite: 'D:84', res: 'Mana', css: '#8b8cf5', passive: ['Fluxo Arcano', '+30% de regeneração de mana. −15% de dano mágico em chefes.', '+30% de regeneração de mana'], desc: 'Magia à distância com fogo, gelo e raio. Pouca vida, muito controle. Dano mágico (ATKM).',
     base: { FOR: 2, INT: 9, DES: 4, VIT: 4, ESP: 6 }, grow: { INT: 1, ESP: 1 }, atkW: { FOR: 1, DES: .3 }, armor: 'tecido',
     basic: { name: 'Projétil Arcano', icon: 'D:130', kind: 'bolt', range: 150, cd: .6, mult: .95, dmg: 'mag', el: 'arcano', speed: 220 },
-    slots: ['fogo', 'gelo', 'raio', 'meteoro'], specs: ['piromante', 'criomante'] },
+    slots: ['fogo', 'gelo', 'raio', 'meteoro'], cp: 'fluxo', branches: ['Piromante', 'Criomante', 'Arcanista'] },
   arq: { name: 'Arqueiro', sprite: 'D:112', res: 'Foco', css: '#77c25e', passive: ['Olho de Caçador', '+10% de dano em alvos a mais de 6 m.', '+10% de dano de longe'], desc: 'Ágil e preciso. Críticos altos, chuva de flechas e esquivas. Dano físico.',
     base: { FOR: 5, INT: 3, DES: 9, VIT: 5, ESP: 3 }, grow: { DES: 1, VIT: 1 }, atkW: { FOR: 1, DES: 2 }, armor: 'couro',
     basic: { name: 'Flecha', icon: 'T:119', kind: 'arrow', range: 175, cd: .45, mult: .85, dmg: 'fis', speed: 300 },
-    slots: ['multi', 'rolar', 'perfura', 'chuva'], specs: ['cacador', 'patrulheiro'] }
+    slots: ['multi', 'rolar', 'perfura', 'chuva'], cp: 'olho', branches: ['Caçador', 'Patrulheiro', 'Atirador'] }
 };
 
 const SK = {
@@ -45,27 +45,47 @@ const SK = {
   aguia: { name: 'Olho de Águia', icon: 'olho_bruxa', passive: 1, desc: r => `+${4 * r}% de crítico e +${8 * r}% de alcance.` },
   leve: { name: 'Pés Leves', icon: 'botas_lobo', passive: 1, desc: r => `+${5 * r}% de velocidade, +${3 * r}% de esquiva e esquiva recarrega ${5 * r}% mais rápido.` },
   veneno: { name: 'Pontas Envenenadas', icon: 'veneno', passive: 1, desc: r => `${20 + 6 * r}% de chance de envenenar: ${pct(.12 * r)} do ATK por segundo durante 4 s.` },
-  // especializações (nível 15)
-  egide: { name: 'Égide', icon: 'D:101', cost: 20, cd: 16, spec: 'cavaleiro', desc: r => `Por ${3 + .5 * r} s recebe 60% menos dano e reflete ${15 + 5 * r}% do dano ao atacante.` },
-  furia: { name: 'Fúria Sangrenta', icon: 'D:107', cost: 15, cd: 20, spec: 'berserker', desc: r => `Por 8 s: +${30 + 5 * r}% de ATK e +20% de velocidade de ataque. Perde 2% da vida por segundo.` },
-  inferno: { name: 'Inferno', icon: 'fogueira', cost: 35, cd: 15, spec: 'piromante', dmg: 'mag', el: 'fogo', mult: r => .5 + .1 * r, desc: r => `Campo de fogo por 5 s; a cada 0,5 s causa ${pct(SK.inferno.mult(r))} do ATKM a quem estiver nele.` },
-  prisao: { name: 'Prisão de Gelo', icon: 'cristal_lodo', cost: 25, cd: 12, spec: 'criomante', dmg: 'mag', el: 'gelo', mult: r => 2 + .3 * r, desc: r => `Congela o alvo por ${2.5 + .2 * r} s e causa ${pct(SK.prisao.mult(r))} do ATKM.` },
-  armadilha: { name: 'Armadilha', icon: 'T:117', cost: 15, cd: 10, spec: 'cacador', dmg: 'fis', mult: r => 2 + .3 * r, desc: r => `Arma uma armadilha: o primeiro inimigo que pisar fica preso 3 s e recebe ${pct(SK.armadilha.mult(r))} do ATK.` },
-  arcana: { name: 'Flecha Arcana', icon: 'D:129', cost: 22, cd: 7, spec: 'patrulheiro', dmg: 'mista', el: 'arcano', mult: r => 1.4 + .2 * r, desc: r => `Flecha perfurante de dano misto: ${pct(SK.arcana.mult(r))} do ATK + ${pct(SK.arcana.mult(r) * .5)} do ATKM.` }
+  // passivas de classe (ajuste 6/12/2026, item 5): começam no nível 1 de graça e sobem com pontos
+  vigor: { name: 'Vigor de Batalha', icon: 'coracao_golem', passive: 1, cp: 1, desc: r => `Recupera ${(.4 + .1 * (r - 1)).toFixed(1).replace('.', ',')}% da vida por segundo, mesmo em combate, e 2% a cada abate. +25% de dano em chefes.` },
+  fluxo: { name: 'Fluxo Arcano', icon: 'pocao_energia', passive: 1, cp: 1, desc: r => `+${30 + 5 * (r - 1)}% de regeneração de mana. −15% de dano mágico em chefes.` },
+  olho: { name: 'Olho de Caçador', icon: 'ferrao', passive: 1, cp: 1, desc: r => `+${10 + 3 * (r - 1)}% de dano em alvos a mais de 6 m.` },
+  // novas (ajuste 6/12/2026, item 4): três ramos por classe
+  brasa: { name: 'Brasa Viva', icon: 'kit_fogueira', passive: 1, desc: r => `Suas queimaduras causam +${15 * r}% de dano e duram +${(.5 * r).toFixed(1).replace('.', ',')} s.` },
+  coracao: { name: 'Coração Gélido', icon: 'min_cristal', passive: 1, desc: r => `+${4 * r}% de dano de gelo. A lentidão das suas magias sobe de 50% para 65% e a Nevasca dura +1 s.` },
+  tempestade: { name: 'Tempestade Arcana', icon: 'raio', cost: 40, cd: 16, dmg: 'mag', el: 'raio', mult: r => .9 + .15 * (r - 1), desc: r => `5 raios caem em 3 s numa área de 3 m em volta do inimigo mais próximo, cada um com ${pct(SK.tempestade.mult(r))} do ATKM.` },
+  presenca: { name: 'Presença', icon: 'coroa', passive: 1, desc: r => `Inimigos a até 4 m de você causam −${3 * r}% de dano.` },
+  bandeira: { name: 'Bandeira de Batalha', icon: 'grito', cost: 25, cd: 20, buff: r => .1 + .03 * (r - 1), desc: r => `Crava uma bandeira por 8 s. Dentro da área (3 m): +${pct(SK.bandeira.buff(r))} de ATK e recupera 1% da vida por segundo.` },
+  inabalavel: { name: 'Inabalável', icon: 'nucleo', passive: 1, desc: r => `Imune a atordoamento. +${3 * r}% de vida máxima.` },
+  predador: { name: 'Predador', icon: 'lobo', passive: 1, desc: r => `+${5 * r}% de dano em elites, mini-chefes e chefes.` },
+  vento: { name: 'Vento Veloz', icon: 'asa', passive: 1, desc: r => `+${3 * r}% de velocidade e a esquiva recarrega ${6 * r}% mais rápido.` },
+  certeiro: { name: 'Tiro Certeiro', icon: 'perfura', cost: 30, cd: 14, dmg: 'fis', heavy: 2, mult: r => 4 + .5 * (r - 1), desc: r => `Carrega 1,2 s (dá para andar) e dispara uma flecha de ${pct(SK.certeiro.mult(r))} do ATK que ignora metade da DEF.` },
+  // antigas habilidades de especialização: agora são a habilidade-chave (nível 15) de um ramo
+  egide: { name: 'Égide', icon: 'D:101', cost: 20, cd: 16, desc: r => `Por ${3 + .5 * r} s recebe 60% menos dano e reflete ${15 + 5 * r}% do dano ao atacante.` },
+  furia: { name: 'Fúria Sangrenta', icon: 'D:107', cost: 15, cd: 20, desc: r => `Por 8 s: +${30 + 5 * r}% de ATK e +20% de velocidade de ataque. Perde 2% da vida por segundo.` },
+  inferno: { name: 'Inferno', icon: 'fogueira', cost: 35, cd: 15, dmg: 'mag', el: 'fogo', mult: r => .5 + .1 * r, desc: r => `Campo de fogo por 5 s; a cada 0,5 s causa ${pct(SK.inferno.mult(r))} do ATKM a quem estiver nele.` },
+  prisao: { name: 'Prisão de Gelo', icon: 'cristal_lodo', cost: 25, cd: 12, dmg: 'mag', el: 'gelo', mult: r => 2 + .3 * r, desc: r => `Congela o alvo por ${2.5 + .2 * r} s e causa ${pct(SK.prisao.mult(r))} do ATKM.` },
+  armadilha: { name: 'Armadilha', icon: 'T:117', cost: 15, cd: 10, dmg: 'fis', mult: r => 2 + .3 * r, desc: r => `Arma uma armadilha: o primeiro inimigo que pisar fica preso 3 s e recebe ${pct(SK.armadilha.mult(r))} do ATK.` },
+  arcana: { name: 'Flecha Arcana', icon: 'D:129', cost: 22, cd: 7, dmg: 'mista', el: 'arcano', mult: r => 1.4 + .2 * r, desc: r => `Flecha perfurante de dano misto: ${pct(SK.arcana.mult(r))} do ATK + ${pct(SK.arcana.mult(r) * .5)} do ATKM.` }
 };
-const SPECS = {
-  cavaleiro: { cls: 'esp', name: 'Cavaleiro', skill: 'egide', desc: 'Defensor: +15% de DEF e +10% de vida.' },
-  berserker: { cls: 'esp', name: 'Berserker', skill: 'furia', desc: 'Agressivo: +10% de crítico e +3% de roubo de vida.' },
-  piromante: { cls: 'mag', name: 'Piromante', skill: 'inferno', desc: 'Mestre do fogo: +20% de dano de fogo, queimaduras mais fortes.' },
-  criomante: { cls: 'mag', name: 'Criomante', skill: 'prisao', desc: 'Mestre do gelo: +20% de dano de gelo, lentidão mais forte.' },
-  cacador: { cls: 'arq', name: 'Caçador', skill: 'armadilha', desc: 'Especialista em presas grandes: +15% de dano contra elites e chefes.' },
-  patrulheiro: { cls: 'arq', name: 'Patrulheiro', skill: 'arcana', desc: 'Móvel: +10% de velocidade e esquiva 30% mais rápida.' }
+/* Efeito de Mestre: maestria 10 (ajuste 6/12/2026, item 3) */
+const M10 = {
+  investida: 'atordoa por 1 s quem atingir', giro: 'puxa os inimigos para perto antes do golpe', grito: 'inimigos a até 5 m ficam com −20% de ATK por 6 s',
+  sismo: 'um tremor 1 s depois causa mais 50% do dano', egide: 'ao terminar, explode com 50% do dano que absorveu', furia: 'cada abate prolonga a fúria em 1 s (até +4 s)',
+  bandeira: 'inimigos dentro da área ficam 30% mais lentos',
+  fogo: 'quem morrer queimando explode (60% do dano em 2 m)', gelo: '8% de chance por acerto de congelar 1,5 s; o congelado fica Encharcado (vira Água) por 4 s',
+  raio: '+2 saltos e atordoa por 0,4 s quem estiver Encharcado', meteoro: 'deixa o chão em chamas por 3 s', inferno: 'puxa os inimigos devagar para o centro',
+  prisao: 'ao terminar, estilhaça (80% do dano em 2 m) e encharca', tempestade: 'cada raio tem 20% de chance de saltar para outro alvo',
+  multi: 'as flechas atravessam 1 inimigo', rolar: 'deixa fumaça por 2 s que deixa os inimigos 40% mais lentos', perfura: '+15% de dano para cada inimigo atravessado',
+  chuva: 'a última onda atordoa por 0,8 s', armadilha: 'arma 2 armadilhas de uma vez', arcana: 'explode no fim do caminho (50% do dano em 2 m)', certeiro: 'se matar o alvo, a recarga cai pela metade'
 };
 const MAXR = 5;
+/* três ramos por classe (b = coluna), nós nos níveis 1, 4, 8 e 15; key = habilidade-chave (só 1 por personagem) */
+const TREE_LV = [1, 4, 8, 15];
+const mkTree = (cp, ...br) => [{ id: cp, b: 1, r: -1, lvl: 1, cp: 1 }].concat(...br.map((ids, b) => ids.map((id, r) => ({ id, b, r, lvl: TREE_LV[r], req: r ? [ids[r - 1]] : null, key: r === 3 ? 1 : 0 }))));
 const TREES = {
-  esp: [{ id: 'investida', c: 0, r: 0, lvl: 1 }, { id: 'ferro', c: 2, r: 0, lvl: 1 }, { id: 'giro', c: 0, r: 1, lvl: 4, req: ['investida'] }, { id: 'grito', c: 1, r: 1, lvl: 4, req: ['investida'] }, { id: 'sangue', c: 2, r: 1, lvl: 4, req: ['ferro'] }, { id: 'sismo', c: .5, r: 2, lvl: 8, req: ['giro', 'grito'], any: 1 }, { id: 'afiada', c: 2, r: 2, lvl: 8, req: ['sangue'] }],
-  mag: [{ id: 'fogo', c: 0, r: 0, lvl: 1 }, { id: 'mente', c: 2, r: 0, lvl: 1 }, { id: 'gelo', c: 0, r: 1, lvl: 4, req: ['fogo'] }, { id: 'raio', c: 1, r: 1, lvl: 4, req: ['fogo'] }, { id: 'foco', c: 2, r: 1, lvl: 4, req: ['mente'] }, { id: 'meteoro', c: .5, r: 2, lvl: 8, req: ['gelo', 'raio'], any: 1 }, { id: 'escudo', c: 2, r: 2, lvl: 8, req: ['foco'] }],
-  arq: [{ id: 'multi', c: 0, r: 0, lvl: 1 }, { id: 'aguia', c: 2, r: 0, lvl: 1 }, { id: 'rolar', c: 0, r: 1, lvl: 4, req: ['multi'] }, { id: 'perfura', c: 1, r: 1, lvl: 4, req: ['multi'] }, { id: 'leve', c: 2, r: 1, lvl: 4, req: ['aguia'] }, { id: 'chuva', c: .5, r: 2, lvl: 8, req: ['rolar', 'perfura'], any: 1 }, { id: 'veneno', c: 2, r: 2, lvl: 8, req: ['leve'] }]
+  esp: mkTree('vigor', ['investida', 'ferro', 'sismo', 'egide'], ['giro', 'sangue', 'afiada', 'furia'], ['grito', 'presenca', 'bandeira', 'inabalavel']),
+  mag: mkTree('fluxo', ['fogo', 'brasa', 'meteoro', 'inferno'], ['gelo', 'escudo', 'prisao', 'coracao'], ['raio', 'mente', 'foco', 'tempestade']),
+  arq: mkTree('olho', ['multi', 'veneno', 'armadilha', 'predador'], ['rolar', 'leve', 'arcana', 'vento'], ['perfura', 'aguia', 'chuva', 'certeiro'])
 };
 
 const DIFFS = {
@@ -205,6 +225,8 @@ const TOOLS = {
   vara: { name: 'Vara de Pesca', icon: 'vara', prof: 'pesca', tiers: ['Simples', 'Reforçada', 'de Prata'] }
 };
 const TOOL_COST = { 2: { lingote_ferro: 3, tabua: 2 }, 3: { lingote_prata: 3, tabua_carvalho: 2 } };
+/* Esfolar no corpo (ajuste 6/12/2026, item 8): couro principal e o extra do nível 10 */
+const HIDE = { rato: ['couro_cru'], javali: ['couro_cru', 'presa'], toupeira: ['couro_cru'], lobo: ['pele_lobo', 'presa_lobo'], lobo_alfa: ['pele_lobo', 'presa_lobo'], croc: ['escama'] };
 const PROFS = { lenhador: 'Lenhador', mineracao: 'Mineração', coleta: 'Coleta', pesca: 'Pesca', esfolar: 'Esfolar', forja: 'Ferreiro', culinaria: 'Culinária' };
 /* marcos das profissões (níveis 5, 10, 15 e 20) — ajuste 6/12/2026, item 5 */
 const PROF_MS = {
@@ -212,7 +234,7 @@ const PROF_MS = {
   mineracao: { 5: '+25% de chance de achado raro', 10: '+50% de chance de achar gemas', 15: 'cada rocha aguenta +1 golpe', 20: '+1 minério em toda coleta' },
   coleta: { 5: '+25% de chance de achado raro', 10: 'a horta cresce 20% mais rápido', 15: 'as plantas renascem 25% mais rápido', 20: '+1 item em toda colheita' },
   pesca: { 5: 'pesca 15% mais rápida', 10: 'cada cardume aguenta +1 peixe', 15: 'chance de tesouro dobrada', 20: '+1 peixe em toda pesca' },
-  esfolar: { 10: 'pode tirar também o segundo material do animal', 20: 'o material extra vem em dobro' },
+  esfolar: { 10: 'pode tirar também a presa (javali e lobos)', 20: 'o material extra vem em dobro' },
   forja: {}, culinaria: {}
 };
 const profMs = (k, l) => (P.prof[k] ? P.prof[k].l : 1) >= l; // marco atingido?
@@ -283,6 +305,23 @@ const AFFIX = {
   rapido: ['Rápido', '#9fe2ff'], blindado: ['Blindado', '#c0cbdc'], vampirico: ['Vampírico', '#ff706d'], explosivo: ['Explosivo', '#feae34'],
   regenerante: ['Regenerante', '#7bd389'], gelido: ['Gélido', '#75e3ff'], venenoso: ['Venenoso', '#9be15d']
 };
+
+/* ---------- tipos elementais dos monstros (ajuste 6/12/2026, item 1) ---------- */
+const MTYPE = { fera: ['Fera', '#d9b48a'], natureza: ['Natureza', '#7bd389'], pedra: ['Pedra', '#a9a9bb'], agua: ['Água', '#5fb3ff'], fogo: ['Fogo', '#ff8a3a'], sombra: ['Sombra', '#b07ad8'] };
+/* multiplicador do elemento do ataque contra o tipo do monstro; o que não está aqui é ×1 (o dano físico é sempre neutro) */
+const ELX = { fogo: { natureza: 1.5, fogo: .5, agua: .5 }, gelo: { fogo: 1.5, agua: .5 }, raio: { agua: 1.5, pedra: .5 }, arcano: { sombra: 1.25 } };
+const MOB_TYPE = {
+  fera: ['rato', 'javali', 'lobo', 'lobo_alfa', 'duende', 'morcego', 'ciclope'],
+  natureza: ['gosma', 'gosma_grande', 'rei_gosma', 'vespa', 'ninho', 'cogumelo', 'toco', 'aranha', 'mae_aranha', 'bruxa', 'bruxa_mae'],
+  pedra: ['golem', 'golem_antigo', 'toupeira'], agua: ['lodo', 'sapo', 'croc'], fogo: ['wisp', 'demonio'],
+  sombra: ['esq_escudo', 'esq_arco', 'espectro', 'necro', 'lich']
+};
+for (const [tp, l] of Object.entries(MOB_TYPE)) for (const k of l) MOBS[k].tp = tp;
+for (const k in MOBS) if (!MOBS[k].tp) MOBS[k].tp = 'fera';
+/* texto "forte contra / fraco contra" de um elemento, para descrições */
+const elText = el => { const t = ELX[el]; if (!t) return ''; const f = Object.keys(t).filter(k => t[k] > 1), w = Object.keys(t).filter(k => t[k] < 1); return (f.length ? `forte contra ${f.map(k => MTYPE[k][0]).join(' e ')}` : '') + (f.length && w.length ? '; ' : '') + (w.length ? `fraco contra ${w.map(k => MTYPE[k][0]).join(' e ')}` : ''); };
+/* o que um tipo de monstro sofre a mais ou a menos */
+const typeText = tp => { const f = [], w = []; for (const [el, t] of Object.entries(ELX)) { if ((t[tp] || 1) > 1) f.push(EL[el][0]); else if ((t[tp] || 1) < 1) w.push(EL[el][0]); } return (f.length ? 'fraco a ' + f.join(', ') : '') + (f.length && w.length ? ' · ' : '') + (w.length ? 'resiste a ' + w.join(', ') : ''); };
 
 /* ---------- regiões ---------- */
 const REGIONS = {
@@ -406,8 +445,8 @@ const QUESTS = [
     offer: ['Monstros de elite têm nome dourado e poderes extras. Derrote 3.'], done: 'Você está ficando perigoso.' },
   { id: 's_rui1', giver: 'rui', req: ['c1_chegada'], lvl: 2, title: 'O Quadro de Contratos', obj: [{ t: 'contract', n: 1, label: 'Conclua um contrato do quadro' }], rew: { xp: 150, gold: 50 },
     offer: ['No quadro ao meu lado sempre há contratos da vila. Eles se renovam com o tempo.', 'Conclua um para eu ver do que você é capaz.'], done: 'Ótimo trabalho. Volte sempre ao quadro.' },
-  { id: 's_spec', giver: 'vera', req: ['c1_chegada'], lvl: 15, title: 'Caminho do mestre', obj: [{ t: 'elite', n: 2, label: 'Derrote elites' }, { t: 'kill', mob: 'any', n: 40, label: 'Derrote monstros' }], rew: { xp: 3000, gold: 300, spec: 1 },
-    offer: ['Você chegou longe. Prove seu valor e poderá escolher uma especialização.'], done: 'Abra a Árvore de Habilidades e escolha seu caminho.' }
+  { id: 's_spec', giver: 'vera', req: ['c1_chegada'], lvl: 15, title: 'Caminho do mestre', obj: [{ t: 'elite', n: 2, label: 'Derrote elites' }, { t: 'kill', mob: 'any', n: 40, label: 'Derrote monstros' }], rew: { xp: 3000, gold: 300, pts: 2 },
+    offer: ['Você chegou longe. Prove seu valor e ganhe 2 pontos de habilidade.'], done: 'Ganhou 2 pontos de habilidade. Abra a Árvore e fortaleça seu ramo.' }
 ];
 
 /* contratos: modelos */

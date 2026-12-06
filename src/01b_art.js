@@ -103,7 +103,9 @@ const SKICON = {
   basic_esp: 'Cut', basic_mag: 'OrbLight', basic_arq: 'Arrow', investida: 'Counter', giro: 'Permutation', grito: 'AttackUpgrade', sismo: 'RockSpike',
   fogo: 'Fireball', gelo: 'BookIce', raio: 'BookThunder', meteoro: 'Explosion', multi: 'Shuriken', rolar: 'Camouflage', perfura: 'Kunai', chuva: 'BookWind',
   egide: 'DefenseUpgrade', furia: 'Death', inferno: 'OrbFire', prisao: 'OrbWater', armadilha: 'Hook', arcana: 'MagicWeapon',
-  ferro: 'Armor', sangue: 'Heal', afiada: 'Upgrade', mente: 'Mist', foco: 'BookLight', escudo: 'Guard', aguia: 'Vision', leve: 'Boot', veneno: 'Alchemy'
+  ferro: 'Armor', sangue: 'Heal', afiada: 'Upgrade', mente: 'Mist', foco: 'BookLight', escudo: 'Guard', aguia: 'Vision', leve: 'Boot', veneno: 'Alchemy',
+  vigor: 'Sun', fluxo: 'Moon', olho: 'LuckUpgrade', brasa: 'BookFire', coracao: 'Snow', tempestade: 'Rain', presenca: 'Helmet', bandeira: 'Sing',
+  inabalavel: 'BookRock', predador: 'Amulet', vento: 'OrbPlant', certeiro: 'BookDarkness'
 };
 
 /* retratos e ícones novos na interface */

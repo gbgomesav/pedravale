@@ -61,7 +61,8 @@ function setupControls() {
   addEventListener('keyup', e => { G.keys[e.code] = false; if (e.code === 'Space' || e.code === 'KeyJ') G.atkHeld = false; });
   addEventListener('blur', () => { for (const k in G.keys) G.keys[k] = false; G.atkHeld = false; });
 }
-function skillSlots() { const c = CLASSES[P.cls], s = c.slots.slice(); if (P.spec) s.push(SPECS[P.spec].skill); return s; }
+/* botões 1–5: o que o jogador escolheu (P.bar); vagas dos 4 primeiros mostram as habilidades iniciais ainda trancadas */
+function skillSlots() { const c = CLASSES[P.cls], s = (P.bar || []).slice(0, 5); while (s.length < 5) s.push(null); const pool = c.slots.filter(id => !s.includes(id) && !rankOf(id)); for (let i = 0; i < 4; i++) if (!s[i]) s[i] = pool.shift() || null; return s; }
 
 /* ---------- HUD ---------- */
 function renderActions() {
@@ -89,7 +90,7 @@ function updateHUD() {
   const slots = skillSlots();
   document.querySelectorAll('.sk').forEach((el, i) => {
     const id = slots[i]; if (!id) return;
-    const r = SK[id].spec ? (P.spec === SK[id].spec ? 1 : 0) : (P.ranks[id] || 0), cd = P.cds[id] || 0, cost = skillCost(id);
+    const r = rankOf(id), cd = P.cds[id] || 0, cost = skillCost(id);
     el.style.setProperty('--cd', r ? cd / (SK[id].cd * mCd(id)) : 0);
     el.classList.toggle('locked', !r); el.classList.toggle('nomp', !!r && P.mp < cost);
     const em = el.querySelector('em'), ml = r ? 'M' + mastery(id).l : ''; if (em.textContent !== ml) em.textContent = ml;
@@ -113,7 +114,7 @@ function updateHUD() {
   const c = G.channel, ch = $('chan'); if (c) { ch.hidden = false; $('chanT').textContent = c.label; $('chanF').style.width = (100 * c.t / c.dur) + '%'; } else ch.hidden = true;
   // chefe
   const bb = $('bossbar'), bs = G.boss; const show = bs && !bs.dead && Math.hypot(bs.x - P.x, bs.y - P.y) < 260;
-  bb.hidden = !show; if (show) { $('bossN').textContent = bs.def.name + (bs.invuln ? ' · protegido' : ''); $('bossF').style.width = (100 * bs.hp / bs.maxhp) + '%'; $('bossP').style.width = bs.postureMax ? (100 * bs.posture / bs.postureMax) + '%' : '0%'; }
+  bb.hidden = !show; if (show) { const bt = `${esc(bs.def.name)}${bs.invuln ? ' · protegido' : ''} <span style="color:${MTYPE[bs.def.tp][1]}">● ${MTYPE[bs.def.tp][0]}</span>`; if ($('bossN').dataset.t !== bt) { $('bossN').dataset.t = bt; $('bossN').innerHTML = bt; } $('bossF').style.width = (100 * bs.hp / bs.maxhp) + '%'; $('bossP').style.width = bs.postureMax ? (100 * bs.posture / bs.postureMax) + '%' : '0%'; }
   // relógio e sequência
   const night = isNight(); $('clock').innerHTML = ic(night ? 'flor_lunar' : 'T:93') + `<span>${esc(G.map.name)}</span>`;
   const sk = $('streak'); if (G.streak.t > 0 && G.streak.n > 2) { sk.hidden = false; sk.textContent = `Sequência ×${G.streak.n}  +${Math.min(30, (G.streak.n - 1) * 2)}% XP`; } else sk.hidden = true;
@@ -176,7 +177,7 @@ function drawOverlay(dt) {
     x.fillStyle = 'rgba(20,14,22,.85)'; x.fillRect(s.x - w / 2 - 1, s.y - 1, w + 2, 6);
     x.fillStyle = mb.state === 'wind' ? '#feae34' : '#e84537'; x.fillRect(s.x - w / 2, s.y, w * f, 4);
     if (mb.postureMax) { x.fillStyle = '#c0cbdc'; x.fillRect(s.x - w / 2, s.y + 5, w * mb.posture / mb.postureMax, 2); }
-    if (mb === near || mb.elite || mb.def.rare) { const dl = mb.lvl - P.lvl, col = mb.elite || mb.def.rare ? '#feae34' : dl >= 5 ? '#ff6a5a' : dl >= 3 ? '#ffb547' : dl <= -4 ? '#9a9aa6' : '#fff3d6'; label(`${mb.def.name} ${mb.lvl}${mb.elite ? ' · ' + Object.keys(mb.elite).map(a => AFFIX[a][0]).join(', ') : ''}`, s.x, s.y - 3, col, 13); }
+    if (mb === near || mb.elite || mb.def.rare) { const dl = mb.lvl - P.lvl, col = mb.elite || mb.def.rare ? '#feae34' : dl >= 5 ? '#ff6a5a' : dl >= 3 ? '#ffb547' : dl <= -4 ? '#9a9aa6' : '#fff3d6'; const tx = `${mb.def.name} ${mb.lvl}${mb.elite ? ' · ' + Object.keys(mb.elite).map(a => AFFIX[a][0]).join(', ') : ''}`; label(tx, s.x, s.y - 3, col, 13); x.font = font(13); const tw = x.measureText(noLig(tx)).width; x.fillStyle = '#1d1320'; x.fillRect(s.x - tw / 2 - 11, s.y - 12, 8, 8); x.fillStyle = MTYPE[(mb.soaked > 0 ? 'agua' : mb.def.tp)][1]; x.fillRect(s.x - tw / 2 - 10, s.y - 11, 6, 6); }
   }
   // números flutuantes
   if (G.settings.nums) for (let i = G.floats.length - 1; i >= 0; i--) {
@@ -296,34 +297,33 @@ function pChar() {
       <div><dt>Vel. de ataque</dt><dd>${S.aspd.toFixed(2)}×</dd></div><div><dt>Movimento</dt><dd>${(S.spd / 16).toFixed(1)} m/s</dd></div>
       <div><dt>Esquiva</dt><dd>${(S.dodge * 100).toFixed(1)}%</dd></div><div><dt>Regeneração de ${CLASSES[P.cls].res.toLowerCase()}</dt><dd>${S.mpr.toFixed(2).replace('.', ',') + '/s' + (P.cls === 'mag' ? '' : ' + por acerto')}</dd></div>
       ${S.ls ? `<div><dt>Roubo de vida</dt><dd>${(S.ls * 100).toFixed(0)}%</dd></div>` : ''}<div><dt>XP</dt><dd>${fmt(P.xp)} / ${fmt(xpNeed(P.lvl))}</dd></div>
-    </dl><p class="note">Dano físico usa ATK e é reduzido pela DEF do alvo. Dano mágico usa ATKM e é reduzido pela RES. ${P.cls === 'mag' ? 'Suas magias usam ATKM.' : 'Seus ataques usam ATK.'}</p><p class="note"><b>Passiva de classe — ${esc(CLASSES[P.cls].passive[0])}:</b> ${esc(CLASSES[P.cls].passive[1])}</p></section></div>`;
+    </dl><p class="note">Dano físico usa ATK e é reduzido pela DEF do alvo. Dano mágico usa ATKM e é reduzido pela RES. ${P.cls === 'mag' ? 'Suas magias usam ATKM.' : 'Seus ataques usam ATK.'}</p><p class="note"><b>Passiva de classe — ${esc(CLASSES[P.cls].passive[0])} (nível ${rankOf(CLASSES[P.cls].cp)}/${MAXR}):</b> ${esc(SK[CLASSES[P.cls].cp].desc(rankOf(CLASSES[P.cls].cp)))}</p></section></div>`;
   } else if (t === 'tree') {
-    const tr = TREES[P.cls]; let sel = pTab.node; if (!sel || !SK[sel]) sel = tr[0].id;
-    const X = c => 14 + c * 36, Y = r => 46 + r * 116;
-    let lines = ''; for (const n of tr) for (const q of n.req || []) { const a = tr.find(o => o.id === q), on = (P.ranks[q] || 0) > 0; lines += `<line x1="${X(a.c)}%" y1="${Y(a.r)}" x2="${X(n.c)}%" y2="${Y(n.r)}" stroke="${on ? '#feae34' : '#a08a72'}" stroke-width="3" ${n.any ? 'stroke-dasharray="6 5"' : ''}/>`; }
-    h += `<div class="treewrap"><div class="tree"><svg class="lines">${lines}</svg>`;
-    ['Nível 1', 'Nível 4', 'Nível 8'].forEach((l, i) => h += `<span class="tier" style="top:${Y(i) - 46}px">${l}</span>`);
-    for (const n of tr) { const s = SK[n.id], r = P.ranks[n.id] || 0, av = canLearn(n) === true; h += `<button type="button" class="node${s.passive ? ' pas' : ''}${r ? ' has' : ''}${av ? ' av' : ''}${sel === n.id ? ' sel' : ''}" data-node="${n.id}" style="left:${X(n.c)}%;top:${Y(n.r)}px"><span class="ring">${ic(s.icon)}</span><span class="nm">${esc(s.name)}</span><span class="rk">${r}/${MAXR}${!s.passive && r ? ' · M' + mastery(n.id).l : ''}</span></button>`; }
+    const tr = TREES[P.cls], C = CLASSES[P.cls]; let sel = pTab.node; if (!sel || !SK[sel] || !tr.some(o => o.id === sel)) sel = tr[0].id;
+    const X = b => 26 + b * 30, Y = r => 42 + (r + 1) * 88 + (r >= 0 ? 36 : 0);
+    let lines = ''; for (const n of tr) { const qs = n.req || (n.r === 0 ? [C.cp] : []); for (const q of qs) { const a = tr.find(o => o.id === q), on = rankOf(q) > 0 && rankOf(n.id) > 0; lines += `<line x1="${X(a.b)}%" y1="${Y(a.r)}" x2="${X(n.b)}%" y2="${Y(n.r)}" stroke="${on ? '#feae34' : '#a08a72'}" stroke-width="3" ${n.r === 0 ? 'stroke-dasharray="4 5"' : ''}/>`; } }
+    h += `<div class="treewrap"><div class="tree" style="height:${Y(3) + 52}px"><svg class="lines">${lines}</svg>`;
+    C.branches.forEach((nm, b) => h += `<span class="branch" style="left:${X(b)}%;top:${Y(0) - 62}px">${esc(nm)}</span>`);
+    ['Nv 1', 'Nv 4', 'Nv 8', 'Nv 15'].forEach((l, i) => h += `<span class="tier" style="top:${Y(i) - 8}px">${l}</span>`);
+    for (const n of tr) { const s = SK[n.id], r = rankOf(n.id), av = canLearn(n) === true; h += `<button type="button" class="node${s.passive ? ' pas' : ''}${n.key ? ' key' : ''}${r ? ' has' : ''}${av ? ' av' : ''}${sel === n.id ? ' sel' : ''}" data-node="${n.id}" style="left:${X(n.b)}%;top:${Y(n.r)}px"><span class="ring">${ic(s.icon)}</span><span class="nm">${esc(s.name)}</span><span class="rk">${r}/${MAXR}${!s.passive && r ? ' · M' + mastery(n.id).l : ''}</span></button>`; }
     h += '</div>';
-    const n = tr.find(o => o.id === sel) || { id: sel }, s = SK[sel], r = P.ranks[sel] || 0, can = s.spec ? (P.spec === s.spec && r < MAXR && P.points > 0 ? true : 'Sem pontos.') : canLearn(n);
-    h += `<div class="detail"><span class="kind">${s.passive ? 'Passiva' : `Ativa · ${s.cost} ${CLASSES[P.cls].res.toLowerCase()} · recarga ${s.cd} s${CAST_T[sel] ? ` · conjuração ${castTime(sel).toFixed(2).replace('.', ',')} s` : ''}${s.dmg ? ' · ' + (s.dmg === 'mag' ? 'dano mágico' : s.dmg === 'mista' ? 'dano misto' : 'dano físico') : ''}`}</span><h4>${esc(s.name)}</h4><p>${esc(s.desc(Math.max(1, r)))}</p>${r && r < MAXR ? `<p class="nx">Próximo nível: ${esc(s.desc(r + 1))}</p>` : ''}`;
-    if (!s.passive) { const m = mastery(sel); h += `<div class="mbar">Maestria ${m.l}/10 · ${m.l > 1 ? `+${(m.l - 1) * 5}% de dano, +${(m.l - 1) * 4}% de área, −${((m.l - 1) * 2.5).toFixed(1).replace('.', ',')}% de recarga` : 'sem bônus ainda'}${mTier(sel) ? ` · visual ${M_TIER[mTier(sel)]}` : ''} (próximo visual: ${m.l < 4 ? 'maestria 4' : m.l < 7 ? 'maestria 7' : m.l < 10 ? 'maestria 10' : 'máximo'})<div class="bar"><i style="width:${m.l >= 10 ? 100 : 100 * m.x / mNeed(m.l)}%"></i></div>${m.l < 10 ? `Use mais ${mNeed(m.l) - m.x}× para subir` : 'Maestria máxima'}</div>`; }
+    const n = tr.find(o => o.id === sel), s = SK[sel], r = rankOf(sel), can = canLearn(n);
+    h += `<div class="detail"><span class="kind">${n.cp ? 'Passiva de classe' : s.passive ? 'Passiva' : `Ativa · ${s.cost} ${C.res.toLowerCase()} · recarga ${s.cd} s${CAST_T[sel] ? ` · conjuração ${castTime(sel).toFixed(2).replace('.', ',')} s (dá para andar)` : ''}${s.dmg ? ' · ' + (s.dmg === 'mag' ? 'dano mágico' : s.dmg === 'mista' ? 'dano misto' : 'dano físico') : ''}`}${n.key ? ' · habilidade-chave (só 1 por personagem)' : ''}</span><h4>${esc(s.name)}</h4><p>${esc(s.desc(Math.max(1, r)))}</p>${s.el && elText(s.el) ? `<p class="note" style="color:${EL[s.el][1]}">Elemento ${esc(EL[s.el][0])}: ${esc(elText(s.el))}.</p>` : ''}${r && r < MAXR ? `<p class="nx">Próximo nível: ${esc(s.desc(r + 1))}</p>` : ''}`;
+    if (!s.passive) { const m = mastery(sel); h += `<div class="mbar">Maestria ${m.l}/10 · ${m.l > 1 ? `+${(m.l - 1) * 5}% de dano, +${(m.l - 1) * 4}% de área, −${((m.l - 1) * 2.5).toFixed(1).replace('.', ',')}% de recarga` : 'sem bônus ainda'}${mTier(sel) ? ` · visual ${M_TIER[mTier(sel)]}` : ''}<div class="bar"><i style="width:${m.l >= 10 ? 100 : 100 * m.x / mNeed(m.l)}%"></i></div>${m.l < 10 ? `Use mais ${mNeed(m.l) - m.x}× para subir` : 'Maestria máxima'}</div>`;
+      if (M10[sel]) h += `<p class="note"${m.l >= 10 ? ' style="color:#2c6e3f"' : ''}><b>Efeito de Mestre (maestria 10):</b> ${esc(M10[sel])}${m.l >= 10 ? ' — ativo' : ''}.</p>`; }
     h += btn(r ? 'Melhorar (1 ponto)' : 'Aprender (1 ponto)', `data-learn="${sel}"`, '', can !== true) + (can !== true ? `<p class="note">${esc(can)}</p>` : '');
-    const bm = mastery('basic'); h += `<div class="mbar">${esc(CLASSES[P.cls].basic.name)} (ataque básico) · Maestria ${bm.l}/10<div class="bar"><i style="width:${bm.l >= 10 ? 100 : 100 * bm.x / mNeed(bm.l)}%"></i></div></div></div></div>`;
-    // especialização
-    h += '<h3>Especialização (nível 15)</h3>';
-    if (P.spec) { const sp = SPECS[P.spec], k = sp.skill; h += `<div class="card">${ic(SK[k].icon, 'big')}<div class="cb"><h4>${sp.name}</h4><div class="meta">${esc(sp.desc)}</div><div class="sts">${esc(SK[k].name)} ${P.ranks[k] || 1}/${MAXR}: ${esc(SK[k].desc(P.ranks[k] || 1))}</div><div class="row">${btn('Melhorar habilidade (1 ponto)', `data-learnspec="${k}"`, '', !(P.points > 0 && (P.ranks[k] || 1) < MAXR))}</div></div></div>`; }
-    else if (P.specOK) h += `<div class="cards">${CLASSES[P.cls].specs.map(s => `<div class="card">${ic(SK[SPECS[s].skill].icon, 'big')}<div class="cb"><h4>${SPECS[s].name}</h4><div class="meta">${esc(SPECS[s].desc)}</div><div class="sts">${esc(SK[SPECS[s].skill].name)}: ${esc(SK[SPECS[s].skill].desc(1))}</div><div class="row">${btn('Escolher (permanente)', `data-spec="${s}"`)}</div></div></div>`).join('')}</div>`;
-    else h += `<p class="note">${P.lvl < 15 ? 'Chegue ao nível 15' : 'Complete a missão "Caminho do mestre" da Caçadora Vera'} para escolher entre ${CLASSES[P.cls].specs.map(s => SPECS[s].name).join(' e ')}.</p>`;
+    if (!s.passive && r) { const bar = P.bar || []; h += `<div class="row">Botão: ${[0, 1, 2, 3, 4].map(i => btn(String(i + 1), `data-bar="${sel}|${i}"`, bar[i] === sel ? 'ok' : '', bar[i] === sel)).join('')}</div>`; }
+    const bm = mastery('basic'); h += `<div class="mbar">${esc(C.basic.name)} (ataque básico) · Maestria ${bm.l}/10<div class="bar"><i style="width:${bm.l >= 10 ? 100 : 100 * bm.x / mNeed(bm.l)}%"></i></div></div></div></div>`;
+    const rc = resetCost(); h += `<div class="row">${btn(`Redefinir habilidades (${rc ? fmt(rc) + ' de ouro' : 'grátis desta vez'})`, 'data-resettree="1"', '', P.gold < rc)}<span class="note">Devolve todos os pontos de habilidade. Pontos livres: ${P.points}.</span></div>`;
   } else if (t === 'prof') {
     h += '<div class="cards">';
-    for (const [k, n] of Object.entries(PROFS)) { const p = prof(k); h += `<div class="card"><div class="cb"><h4>${n} · nível ${p.l}/${PROF_MAX}</h4><div class="bar"><i style="width:${p.l >= PROF_MAX ? 100 : 100 * p.x / pNeed(p.l)}%"></i></div><div class="meta">${{ lenhador: 'Corte árvores com o machado.', mineracao: 'Quebre rochas e veios com a picareta.', coleta: 'Colha plantas com a foice e cuide da horta.', pesca: 'Pesque onde a água ondula.', esfolar: 'Sobe ao derrotar animais; dá couro e carne extras.', forja: 'Sobe ao forjar e reforçar; melhora a qualidade dos equipamentos.', culinaria: 'Sobe ao cozinhar; melhora a qualidade dos pratos.' }[k]}</div><div class="meta"><b>Agora:</b> ${profBonusTxt(k)}.</div>${Object.entries(PROF_MS[k] || {}).map(([l, t]) => `<div class="meta${p.l >= +l ? ' ms-ok' : ''}">Nível ${l}: ${esc(t)}${p.l >= +l ? ' (ativo)' : ''}</div>`).join('')}</div></div>`; }
+    for (const [k, n] of Object.entries(PROFS)) { const p = prof(k); h += `<div class="card"><div class="cb"><h4>${n} · nível ${p.l}/${PROF_MAX}</h4><div class="bar"><i style="width:${p.l >= PROF_MAX ? 100 : 100 * p.x / pNeed(p.l)}%"></i></div><div class="meta">${{ lenhador: 'Corte árvores com o machado.', mineracao: 'Quebre rochas e veios com a picareta.', coleta: 'Colha plantas com a foice e cuide da horta.', pesca: 'Pesque onde a água ondula.', esfolar: 'Esfole o corpo de rato, javali, toupeira, lobos e crocodilo para tirar couro, pele e escama (só sobe esfolando).', forja: 'Sobe ao forjar e reforçar; melhora a qualidade dos equipamentos.', culinaria: 'Sobe ao cozinhar; melhora a qualidade dos pratos.' }[k]}</div><div class="meta"><b>Agora:</b> ${profBonusTxt(k)}.</div>${Object.entries(PROF_MS[k] || {}).map(([l, t]) => `<div class="meta${p.l >= +l ? ' ms-ok' : ''}">Nível ${l}: ${esc(t)}${p.l >= +l ? ' (ativo)' : ''}</div>`).join('')}</div></div>`; }
     h += '</div>';
   } else {
     h += '<div class="cards">';
     for (const [k, d] of Object.entries(MOBS)) {
       const n = P.best[k] || 0; if (!n) { h += `<div class="card unk"><span class="ico big empty"></span><div class="cb"><h4>???</h4><div class="meta">Ainda não derrotado.</div></div></div>`; continue; }
-      h += `<div class="card">${ic(d.ico || d.spr, 'big')}<div class="cb"><h4>${esc(d.name)} · ${n} abate(s)</h4><div class="meta">${esc(d.tip || '')}</div>${n >= 10 ? `<div class="sts">DEF ${d.def} · RES ${d.res}${d.weak ? ' · fraco a ' + d.weak.map(e => EL[e][0]).join(', ') : ''}${d.dmg === 'mag' ? ' · ataca com magia' : ''}</div>` : '<div class="sts small">10 abates revelam defesas e fraquezas.</div>'}${n >= 30 ? `<div class="chips">${d.drops.map(([i]) => `<span class="chip">${ic(ITEMS[i].icon)}${esc(ITEMS[i].name)}</span>`).join('')}</div>` : '<div class="sts small">30 abates revelam os drops.</div>'}</div></div>`;
+      h += `<div class="card">${ic(d.ico || d.spr, 'big')}<div class="cb"><h4>${esc(d.name)} · ${n} abate(s)</h4><div class="meta">${esc(d.tip || '')}</div><div class="sts"><b style="color:${MTYPE[d.tp][1]}">● ${MTYPE[d.tp][0]}</b>${typeText(d.tp) ? ' · ' + typeText(d.tp) : ''}</div>${n >= 10 ? `<div class="sts">DEF ${d.def} · RES ${d.res}${d.dmg === 'mag' ? ' · ataca com magia' : ''}</div>` : '<div class="sts small">10 abates revelam defesas e fraquezas.</div>'}${n >= 30 ? `<div class="chips">${d.drops.map(([i]) => `<span class="chip">${ic(ITEMS[i].icon)}${esc(ITEMS[i].name)}</span>`).join('')}</div>` : '<div class="sts small">30 abates revelam os drops.</div>'}</div></div>`;
     }
     h += '</div>';
   }
@@ -332,6 +332,7 @@ function pChar() {
 function canLearn(n) {
   const r = P.ranks[n.id] || 0; if (r >= MAXR) return 'Nível máximo.'; if (P.lvl < n.lvl) return `Requer personagem nível ${n.lvl}.`;
   if (n.req) { const ok = n.any ? n.req.some(q => (P.ranks[q] || 0) > 0) : n.req.every(q => (P.ranks[q] || 0) > 0); if (!ok) return `Requer ${n.req.map(q => SK[q].name).join(n.any ? ' ou ' : ' e ')}.`; }
+  if (n.key && !(P.ranks[n.id] > 0) && TREES[P.cls].some(o => o.key && o.id !== n.id && (P.ranks[o.id] || 0) > 0)) return 'Só 1 habilidade-chave (nível 15) por personagem. Use "Redefinir habilidades" para trocar.';
   if (P.points < 1) return 'Sem pontos. Suba de nível.'; return true;
 }
 function pQuests() {
@@ -493,9 +494,9 @@ function panelClick(e) {
   else if (d.attr || d.attr5) { const k = d.attr || d.attr5, n = d.attr5 ? 5 : 1; if (P.free >= n) { P.attrs[k] += n; P.free -= n; calcStats(); } }
   else if (d.respec) { const c = 40 * P.lvl; if (P.gold >= c) { P.gold -= c; for (const k in P.attrs) { P.free += P.attrs[k]; P.attrs[k] = 0; } calcStats(); G.toast('Atributos redistribuídos.'); } }
   else if (d.node) pTab.node = d.node;
-  else if (d.learn) { const n = TREES[P.cls].find(o => o.id === d.learn); if (n && canLearn(n) === true) { P.ranks[n.id] = (P.ranks[n.id] || 0) + 1; P.points--; calcStats(); renderActions(); sfx('mastery'); G.save(true); } }
-  else if (d.learnspec) { if (P.points > 0) { P.ranks[d.learnspec] = (P.ranks[d.learnspec] || 1) + 1; P.points--; G.save(true); } }
-  else if (d.spec) { P.spec = d.spec; P.ranks[SPECS[d.spec].skill] = 1; calcStats(); renderActions(); G.banner(SPECS[d.spec].name, 'Nova habilidade no 5º botão'); G.save(true); }
+  else if (d.learn) { learnSkill(d.learn); }
+  else if (d.bar) { const [id, i] = d.bar.split('|'); setBar(id, +i); }
+  else if (d.resettree) { if (confirm(`Redefinir todas as habilidades${resetCost() ? ` por ${fmt(resetCost())} de ouro` : ' (grátis desta vez)'}?`)) resetTree(); }
   else if (d.travel) { G.closeAll(); startChannel({ dur: 2, label: 'Viajando…', icon: 'pedra_guia', done: () => G.gotoRegion(d.travel, 'way') }); return; }
   else if (d.m === 'save') G.save();
   else if (d.m === 'file') { G.save(true); const o = serialize(), msg = $('fileMsg'); exportSaveFile(o).then(r => { if (msg) msg.textContent = { shared: 'Arquivo enviado.', cancel: 'Cancelado.', download: 'Arquivo baixado: ' + saveFileName(o) }[r]; }); return; }

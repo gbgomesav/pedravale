@@ -3,7 +3,7 @@ const ATLAS = {"cols":64,"tile":16,"count":3680,"offsets":{"T":0,"D":132,"F":264
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = '3aaf2ecd';
+const BUILD = '50213fcd';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -60,6 +60,9 @@ function iconURL(name, scale = 3) {
 }
 const ic = (name, cls = '') => `<img class="ico ${cls}" src="${iconURL(name)}" alt="">`;
 
+/* a fonte pixelada junta "fi"/"fl" num glifo errado ("undeAned"); no canvas separamos com um caractere invisível (ZWNJ) */
+const noLig = t => String(t).replace(/f(?=[ilf])/g, 'f\u200c');
+
 /* ---- 01_data.js ---- */
 /* ===== Dados do jogo (tudo que é conteúdo fica aqui) ===== */
 const ATTRS = {
@@ -69,21 +72,21 @@ const ATTRS = {
   VIT: ['Vitalidade', 'Aumenta a vida máxima e a DEF.'],
   ESP: ['Espírito', 'Aumenta a RES (defesa mágica) e a energia máxima.']
 };
-const EL = { fogo: ['Fogo', '#ff8a3a'], gelo: ['Gelo', '#9fe2ff'], raio: ['Raio', '#ffe45c'], arcano: ['Arcano', '#b9a7ff'], veneno: ['Veneno', '#9be15d'], sombra: ['Sombra', '#b07ad8'] };
+const EL = { fogo: ['Fogo', '#ff8a3a'], gelo: ['Gelo (água)', '#9fe2ff'], raio: ['Raio', '#ffe45c'], arcano: ['Arcano', '#b9a7ff'], veneno: ['Veneno', '#9be15d'], sombra: ['Sombra', '#b07ad8'] };
 
 const CLASSES = {
   esp: { name: 'Guerreiro', sprite: 'D:96', res: 'Vigor', css: '#e0634c', passive: ['Vigor de Batalha', 'Recupera 0,4% da vida por segundo, mesmo em combate, e 2% a cada abate. +25% de dano em chefes.', 'vida volta em combate'], desc: 'Linha de frente. Muita vida e defesa, golpes em área e investidas. Dano físico.',
     base: { FOR: 8, INT: 2, DES: 4, VIT: 7, ESP: 3 }, grow: { FOR: 1, VIT: 1 }, atkW: { FOR: 2, DES: .5 }, armor: 'placas',
     basic: { name: 'Golpe', icon: 'D:104', kind: 'melee', range: 22, cd: .5, mult: 1, dmg: 'fis' },
-    slots: ['investida', 'giro', 'grito', 'sismo'], specs: ['cavaleiro', 'berserker'] },
+    slots: ['investida', 'giro', 'grito', 'sismo'], cp: 'vigor', branches: ['Cavaleiro', 'Berserker', 'Comandante'] },
   mag: { name: 'Mago', sprite: 'D:84', res: 'Mana', css: '#8b8cf5', passive: ['Fluxo Arcano', '+30% de regeneração de mana. −15% de dano mágico em chefes.', '+30% de regeneração de mana'], desc: 'Magia à distância com fogo, gelo e raio. Pouca vida, muito controle. Dano mágico (ATKM).',
     base: { FOR: 2, INT: 9, DES: 4, VIT: 4, ESP: 6 }, grow: { INT: 1, ESP: 1 }, atkW: { FOR: 1, DES: .3 }, armor: 'tecido',
     basic: { name: 'Projétil Arcano', icon: 'D:130', kind: 'bolt', range: 150, cd: .6, mult: .95, dmg: 'mag', el: 'arcano', speed: 220 },
-    slots: ['fogo', 'gelo', 'raio', 'meteoro'], specs: ['piromante', 'criomante'] },
+    slots: ['fogo', 'gelo', 'raio', 'meteoro'], cp: 'fluxo', branches: ['Piromante', 'Criomante', 'Arcanista'] },
   arq: { name: 'Arqueiro', sprite: 'D:112', res: 'Foco', css: '#77c25e', passive: ['Olho de Caçador', '+10% de dano em alvos a mais de 6 m.', '+10% de dano de longe'], desc: 'Ágil e preciso. Críticos altos, chuva de flechas e esquivas. Dano físico.',
     base: { FOR: 5, INT: 3, DES: 9, VIT: 5, ESP: 3 }, grow: { DES: 1, VIT: 1 }, atkW: { FOR: 1, DES: 2 }, armor: 'couro',
     basic: { name: 'Flecha', icon: 'T:119', kind: 'arrow', range: 175, cd: .45, mult: .85, dmg: 'fis', speed: 300 },
-    slots: ['multi', 'rolar', 'perfura', 'chuva'], specs: ['cacador', 'patrulheiro'] }
+    slots: ['multi', 'rolar', 'perfura', 'chuva'], cp: 'olho', branches: ['Caçador', 'Patrulheiro', 'Atirador'] }
 };
 
 const SK = {
@@ -108,27 +111,47 @@ const SK = {
   aguia: { name: 'Olho de Águia', icon: 'olho_bruxa', passive: 1, desc: r => `+${4 * r}% de crítico e +${8 * r}% de alcance.` },
   leve: { name: 'Pés Leves', icon: 'botas_lobo', passive: 1, desc: r => `+${5 * r}% de velocidade, +${3 * r}% de esquiva e esquiva recarrega ${5 * r}% mais rápido.` },
   veneno: { name: 'Pontas Envenenadas', icon: 'veneno', passive: 1, desc: r => `${20 + 6 * r}% de chance de envenenar: ${pct(.12 * r)} do ATK por segundo durante 4 s.` },
-  // especializações (nível 15)
-  egide: { name: 'Égide', icon: 'D:101', cost: 20, cd: 16, spec: 'cavaleiro', desc: r => `Por ${3 + .5 * r} s recebe 60% menos dano e reflete ${15 + 5 * r}% do dano ao atacante.` },
-  furia: { name: 'Fúria Sangrenta', icon: 'D:107', cost: 15, cd: 20, spec: 'berserker', desc: r => `Por 8 s: +${30 + 5 * r}% de ATK e +20% de velocidade de ataque. Perde 2% da vida por segundo.` },
-  inferno: { name: 'Inferno', icon: 'fogueira', cost: 35, cd: 15, spec: 'piromante', dmg: 'mag', el: 'fogo', mult: r => .5 + .1 * r, desc: r => `Campo de fogo por 5 s; a cada 0,5 s causa ${pct(SK.inferno.mult(r))} do ATKM a quem estiver nele.` },
-  prisao: { name: 'Prisão de Gelo', icon: 'cristal_lodo', cost: 25, cd: 12, spec: 'criomante', dmg: 'mag', el: 'gelo', mult: r => 2 + .3 * r, desc: r => `Congela o alvo por ${2.5 + .2 * r} s e causa ${pct(SK.prisao.mult(r))} do ATKM.` },
-  armadilha: { name: 'Armadilha', icon: 'T:117', cost: 15, cd: 10, spec: 'cacador', dmg: 'fis', mult: r => 2 + .3 * r, desc: r => `Arma uma armadilha: o primeiro inimigo que pisar fica preso 3 s e recebe ${pct(SK.armadilha.mult(r))} do ATK.` },
-  arcana: { name: 'Flecha Arcana', icon: 'D:129', cost: 22, cd: 7, spec: 'patrulheiro', dmg: 'mista', el: 'arcano', mult: r => 1.4 + .2 * r, desc: r => `Flecha perfurante de dano misto: ${pct(SK.arcana.mult(r))} do ATK + ${pct(SK.arcana.mult(r) * .5)} do ATKM.` }
+  // passivas de classe (ajuste 6/12/2026, item 5): começam no nível 1 de graça e sobem com pontos
+  vigor: { name: 'Vigor de Batalha', icon: 'coracao_golem', passive: 1, cp: 1, desc: r => `Recupera ${(.4 + .1 * (r - 1)).toFixed(1).replace('.', ',')}% da vida por segundo, mesmo em combate, e 2% a cada abate. +25% de dano em chefes.` },
+  fluxo: { name: 'Fluxo Arcano', icon: 'pocao_energia', passive: 1, cp: 1, desc: r => `+${30 + 5 * (r - 1)}% de regeneração de mana. −15% de dano mágico em chefes.` },
+  olho: { name: 'Olho de Caçador', icon: 'ferrao', passive: 1, cp: 1, desc: r => `+${10 + 3 * (r - 1)}% de dano em alvos a mais de 6 m.` },
+  // novas (ajuste 6/12/2026, item 4): três ramos por classe
+  brasa: { name: 'Brasa Viva', icon: 'kit_fogueira', passive: 1, desc: r => `Suas queimaduras causam +${15 * r}% de dano e duram +${(.5 * r).toFixed(1).replace('.', ',')} s.` },
+  coracao: { name: 'Coração Gélido', icon: 'min_cristal', passive: 1, desc: r => `+${4 * r}% de dano de gelo. A lentidão das suas magias sobe de 50% para 65% e a Nevasca dura +1 s.` },
+  tempestade: { name: 'Tempestade Arcana', icon: 'raio', cost: 40, cd: 16, dmg: 'mag', el: 'raio', mult: r => .9 + .15 * (r - 1), desc: r => `5 raios caem em 3 s numa área de 3 m em volta do inimigo mais próximo, cada um com ${pct(SK.tempestade.mult(r))} do ATKM.` },
+  presenca: { name: 'Presença', icon: 'coroa', passive: 1, desc: r => `Inimigos a até 4 m de você causam −${3 * r}% de dano.` },
+  bandeira: { name: 'Bandeira de Batalha', icon: 'grito', cost: 25, cd: 20, buff: r => .1 + .03 * (r - 1), desc: r => `Crava uma bandeira por 8 s. Dentro da área (3 m): +${pct(SK.bandeira.buff(r))} de ATK e recupera 1% da vida por segundo.` },
+  inabalavel: { name: 'Inabalável', icon: 'nucleo', passive: 1, desc: r => `Imune a atordoamento. +${3 * r}% de vida máxima.` },
+  predador: { name: 'Predador', icon: 'lobo', passive: 1, desc: r => `+${5 * r}% de dano em elites, mini-chefes e chefes.` },
+  vento: { name: 'Vento Veloz', icon: 'asa', passive: 1, desc: r => `+${3 * r}% de velocidade e a esquiva recarrega ${6 * r}% mais rápido.` },
+  certeiro: { name: 'Tiro Certeiro', icon: 'perfura', cost: 30, cd: 14, dmg: 'fis', heavy: 2, mult: r => 4 + .5 * (r - 1), desc: r => `Carrega 1,2 s (dá para andar) e dispara uma flecha de ${pct(SK.certeiro.mult(r))} do ATK que ignora metade da DEF.` },
+  // antigas habilidades de especialização: agora são a habilidade-chave (nível 15) de um ramo
+  egide: { name: 'Égide', icon: 'D:101', cost: 20, cd: 16, desc: r => `Por ${3 + .5 * r} s recebe 60% menos dano e reflete ${15 + 5 * r}% do dano ao atacante.` },
+  furia: { name: 'Fúria Sangrenta', icon: 'D:107', cost: 15, cd: 20, desc: r => `Por 8 s: +${30 + 5 * r}% de ATK e +20% de velocidade de ataque. Perde 2% da vida por segundo.` },
+  inferno: { name: 'Inferno', icon: 'fogueira', cost: 35, cd: 15, dmg: 'mag', el: 'fogo', mult: r => .5 + .1 * r, desc: r => `Campo de fogo por 5 s; a cada 0,5 s causa ${pct(SK.inferno.mult(r))} do ATKM a quem estiver nele.` },
+  prisao: { name: 'Prisão de Gelo', icon: 'cristal_lodo', cost: 25, cd: 12, dmg: 'mag', el: 'gelo', mult: r => 2 + .3 * r, desc: r => `Congela o alvo por ${2.5 + .2 * r} s e causa ${pct(SK.prisao.mult(r))} do ATKM.` },
+  armadilha: { name: 'Armadilha', icon: 'T:117', cost: 15, cd: 10, dmg: 'fis', mult: r => 2 + .3 * r, desc: r => `Arma uma armadilha: o primeiro inimigo que pisar fica preso 3 s e recebe ${pct(SK.armadilha.mult(r))} do ATK.` },
+  arcana: { name: 'Flecha Arcana', icon: 'D:129', cost: 22, cd: 7, dmg: 'mista', el: 'arcano', mult: r => 1.4 + .2 * r, desc: r => `Flecha perfurante de dano misto: ${pct(SK.arcana.mult(r))} do ATK + ${pct(SK.arcana.mult(r) * .5)} do ATKM.` }
 };
-const SPECS = {
-  cavaleiro: { cls: 'esp', name: 'Cavaleiro', skill: 'egide', desc: 'Defensor: +15% de DEF e +10% de vida.' },
-  berserker: { cls: 'esp', name: 'Berserker', skill: 'furia', desc: 'Agressivo: +10% de crítico e +3% de roubo de vida.' },
-  piromante: { cls: 'mag', name: 'Piromante', skill: 'inferno', desc: 'Mestre do fogo: +20% de dano de fogo, queimaduras mais fortes.' },
-  criomante: { cls: 'mag', name: 'Criomante', skill: 'prisao', desc: 'Mestre do gelo: +20% de dano de gelo, lentidão mais forte.' },
-  cacador: { cls: 'arq', name: 'Caçador', skill: 'armadilha', desc: 'Especialista em presas grandes: +15% de dano contra elites e chefes.' },
-  patrulheiro: { cls: 'arq', name: 'Patrulheiro', skill: 'arcana', desc: 'Móvel: +10% de velocidade e esquiva 30% mais rápida.' }
+/* Efeito de Mestre: maestria 10 (ajuste 6/12/2026, item 3) */
+const M10 = {
+  investida: 'atordoa por 1 s quem atingir', giro: 'puxa os inimigos para perto antes do golpe', grito: 'inimigos a até 5 m ficam com −20% de ATK por 6 s',
+  sismo: 'um tremor 1 s depois causa mais 50% do dano', egide: 'ao terminar, explode com 50% do dano que absorveu', furia: 'cada abate prolonga a fúria em 1 s (até +4 s)',
+  bandeira: 'inimigos dentro da área ficam 30% mais lentos',
+  fogo: 'quem morrer queimando explode (60% do dano em 2 m)', gelo: '8% de chance por acerto de congelar 1,5 s; o congelado fica Encharcado (vira Água) por 4 s',
+  raio: '+2 saltos e atordoa por 0,4 s quem estiver Encharcado', meteoro: 'deixa o chão em chamas por 3 s', inferno: 'puxa os inimigos devagar para o centro',
+  prisao: 'ao terminar, estilhaça (80% do dano em 2 m) e encharca', tempestade: 'cada raio tem 20% de chance de saltar para outro alvo',
+  multi: 'as flechas atravessam 1 inimigo', rolar: 'deixa fumaça por 2 s que deixa os inimigos 40% mais lentos', perfura: '+15% de dano para cada inimigo atravessado',
+  chuva: 'a última onda atordoa por 0,8 s', armadilha: 'arma 2 armadilhas de uma vez', arcana: 'explode no fim do caminho (50% do dano em 2 m)', certeiro: 'se matar o alvo, a recarga cai pela metade'
 };
 const MAXR = 5;
+/* três ramos por classe (b = coluna), nós nos níveis 1, 4, 8 e 15; key = habilidade-chave (só 1 por personagem) */
+const TREE_LV = [1, 4, 8, 15];
+const mkTree = (cp, ...br) => [{ id: cp, b: 1, r: -1, lvl: 1, cp: 1 }].concat(...br.map((ids, b) => ids.map((id, r) => ({ id, b, r, lvl: TREE_LV[r], req: r ? [ids[r - 1]] : null, key: r === 3 ? 1 : 0 }))));
 const TREES = {
-  esp: [{ id: 'investida', c: 0, r: 0, lvl: 1 }, { id: 'ferro', c: 2, r: 0, lvl: 1 }, { id: 'giro', c: 0, r: 1, lvl: 4, req: ['investida'] }, { id: 'grito', c: 1, r: 1, lvl: 4, req: ['investida'] }, { id: 'sangue', c: 2, r: 1, lvl: 4, req: ['ferro'] }, { id: 'sismo', c: .5, r: 2, lvl: 8, req: ['giro', 'grito'], any: 1 }, { id: 'afiada', c: 2, r: 2, lvl: 8, req: ['sangue'] }],
-  mag: [{ id: 'fogo', c: 0, r: 0, lvl: 1 }, { id: 'mente', c: 2, r: 0, lvl: 1 }, { id: 'gelo', c: 0, r: 1, lvl: 4, req: ['fogo'] }, { id: 'raio', c: 1, r: 1, lvl: 4, req: ['fogo'] }, { id: 'foco', c: 2, r: 1, lvl: 4, req: ['mente'] }, { id: 'meteoro', c: .5, r: 2, lvl: 8, req: ['gelo', 'raio'], any: 1 }, { id: 'escudo', c: 2, r: 2, lvl: 8, req: ['foco'] }],
-  arq: [{ id: 'multi', c: 0, r: 0, lvl: 1 }, { id: 'aguia', c: 2, r: 0, lvl: 1 }, { id: 'rolar', c: 0, r: 1, lvl: 4, req: ['multi'] }, { id: 'perfura', c: 1, r: 1, lvl: 4, req: ['multi'] }, { id: 'leve', c: 2, r: 1, lvl: 4, req: ['aguia'] }, { id: 'chuva', c: .5, r: 2, lvl: 8, req: ['rolar', 'perfura'], any: 1 }, { id: 'veneno', c: 2, r: 2, lvl: 8, req: ['leve'] }]
+  esp: mkTree('vigor', ['investida', 'ferro', 'sismo', 'egide'], ['giro', 'sangue', 'afiada', 'furia'], ['grito', 'presenca', 'bandeira', 'inabalavel']),
+  mag: mkTree('fluxo', ['fogo', 'brasa', 'meteoro', 'inferno'], ['gelo', 'escudo', 'prisao', 'coracao'], ['raio', 'mente', 'foco', 'tempestade']),
+  arq: mkTree('olho', ['multi', 'veneno', 'armadilha', 'predador'], ['rolar', 'leve', 'arcana', 'vento'], ['perfura', 'aguia', 'chuva', 'certeiro'])
 };
 
 const DIFFS = {
@@ -268,6 +291,8 @@ const TOOLS = {
   vara: { name: 'Vara de Pesca', icon: 'vara', prof: 'pesca', tiers: ['Simples', 'Reforçada', 'de Prata'] }
 };
 const TOOL_COST = { 2: { lingote_ferro: 3, tabua: 2 }, 3: { lingote_prata: 3, tabua_carvalho: 2 } };
+/* Esfolar no corpo (ajuste 6/12/2026, item 8): couro principal e o extra do nível 10 */
+const HIDE = { rato: ['couro_cru'], javali: ['couro_cru', 'presa'], toupeira: ['couro_cru'], lobo: ['pele_lobo', 'presa_lobo'], lobo_alfa: ['pele_lobo', 'presa_lobo'], croc: ['escama'] };
 const PROFS = { lenhador: 'Lenhador', mineracao: 'Mineração', coleta: 'Coleta', pesca: 'Pesca', esfolar: 'Esfolar', forja: 'Ferreiro', culinaria: 'Culinária' };
 /* marcos das profissões (níveis 5, 10, 15 e 20) — ajuste 6/12/2026, item 5 */
 const PROF_MS = {
@@ -275,7 +300,7 @@ const PROF_MS = {
   mineracao: { 5: '+25% de chance de achado raro', 10: '+50% de chance de achar gemas', 15: 'cada rocha aguenta +1 golpe', 20: '+1 minério em toda coleta' },
   coleta: { 5: '+25% de chance de achado raro', 10: 'a horta cresce 20% mais rápido', 15: 'as plantas renascem 25% mais rápido', 20: '+1 item em toda colheita' },
   pesca: { 5: 'pesca 15% mais rápida', 10: 'cada cardume aguenta +1 peixe', 15: 'chance de tesouro dobrada', 20: '+1 peixe em toda pesca' },
-  esfolar: { 10: 'pode tirar também o segundo material do animal', 20: 'o material extra vem em dobro' },
+  esfolar: { 10: 'pode tirar também a presa (javali e lobos)', 20: 'o material extra vem em dobro' },
   forja: {}, culinaria: {}
 };
 const profMs = (k, l) => (P.prof[k] ? P.prof[k].l : 1) >= l; // marco atingido?
@@ -346,6 +371,23 @@ const AFFIX = {
   rapido: ['Rápido', '#9fe2ff'], blindado: ['Blindado', '#c0cbdc'], vampirico: ['Vampírico', '#ff706d'], explosivo: ['Explosivo', '#feae34'],
   regenerante: ['Regenerante', '#7bd389'], gelido: ['Gélido', '#75e3ff'], venenoso: ['Venenoso', '#9be15d']
 };
+
+/* ---------- tipos elementais dos monstros (ajuste 6/12/2026, item 1) ---------- */
+const MTYPE = { fera: ['Fera', '#d9b48a'], natureza: ['Natureza', '#7bd389'], pedra: ['Pedra', '#a9a9bb'], agua: ['Água', '#5fb3ff'], fogo: ['Fogo', '#ff8a3a'], sombra: ['Sombra', '#b07ad8'] };
+/* multiplicador do elemento do ataque contra o tipo do monstro; o que não está aqui é ×1 (o dano físico é sempre neutro) */
+const ELX = { fogo: { natureza: 1.5, fogo: .5, agua: .5 }, gelo: { fogo: 1.5, agua: .5 }, raio: { agua: 1.5, pedra: .5 }, arcano: { sombra: 1.25 } };
+const MOB_TYPE = {
+  fera: ['rato', 'javali', 'lobo', 'lobo_alfa', 'duende', 'morcego', 'ciclope'],
+  natureza: ['gosma', 'gosma_grande', 'rei_gosma', 'vespa', 'ninho', 'cogumelo', 'toco', 'aranha', 'mae_aranha', 'bruxa', 'bruxa_mae'],
+  pedra: ['golem', 'golem_antigo', 'toupeira'], agua: ['lodo', 'sapo', 'croc'], fogo: ['wisp', 'demonio'],
+  sombra: ['esq_escudo', 'esq_arco', 'espectro', 'necro', 'lich']
+};
+for (const [tp, l] of Object.entries(MOB_TYPE)) for (const k of l) MOBS[k].tp = tp;
+for (const k in MOBS) if (!MOBS[k].tp) MOBS[k].tp = 'fera';
+/* texto "forte contra / fraco contra" de um elemento, para descrições */
+const elText = el => { const t = ELX[el]; if (!t) return ''; const f = Object.keys(t).filter(k => t[k] > 1), w = Object.keys(t).filter(k => t[k] < 1); return (f.length ? `forte contra ${f.map(k => MTYPE[k][0]).join(' e ')}` : '') + (f.length && w.length ? '; ' : '') + (w.length ? `fraco contra ${w.map(k => MTYPE[k][0]).join(' e ')}` : ''); };
+/* o que um tipo de monstro sofre a mais ou a menos */
+const typeText = tp => { const f = [], w = []; for (const [el, t] of Object.entries(ELX)) { if ((t[tp] || 1) > 1) f.push(EL[el][0]); else if ((t[tp] || 1) < 1) w.push(EL[el][0]); } return (f.length ? 'fraco a ' + f.join(', ') : '') + (f.length && w.length ? ' · ' : '') + (w.length ? 'resiste a ' + w.join(', ') : ''); };
 
 /* ---------- regiões ---------- */
 const REGIONS = {
@@ -469,8 +511,8 @@ const QUESTS = [
     offer: ['Monstros de elite têm nome dourado e poderes extras. Derrote 3.'], done: 'Você está ficando perigoso.' },
   { id: 's_rui1', giver: 'rui', req: ['c1_chegada'], lvl: 2, title: 'O Quadro de Contratos', obj: [{ t: 'contract', n: 1, label: 'Conclua um contrato do quadro' }], rew: { xp: 150, gold: 50 },
     offer: ['No quadro ao meu lado sempre há contratos da vila. Eles se renovam com o tempo.', 'Conclua um para eu ver do que você é capaz.'], done: 'Ótimo trabalho. Volte sempre ao quadro.' },
-  { id: 's_spec', giver: 'vera', req: ['c1_chegada'], lvl: 15, title: 'Caminho do mestre', obj: [{ t: 'elite', n: 2, label: 'Derrote elites' }, { t: 'kill', mob: 'any', n: 40, label: 'Derrote monstros' }], rew: { xp: 3000, gold: 300, spec: 1 },
-    offer: ['Você chegou longe. Prove seu valor e poderá escolher uma especialização.'], done: 'Abra a Árvore de Habilidades e escolha seu caminho.' }
+  { id: 's_spec', giver: 'vera', req: ['c1_chegada'], lvl: 15, title: 'Caminho do mestre', obj: [{ t: 'elite', n: 2, label: 'Derrote elites' }, { t: 'kill', mob: 'any', n: 40, label: 'Derrote monstros' }], rew: { xp: 3000, gold: 300, pts: 2 },
+    offer: ['Você chegou longe. Prove seu valor e ganhe 2 pontos de habilidade.'], done: 'Ganhou 2 pontos de habilidade. Abra a Árvore e fortaleça seu ramo.' }
 ];
 
 /* contratos: modelos */
@@ -596,7 +638,9 @@ const SKICON = {
   basic_esp: 'Cut', basic_mag: 'OrbLight', basic_arq: 'Arrow', investida: 'Counter', giro: 'Permutation', grito: 'AttackUpgrade', sismo: 'RockSpike',
   fogo: 'Fireball', gelo: 'BookIce', raio: 'BookThunder', meteoro: 'Explosion', multi: 'Shuriken', rolar: 'Camouflage', perfura: 'Kunai', chuva: 'BookWind',
   egide: 'DefenseUpgrade', furia: 'Death', inferno: 'OrbFire', prisao: 'OrbWater', armadilha: 'Hook', arcana: 'MagicWeapon',
-  ferro: 'Armor', sangue: 'Heal', afiada: 'Upgrade', mente: 'Mist', foco: 'BookLight', escudo: 'Guard', aguia: 'Vision', leve: 'Boot', veneno: 'Alchemy'
+  ferro: 'Armor', sangue: 'Heal', afiada: 'Upgrade', mente: 'Mist', foco: 'BookLight', escudo: 'Guard', aguia: 'Vision', leve: 'Boot', veneno: 'Alchemy',
+  vigor: 'Sun', fluxo: 'Moon', olho: 'LuckUpgrade', brasa: 'BookFire', coracao: 'Snow', tempestade: 'Rain', presenca: 'Helmet', bandeira: 'Sing',
+  inabalavel: 'BookRock', predador: 'Amulet', vento: 'OrbPlant', certeiro: 'BookDarkness'
 };
 
 /* retratos e ícones novos na interface */
@@ -1260,7 +1304,7 @@ function updateWeather(scene, dt) {
 
 /* ---- 03_combat.js ---- */
 /* ===== Combate: jogador, habilidades, monstros, chefes ===== */
-G.mobs = []; G.projs = []; G.tele = []; G.areas = []; G.floats = []; G.corpses = []; G.fires = []; G.traps = [];
+G.mobs = []; G.projs = []; G.tele = []; G.areas = []; G.floats = []; G.corpses = []; G.fires = []; G.traps = []; G.carcass = [];
 const PR = 5; // raio do pé do jogador
 const sfx = (k, v) => G.sound && G.sound(k, v);
 
@@ -1312,8 +1356,12 @@ function updateAreas(dt) {
         if (A.dmg) hurtPlayer(null, A.dmg, A.dtype || 'mag', { el: A.el, noFlinch: 1 });
         if (A.slow) applyP('slow', A.slow); if (A.poison) applyP('poison', 3, A.poison); if (A.root) applyP('root', A.root);
       }
-      if (A.owner === 'p') for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - A.x, m.y - A.y) < A.r + m.r) hitMob(m, A.mult, A.dtype, A.el, { noCrit: 1, col: A.colTxt, skill: A.skill, slow: A.mslow, noKnock: 1 }); /* área não empurra o monstro para fora dela */
+      if (A.owner === 'p') for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - A.x, m.y - A.y) < A.r + m.r) {
+        hitMob(m, A.mult, A.dtype, A.el, { noCrit: 1, col: A.colTxt, skill: A.skill, slow: A.mslow, noKnock: 1 }); /* área não empurra o monstro para fora dela */
+        if (A.skill === 'gelo' && !m.dead && m10('gelo') && Math.random() < .08) soak(m, 1.5); /* Efeito de Mestre da Nevasca */
+      }
     }
+    if (A.pull) for (const m of G.mobs) if (!m.dead && !m.def.boss && !m.def.static && Math.hypot(m.x - A.x, m.y - A.y) < A.r + m.r + 16) { const a = Math.atan2(A.y - m.y, A.x - m.x); moveEnt(m, Math.cos(a) * 14 * dt, Math.sin(a) * 14 * dt, Math.min(m.r, 6), m.def.fly); } /* Inferno M10 */
     if (A.t >= A.life) { A.g.destroy(); G.areas.splice(i, 1); }
   }
 }
@@ -1332,6 +1380,7 @@ function applyP(kind, t, v) {
   if (kind === 'poison') { if (fx.immPoison) return; const s = P.status.poison || { stacks: 0, t: 0, dps: 0 }; s.stacks = Math.min(5, s.stacks + 1); s.t = 4; s.dps = Math.max(s.dps, v || 2); P.status.poison = s; return; }
   if ((kind === 'slow' || kind === 'freeze') && fx.immSlow) return;
   if (kind === 'burn') { P.status.burn = { t, dps: v || 2 }; return; }
+  if (kind === 'stun' && rankOf('inabalavel')) { floatText(P.x, P.y - 26, 'Inabalável', '#feae34', .8); return; }
   P.status[kind] = Math.max(P.status[kind] || 0, t);
 }
 function hurtPlayer(m, mult, type, o = {}) {
@@ -1339,10 +1388,10 @@ function hurtPlayer(m, mult, type, o = {}) {
   if (P.st.uq.u_coracao && G.time - (P.heartT ?? -99) > 8) { P.heartT = G.time; floatText(P.x, P.y - 22, 'Absorvido', '#9fe2ff'); fxPlay('shieldfx', P.x, P.y - 8, { follow: P, dy: -8 }); return 0; } // Coração do Golem
   const D = DIFFS[(m && m.diff) || P.diff];
   if (!o.noDodge && Math.random() < P.st.dodge) { floatText(P.x, P.y - 22, 'Esquiva', '#cfe8ff'); return 0; }
-  const atk = m ? m.atk * (m.buff > 0 ? 1.3 : 1) * (m.def.night && isNight() ? 1.3 : 1) : 1;
+  const atk = m ? m.atk * (m.buff > 0 ? 1.3 : 1) * (m.def.night && isNight() ? 1.3 : 1) * (m.weakT > 0 ? .8 : 1) * (rankOf('presenca') && Math.hypot(m.x - P.x, m.y - P.y) < 64 ? 1 - .03 * rankOf('presenca') : 1) : 1;
   let d = (m ? atk * mult : mult) * D.dmg * rand(.9, 1.1);
   d *= type === 'mag' ? 100 / (100 + P.st.res) : 100 / (100 + P.st.def * (P.sbuff.grito > 0 ? 1.3 : 1)); // Grito: +30% de DEF (o texto prometia e não existia)
-  if (P.sbuff.egide > 0) { d *= .4; if (m && !m.dead) hitMob(m, 0, 'fis', null, { flat: d * P.sbuff.egideRef, noCrit: 1 }); }
+  if (P.sbuff.egide > 0) { P.egideAbs = (P.egideAbs || 0) + d * .6; d *= .4; if (m && !m.dead) hitMob(m, 0, 'fis', null, { flat: d * P.sbuff.egideRef, noCrit: 1 }); }
   if (P.st.shield > 0) { const ab = Math.min(P.mp, d * P.st.shield); P.mp -= ab; d -= ab; }
   d = Math.max(1, Math.round(d));
   P.hp -= d; P.combatT = 0; G.cancelChannel && G.cancelChannel();
@@ -1368,6 +1417,7 @@ function killPlayer() {
 function playerAtk(type) {
   let a = type === 'mag' ? P.st.atkm : P.st.atk;
   if (P.sbuff.grito > 0 && type !== 'mag') a *= 1 + P.sbuff.gritoAtk;
+  if (type !== 'mag' && inFlag()) a *= 1 + P.flag.buff;
   if (P.sbuff.furia > 0) a *= 1 + P.sbuff.furiaAtk;
   return a;
 }
@@ -1379,11 +1429,14 @@ function hitMob(m, mult, type, el, o = {}) {
   let crit = !o.noCrit && (o.forceCrit || Math.random() < P.st.crit);
   let d = base * rand(.92, 1.08);
   if (crit) d *= P.st.critDmg + (o.critBonus || 0);
-  if (type !== 'mista') d *= type === 'mag' ? 100 / (100 + m.res) : 100 / (100 + m.defv);
+  if (type !== 'mista') d *= type === 'mag' ? 100 / (100 + m.res) : 100 / (100 + m.defv * (1 - (o.pen || 0))); /* pen: Tiro Certeiro ignora metade da DEF */
   else d *= 100 / (100 + (m.defv + m.res) / 2);
-  if (el) { if (m.def.weak && m.def.weak.includes(el)) d *= 1.5; if (P.spec === 'piromante' && el === 'fogo') d *= 1.2; if (P.spec === 'criomante' && el === 'gelo') d *= 1.2; }
-  if (P.spec === 'cacador' && (m.elite || m.def.boss || m.def.rare)) d *= 1.15;
-  if (P.cls === 'arq' && m.dp > 96) d *= 1.1; /* passiva Olho de Caçador: +10% a mais de 6 m */
+  if (el) { // vantagem elemental; Encharcado (Nevasca na maestria 10) conta como Água
+    const tp = m.soaked > 0 ? 'agua' : m.def.tp, f = (ELX[el] || {})[tp] || 1; d *= f;
+    if (f !== 1 && !(G.time < (m.elT || 0))) { m.elT = G.time + .5; floatText(m.x, m.y - m.h - 10, f > 1 ? 'Eficaz!' : 'Resiste', f > 1 ? '#ffe45c' : '#9a9aa6', .75); }
+    if (el === 'gelo') d *= 1 + .04 * rankOf('coracao'); }
+  if (rankOf('predador') && (m.elite || m.def.boss || m.def.mini)) d *= 1 + .05 * rankOf('predador'); /* Predador (ramo Caçador) */
+  if (P.cls === 'arq' && m.dp > 96) d *= 1.1 + .03 * Math.max(0, rankOf('olho') - 1); /* passiva Olho de Caçador: +10% a mais de 6 m (+3% por nível) */
   if (o.skill && o.skill !== 'basic') d *= 1 + P.st.skill;
   // mecânicas defensivas
   let note = '';
@@ -1415,7 +1468,7 @@ function hitMob(m, mult, type, el, o = {}) {
   if (o.stun) m.stun = Math.max(m.stun, m.def.boss ? o.stun * .35 : o.stun);
   if (o.root) m.root = Math.max(m.root, m.def.boss ? o.root * .3 : o.root);
   if (o.freeze) m.freeze = Math.max(m.freeze, m.def.boss ? o.freeze * .3 : o.freeze);
-  if (o.dot) m.dots.push(Object.assign({}, o.dot));
+  if (o.dot) { const dd = Object.assign({}, o.dot); if (el === 'fogo' && rankOf('brasa')) { dd.dps *= 1 + .15 * rankOf('brasa'); dd.t += .5 * rankOf('brasa'); } m.dots.push(dd); } /* Brasa Viva */
   if (o.skill === 'basic' && P.cls === 'arq') gainRes(crit ? 3 : 1.5);
   if (o.arrow && P.st.poisonR && Math.random() < .2 + .06 * P.st.poisonR) m.dots.push({ dps: playerAtk('fis') * .12 * P.st.poisonR, t: 4, col: '#9be15d' });
   const fx = P.st.fx || {}; if (fx.burn && Math.random() < fx.burn) m.dots.push({ dps: playerAtk(type === 'mag' ? 'mag' : 'fis') * .2, t: 3, col: '#ff9a4a' });
@@ -1424,7 +1477,7 @@ function hitMob(m, mult, type, el, o = {}) {
   burst(m.x, m.y - m.h * .5, o.col || (type === 'mag' ? 0xb9b2ff : 0xfff1c4), 3, 40, 30, .35);
   sfx(type === 'mag' ? 'hitm' : 'hit');
   if (o.heavy || crit) G.hitstop = Math.max(G.hitstop, crit ? .05 : .04);
-  if (m.hp <= 0) killMob(m);
+  if (m.hp <= 0) { if (o.skill === 'certeiro' && m10('certeiro')) P.cds.certeiro = (P.cds.certeiro || 0) * .5; killMob(m); }
   return d;
 }
 
@@ -1475,7 +1528,7 @@ const mArea = id => 1 + .04 * (mastery(id).l - 1);
 const mTier = id => { const l = mastery(id).l; return l >= 10 ? 3 : l >= 7 ? 2 : l >= 4 ? 1 : 0; };
 const mVis = id => [1, 1.15, 1.3, 1.45][mTier(id)];
 const M_TIER = ['', 'Aprimorado', 'Avançado', 'Mestre']; // "visual Aprimorado"
-const M_AREA = new Set(['giro', 'sismo', 'fogo', 'gelo', 'raio', 'meteoro', 'chuva', 'inferno', 'multi', 'perfura', 'arcana']); // habilidades cuja área/acerto cresce com a maestria
+const M_AREA = new Set(['giro', 'sismo', 'fogo', 'gelo', 'raio', 'meteoro', 'chuva', 'inferno', 'multi', 'perfura', 'arcana', 'tempestade', 'bandeira']); // habilidades cuja área/acerto cresce com a maestria
 function mFlair(id, x, y, r, col) { const t = mTier(id); if (t >= 1) burst(x, y, col, 3 + 3 * t, 40, 30, .5, 2); if (t >= 2) ringFx(x, y, r * 1.12, col, .45); if (t >= 3) { ringFx(x, y, r * 1.25, 0xffd75e, .6); burst(x, y - 4, 0xffd75e, 8, 55, 45, .7, 2); } }
 function skillCost(id) { return Math.round(SK[id].cost * (1 - .02 * (mastery(id).l - 1))); }
 const CAST = {
@@ -1499,25 +1552,27 @@ const CAST = {
     P.atkAnim = .25; P.atkKind = 'cast'; sfx(bolt ? 'cast' : 'bow'); return true;
   },
   investida(r) { const t = nearestMob(110); if (t) faceTo(t.x, t.y); P.dash = { t: .26, a: P.face, speed: 300, hit: new Set(), mult: SK.investida.mult(r) * mDmg('investida'), heavy: 2 }; P.inv = .32; P.atkAnim = .3; P.atkKind = 'swing'; fxPlay('smoke', P.x, P.y - 6, { scale: .7 * mVis('investida') }); mFlair('investida', P.x, P.y, 20, 0xe8d6a8); sfx('dash'); return true; },
-  giro(r) { const mult = SK.giro.mult(r) * mDmg('giro'), A = mArea('giro'); for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 38 * A + m.r) hitMob(m, mult, 'fis', null, { skill: 'giro' }); P.spin = .4; fxPlay('circ', P.x, P.y - 7, { scale: 2.4 * A, fps: 16, tint: mTier('giro') >= 3 ? 0xffe9a0 : undefined }); mFlair('giro', P.x, P.y, 38 * A, 0xe8d6a8); sfx('swing'); return true; },
-  grito(r) { P.sbuff.grito = 8; P.sbuff.gritoAtk = SK.grito.buff(r); P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .15); ringFx(P.x, P.y - 4, 60 * mVis('grito'), 0xfeae34, .6); mFlair('grito', P.x, P.y, 60, 0xfeae34); fxPlay('boost', P.x, P.y - 10, { follow: P, dy: -10, tint: 0xffc070 }); sfx('shout'); return true; },
+  giro(r) { const mult = SK.giro.mult(r) * mDmg('giro'), A = mArea('giro'); if (m10('giro')) pullTo(P.x, P.y, 70 * A, 22); for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 38 * A + m.r) hitMob(m, mult, 'fis', null, { skill: 'giro' }); P.spin = .4; fxPlay('circ', P.x, P.y - 7, { scale: 2.4 * A, fps: 16, tint: mTier('giro') >= 3 ? 0xffe9a0 : undefined }); mFlair('giro', P.x, P.y, 38 * A, 0xe8d6a8); sfx('swing'); return true; },
+  grito(r) { P.sbuff.grito = 8; P.sbuff.gritoAtk = SK.grito.buff(r); P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .15); if (m10('grito')) for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 80 + m.r) { m.weakT = 6; floatText(m.x, m.y - m.h - 6, '−ATK', '#feae34', .7); } ringFx(P.x, P.y - 4, 60 * mVis('grito'), 0xfeae34, .6); mFlair('grito', P.x, P.y, 60, 0xfeae34); fxPlay('boost', P.x, P.y - 10, { follow: P, dy: -10, tint: 0xffc070 }); sfx('shout'); return true; },
   sismo(r) {
     const t = nearestMob(60); if (t) faceTo(t.x, t.y); const f = fwd(), cx = P.x + f.x * 32, cy = P.y + f.y * 32, mult = SK.sismo.mult(r) * mDmg('sismo'), A = mArea('sismo');
     for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 40 * A + m.r) hitMob(m, mult, 'fis', null, { stun: SK.sismo.stun(r), heavy: 3, skill: 'sismo', col: 0xc9a26a });
-    fxPlay('spike', cx, cy - 18, { scale: 1.3 * A, fps: 22 }); ringFx(cx, cy, 44 * A, 0xc9a26a, .45); mFlair('sismo', cx, cy, 40 * A, 0xc9a26a); G.shake = .45 + .1 * mTier('sismo'); P.atkAnim = .35; P.atkKind = 'slam'; sfx('boom'); return true;
+    fxPlay('spike', cx, cy - 18, { scale: 1.3 * A, fps: 22 }); ringFx(cx, cy, 44 * A, 0xc9a26a, .45); mFlair('sismo', cx, cy, 40 * A, 0xc9a26a); G.shake = .45 + .1 * mTier('sismo'); P.atkAnim = .35; P.atkKind = 'slam'; sfx('boom');
+    if (m10('sismo')) tele('circle', { x: cx, y: cy, r: 40 * A, life: 1, color: 0xc9a26a, done: () => { for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 40 * A + m.r) hitMob(m, mult * .5, 'fis', null, { heavy: 1, skill: 'sismo', col: 0xc9a26a, noKnock: 1 }); fxPlay('spike', cx, cy - 18, { scale: 1.1 * A, fps: 22 }); G.shake = .3; sfx('boom'); } });
+    return true;
   },
-  fogo(r) { const t = nearestMob(170 * P.st.range); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x + Math.cos(P.face) * 6, y: P.y - 8, a: P.face, speed: 170, range: 180, owner: 'p', fx: 'p_fire', scale: 1, mult: SK.fogo.mult(r) * mDmg('fogo'), dtype: 'mag', el: 'fogo', target: t, homing: t ? 6 : 0, aoe: 30, glow: 1, skill: 'fogo', trail: 0xffb050, opts: { dot: { dps: playerAtk('mag') * .25 * (P.spec === 'piromante' ? 1.5 : 1), t: 3, col: '#ff9a4a' } } }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('fire'); return true; },
+  fogo(r) { const t = nearestMob(170 * P.st.range); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x + Math.cos(P.face) * 6, y: P.y - 8, a: P.face, speed: 170, range: 180, owner: 'p', fx: 'p_fire', scale: 1, mult: SK.fogo.mult(r) * mDmg('fogo'), dtype: 'mag', el: 'fogo', target: t, homing: t ? 6 : 0, aoe: 30, glow: 1, skill: 'fogo', trail: 0xffb050, opts: { dot: { dps: playerAtk('mag') * .25, t: 3, col: '#ff9a4a', src: 'fogo' } } }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('fire'); return true; },
   gelo(r) { // Nevasca (ajuste 6/12/2026, item 10): área de 4 s no inimigo mais próximo; dano a cada 0,5 s e lentidão enquanto estiver dentro (+1,5 s)
     const t = nearestMob(150 * P.st.range), f = fwd(), cx = t ? t.x : P.x + f.x * 48, cy = t ? t.y : P.y + f.y * 48; faceTo(cx, cy);
     const R = 52 * mArea('gelo'), tier = mTier('gelo');
-    area({ x: cx, y: cy, r: R, life: 4, color: tier >= 3 ? 0xd8f4ff : 0x9fe2ff, owner: 'p', mult: SK.gelo.mult(r) * mDmg('gelo'), dtype: 'mag', el: 'gelo', skill: 'gelo', colTxt: 0x9fe2ff, mslow: SK.gelo.slow(r) * (P.spec === 'criomante' ? 1.4 : 1), snow: 1 + tier, tt: .15 });
+    area({ x: cx, y: cy, r: R, life: 4 + (rankOf('coracao') ? 1 : 0), color: tier >= 3 ? 0xd8f4ff : 0x9fe2ff, owner: 'p', mult: SK.gelo.mult(r) * mDmg('gelo'), dtype: 'mag', el: 'gelo', skill: 'gelo', colTxt: 0x9fe2ff, mslow: SK.gelo.slow(r), snow: 1 + tier, tt: .15 });
     fxPlay('ice', cx, cy - 8, { scale: 1.6 * mArea('gelo'), fps: 18, alpha: .8 }); mFlair('gelo', cx, cy, R, 0x9fe2ff); sfx('ice'); P.atkAnim = .3; P.atkKind = 'cast'; return true;
   },
   raio(r) {
     let cur = nearestMob(150 * P.st.range); if (!cur) { G.toast('Nenhum inimigo ao alcance'); return false; }
     faceTo(cur.x, cur.y); const hit = new Set(); let mult = SK.raio.mult(r) * mDmg('raio'), from = { x: P.x, y: P.y - 10 };
     const tier = mTier('raio');
-    for (let j = 0; j <= SK.raio.jumps(r) && cur; j++) { hit.add(cur); boltFx(from.x, from.y, cur.x, cur.y - cur.h * .6); if (tier >= 2) boltFx(from.x, from.y + 2, cur.x, cur.y - cur.h * .6 + 2); fxPlay('thunder', cur.x, cur.y - cur.h * .6 - 6, { scale: 1.2 * mVis('raio') }); if (tier >= 3) burst(cur.x, cur.y - cur.h * .6, 0xffd75e, 4, 40, 30, .4, 2); hitMob(cur, mult, 'mag', 'raio', { skill: 'raio', col: 0xffe45c }); from = { x: cur.x, y: cur.y - cur.h * .6 }; mult *= .9; cur = nearestMob(70 * mArea('raio'), cur, hit); }
+    const M = m10('raio'); for (let j = 0; j <= SK.raio.jumps(r) + (M ? 2 : 0) && cur; j++) { hit.add(cur); boltFx(from.x, from.y, cur.x, cur.y - cur.h * .6); if (tier >= 2) boltFx(from.x, from.y + 2, cur.x, cur.y - cur.h * .6 + 2); fxPlay('thunder', cur.x, cur.y - cur.h * .6 - 6, { scale: 1.2 * mVis('raio') }); if (tier >= 3) burst(cur.x, cur.y - cur.h * .6, 0xffd75e, 4, 40, 30, .4, 2); hitMob(cur, mult, 'mag', 'raio', { skill: 'raio', col: 0xffe45c, stun: M && cur.soaked > 0 ? .4 : 0 }); from = { x: cur.x, y: cur.y - cur.h * .6 }; mult *= .9; cur = nearestMob(70 * mArea('raio'), cur, hit); }
     P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true;
   },
   meteoro(r) {
@@ -1526,24 +1581,45 @@ const CAST = {
     const T = tele('circle', { x: cx, y: cy, r: 46 * A, life: .9, color: 0xff8a3a });
     const rock = G.scene.add.sprite(cx + 60, cy - 160, 'fx_p_fire', 0).setScale(2.6 * mVis('meteoro')).setDepth(5e5 + 1).play('fx_p_fire_loop'); rock.setRotation(Math.atan2(160, -60) + Math.PI / 2);
     G.fx.push({ g: rock, upd: dt => { rock.x += (cx - rock.x) * dt * 6; rock.y += (cy - rock.y) * dt * 6; if (Math.random() < .6) burst(rock.x, rock.y, 0xffa040, 1, 10, 10, .3, 2); return T.t < .88; } });
-    T.done = () => { for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 46 * A + m.r) hitMob(m, mult, 'mag', 'fogo', { heavy: 2, skill: 'meteoro', dot: { dps: playerAtk('mag') * .3, t: 3, col: '#ff9a4a' }, col: 0xff6a2a }); fxPlay('explo', cx, cy - 14, { scale: 2.4 * A }); mFlair('meteoro', cx, cy, 46 * A, 0xff8a3a); fxPlay('flam', cx - 18, cy - 6); fxPlay('flam', cx + 16, cy - 4); G.shake = .5; sfx('boom');  if (P.st.uq.brasa) area({ x: cx, y: cy, r: 40, life: 3, color: 0xff6a2a, owner: 'p', mult: .25, dtype: 'mag', el: 'fogo', skill: 'meteoro', colTxt: 0xff8a3a }); };
+    T.done = () => { for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 46 * A + m.r) hitMob(m, mult, 'mag', 'fogo', { heavy: 2, skill: 'meteoro', dot: { dps: playerAtk('mag') * .3, t: 3, col: '#ff9a4a' }, col: 0xff6a2a }); fxPlay('explo', cx, cy - 14, { scale: 2.4 * A }); mFlair('meteoro', cx, cy, 46 * A, 0xff8a3a); fxPlay('flam', cx - 18, cy - 6); fxPlay('flam', cx + 16, cy - 4); G.shake = .5; sfx('boom');  if (P.st.uq.brasa || m10('meteoro')) area({ x: cx, y: cy, r: 40, life: 3, color: 0xff6a2a, owner: 'p', mult: .25, dtype: 'mag', el: 'fogo', skill: 'meteoro', colTxt: 0xff8a3a, mult: P.st.uq.brasa ? .25 : .3 * mDmg('meteoro') }); };
     P.atkAnim = .4; P.atkKind = 'cast'; sfx('cast'); return true;
   },
-  multi(r) { const t = nearestMob(180 * P.st.range); if (t) faceTo(t.x, t.y - 4); const n = SK.multi.n(r), sp = .9, mult = SK.multi.mult(r) * mDmg('multi'); for (let i = 0; i < n; i++) { const a = P.face - sp / 2 + sp * i / (n - 1); shoot({ x: P.x, y: P.y - 8, a, speed: 290, range: 170 * P.st.range, owner: 'p', fx: 'p_arrow', mult, dtype: 'fis', opts: { arrow: 1, skill: 'multi' }, onHit: 'arrow' }); } P.atkAnim = .3; P.atkKind = 'cast'; sfx('bow'); return true; },
-  rolar(r) { let d = moveVec(); let a = d.m > .1 ? Math.atan2(d.y, d.x) : P.face + Math.PI; P.dash = { t: .28, a, speed: 260, roll: 1 }; P.inv = .38; P.nextCrit = 4; P.critBonus = SK.rolar.bonus(r); fxPlay('smoke', P.x, P.y - 6, { scale: .7 * mVis('rolar') }); mFlair('rolar', P.x, P.y, 18, 0x9be15d); sfx('dash'); return true; },
-  perfura(r) { const t = nearestMob(260 * P.st.range); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 420, range: 300, owner: 'p', fx: 'p_arrow', scale: 1.5, mult: SK.perfura.mult(r) * mDmg('perfura'), dtype: 'fis', pierce: 1, r: 8, opts: { arrow: 1, heavy: 1, skill: 'perfura' }, tint: 0xfff09a, trail: 0xfff09a }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true; },
+  multi(r) { const t = nearestMob(180 * P.st.range); if (t) faceTo(t.x, t.y - 4); const n = SK.multi.n(r), sp = .9, mult = SK.multi.mult(r) * mDmg('multi'); for (let i = 0; i < n; i++) { const a = P.face - sp / 2 + sp * i / (n - 1); shoot({ x: P.x, y: P.y - 8, a, speed: 290, range: 170 * P.st.range, owner: 'p', fx: 'p_arrow', mult, dtype: 'fis', opts: { arrow: 1, skill: 'multi' }, onHit: 'arrow', pierce: m10('multi') ? 1 : 0, pierceN: m10('multi') ? 1 : undefined }); } P.atkAnim = .3; P.atkKind = 'cast'; sfx('bow'); return true; },
+  rolar(r) { let d = moveVec(); let a = d.m > .1 ? Math.atan2(d.y, d.x) : P.face + Math.PI; if (m10('rolar')) smokeCloud(P.x, P.y); P.dash = { t: .28, a, speed: 260, roll: 1 }; P.inv = .38; P.nextCrit = 4; P.critBonus = SK.rolar.bonus(r); fxPlay('smoke', P.x, P.y - 6, { scale: .7 * mVis('rolar') }); mFlair('rolar', P.x, P.y, 18, 0x9be15d); sfx('dash'); return true; },
+  perfura(r) { const t = nearestMob(260 * P.st.range); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 420, range: 300, owner: 'p', fx: 'p_arrow', scale: 1.5, mult: SK.perfura.mult(r) * mDmg('perfura'), dtype: 'fis', pierce: 1, r: 8, growHit: m10('perfura') ? .15 : 0, opts: { arrow: 1, heavy: 1, skill: 'perfura' }, tint: 0xfff09a, trail: 0xfff09a }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true; },
   chuva(r) {
     const t = nearestMob(190); const cx = t ? t.x : P.x + Math.cos(P.face) * 80, cy = t ? t.y : P.y + Math.sin(P.face) * 80; faceTo(cx, cy);
     const mult = SK.chuva.mult(r) * mDmg('chuva'), A = mArea('chuva'); let k = 0;
-    tele('circle', { x: cx, y: cy, r: 44 * A, life: 3.1, color: mTier('chuva') >= 3 ? 0xffd75e : 0xfff0a0, tick: (T, dt) => { T.acc = (T.acc || 0) + dt; if (T.acc > .5) { T.acc = 0; k++; for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 44 * A + m.r) hitMob(m, mult, 'fis', null, { arrow: 1, skill: 'chuva', noKnock: 1 }); for (let i = 0; i < 5 + mTier('chuva'); i++) fallArrow(cx + rand(-38, 38) * A, cy + rand(-28, 28) * A); sfx('arrowRain'); } } }); mFlair('chuva', cx, cy, 44 * A, 0xfff0a0);
+    tele('circle', { x: cx, y: cy, r: 44 * A, life: 3.1, color: mTier('chuva') >= 3 ? 0xffd75e : 0xfff0a0, tick: (T, dt) => { T.acc = (T.acc || 0) + dt; if (T.acc > .5) { T.acc = 0; k++; for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 44 * A + m.r) hitMob(m, mult, 'fis', null, { arrow: 1, skill: 'chuva', noKnock: 1, stun: k === 6 && m10('chuva') ? .8 : 0 }); for (let i = 0; i < 5 + mTier('chuva'); i++) fallArrow(cx + rand(-38, 38) * A, cy + rand(-28, 28) * A); sfx('arrowRain'); } } }); mFlair('chuva', cx, cy, 44 * A, 0xfff0a0);
     P.atkAnim = .3; P.atkKind = 'cast'; return true;
   },
-  egide(r) { P.sbuff.egide = 3 + .5 * r; P.sbuff.egideRef = .15 + .05 * r; fxPlay('shieldfx', P.x, P.y - 8, { scale: 1.6, follow: P, dy: -8, fps: 12 }); sfx('shield'); mFlair('egide', P.x, P.y, 22, 0x9fd0ff); return true; },
-  furia(r) { P.sbuff.furia = 8; P.sbuff.furiaAtk = .3 + .05 * r; fxPlay('aura', P.x, P.y - 8, { scale: 1.5 * mVis('furia'), follow: P, dy: -8, tint: 0xff6a6a }); mFlair('furia', P.x, P.y, 24, 0xff6a6a); sfx('shout'); return true; },
-  inferno(r) { const t = nearestMob(140); const cx = t ? t.x : P.x, cy = t ? t.y : P.y; mFlair('inferno', cx, cy, 48 * mArea('inferno'), 0xff6a2a); area({ x: cx, y: cy, r: 48 * mArea('inferno'), life: 5, color: 0xff6a2a, owner: 'p', mult: SK.inferno.mult(r) * mDmg('inferno'), dtype: 'mag', el: 'fogo', skill: 'inferno', colTxt: 0xff8a3a, flames: 1 }); G.fires.push({ x: cx, y: cy, t: 5, inferno: 1 }); sfx('fire'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
-  prisao(r) { const t = nearestMob(150); if (!t) { G.toast('Nenhum inimigo ao alcance'); return false; } faceTo(t.x, t.y); hitMob(t, SK.prisao.mult(r) * mDmg('prisao'), 'mag', 'gelo', { freeze: 2.5 + .2 * r, skill: 'prisao', col: 0x9fe2ff }); fxPlay('ice', t.x, t.y - 10, { scale: 1.4 * mVis('prisao') }); mFlair('prisao', t.x, t.y, 16, 0x9fe2ff); sfx('ice'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
-  armadilha(r) { const f = fwd(); const tr = { x: P.x + f.x * 14, y: P.y + f.y * 14, mult: SK.armadilha.mult(r) * mDmg('armadilha'), t: 30, spr: G.scene.add.sprite(P.x + f.x * 14, P.y + f.y * 14, 'atlas', fr('ND:16')).setDepth(2).setScale(.8 * mVis('armadilha')) }; G.traps.push(tr); mFlair('armadilha', tr.x, tr.y, 14, 0xe8d6a8); sfx('trap'); return true; },
-  arcana(r) { const t = nearestMob(240); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 380, range: 260, owner: 'p', fx: 'p_arrow', scale: 1.5, mult: SK.arcana.mult(r) * mDmg('arcana'), dtype: 'mista', el: 'arcano', pierce: 1, r: 8, glow: 1, tint: 0xc8b8ff, trail: 0xc8b8ff, opts: { skill: 'arcana' } }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true; }
+  egide(r) { P.sbuff.egide = 3 + .5 * r; P.egideOn = 1; P.egideAbs = 0; P.sbuff.egideRef = .15 + .05 * r; fxPlay('shieldfx', P.x, P.y - 8, { scale: 1.6, follow: P, dy: -8, fps: 12 }); sfx('shield'); mFlair('egide', P.x, P.y, 22, 0x9fd0ff); return true; },
+  furia(r) { P.sbuff.furia = 8; P.furiaExt = 0; P.sbuff.furiaAtk = .3 + .05 * r; fxPlay('aura', P.x, P.y - 8, { scale: 1.5 * mVis('furia'), follow: P, dy: -8, tint: 0xff6a6a }); mFlair('furia', P.x, P.y, 24, 0xff6a6a); sfx('shout'); return true; },
+  inferno(r) { const t = nearestMob(140); const cx = t ? t.x : P.x, cy = t ? t.y : P.y; mFlair('inferno', cx, cy, 48 * mArea('inferno'), 0xff6a2a); area({ x: cx, y: cy, r: 48 * mArea('inferno'), life: 5, color: 0xff6a2a, owner: 'p', mult: SK.inferno.mult(r) * mDmg('inferno'), dtype: 'mag', el: 'fogo', skill: 'inferno', colTxt: 0xff8a3a, flames: 1, pull: m10('inferno') }); G.fires.push({ x: cx, y: cy, t: 5, inferno: 1 }); sfx('fire'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
+  prisao(r) { const t = nearestMob(150); if (!t) { G.toast('Nenhum inimigo ao alcance'); return false; } faceTo(t.x, t.y); hitMob(t, SK.prisao.mult(r) * mDmg('prisao'), 'mag', 'gelo', { freeze: 2.5 + .2 * r, skill: 'prisao', col: 0x9fe2ff }); fxPlay('ice', t.x, t.y - 10, { scale: 1.4 * mVis('prisao') }); mFlair('prisao', t.x, t.y, 16, 0x9fe2ff); sfx('ice'); P.atkAnim = .3; P.atkKind = 'cast';
+    if (m10('prisao')) { const mult = SK.prisao.mult(r) * mDmg('prisao') * .8; later(Math.max(.5, t.def.boss ? .75 : t.freeze), () => { const x = t.x, y = t.y; for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - x, m.y - y) < 32 + m.r) { hitMob(m, mult, 'mag', 'gelo', { skill: 'prisao', col: 0x9fe2ff, noKnock: 1 }); m.soaked = 4; } fxPlay('ice', x, y - 10, { scale: 1.8 }); ringFx(x, y, 32, 0x9fe2ff, .4); sfx('ice'); }); }
+    return true; },
+  armadilha(r) { if (m10('armadilha')) { const f = fwd(), sx = -f.y * 14, sy = f.x * 14; placeTrap(r, P.x + f.x * 14 + sx, P.y + f.y * 14 + sy); placeTrap(r, P.x + f.x * 14 - sx, P.y + f.y * 14 - sy); sfx('trap'); return true; } const f = fwd(); const tr = { x: P.x + f.x * 14, y: P.y + f.y * 14, mult: SK.armadilha.mult(r) * mDmg('armadilha'), t: 30, spr: G.scene.add.sprite(P.x + f.x * 14, P.y + f.y * 14, 'atlas', fr('ND:16')).setDepth(2).setScale(.8 * mVis('armadilha')) }; G.traps.push(tr); mFlair('armadilha', tr.x, tr.y, 14, 0xe8d6a8); sfx('trap'); return true; },
+  arcana(r) { const t = nearestMob(240); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 380, range: 260, owner: 'p', fx: 'p_arrow', scale: 1.5, mult: SK.arcana.mult(r) * mDmg('arcana'), dtype: 'mista', el: 'arcano', pierce: 1, r: 8, glow: 1, tint: 0xc8b8ff, trail: 0xc8b8ff, opts: { skill: 'arcana' }, onEnd: m10('arcana') ? pr => { const mult = pr.mult * .5; for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - pr.x, m.y - pr.y) < 32 + m.r) hitMob(m, mult, 'mista', 'arcano', { skill: 'arcana', noKnock: 1, col: 0xc8b8ff }); ringFx(pr.x, pr.y, 32, 0xc8b8ff, .4); fxPlay('explo', pr.x, pr.y - 8, { scale: 1.2, tint: 0xc8b8ff }); } : null }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true; },
+  tempestade(r) { // Tempestade Arcana (ramo Arcanista, nível 15)
+    const t = nearestMob(170 * P.st.range); if (!t) { G.toast('Nenhum inimigo ao alcance'); return false; } faceTo(t.x, t.y);
+    const mult = SK.tempestade.mult(r) * mDmg('tempestade'), A = mArea('tempestade'), cx = t.x, cy = t.y, M = m10('tempestade'); let k = 0;
+    tele('circle', { x: cx, y: cy, r: 48 * A, life: 3.05, color: 0xffe45c, tick: (T, dt) => { T.acc = (T.acc || 0) + dt; if (T.acc < .6 || k >= 5) return; T.acc = 0; k++;
+      const alvo = G.mobs.filter(m => !m.dead && !m.untargetable && Math.hypot(m.x - cx, m.y - cy) < 48 * A + m.r); const c = alvo.length ? alvo[Math.floor(Math.random() * alvo.length)] : null;
+      const x = c ? c.x : cx + rand(-30, 30) * A, y = c ? c.y : cy + rand(-24, 24) * A; boltFx(x, y - 90, x, y - 6); fxPlay('thunder', x, y - 12, { scale: 1.3 * mVis('tempestade') }); sfx('zap');
+      for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - x, m.y - y) < 22 * A + m.r) { hitMob(m, mult, 'mag', 'raio', { skill: 'tempestade', col: 0xffe45c, noKnock: 1 }); if (M && Math.random() < .2) { const o = nearestMob(70, m, new Set([m])); if (o) { boltFx(m.x, m.y - m.h * .6, o.x, o.y - o.h * .6); hitMob(o, mult * .7, 'mag', 'raio', { skill: 'tempestade', col: 0xffe45c, noKnock: 1 }); } } } } });
+    mFlair('tempestade', cx, cy, 48 * A, 0xffe45c); P.atkAnim = .35; P.atkKind = 'cast'; return true;
+  },
+  bandeira(r) { // Bandeira de Batalha (ramo Comandante, nível 15)
+    const g = G.scene.add.graphics().setDepth(2.5); const R = 48 * mArea('bandeira'); P.flag = { x: P.x, y: P.y, t: 8, r: R, buff: SK.bandeira.buff(r), g };
+    const F = P.flag; G.fx.push({ g, upd: () => { if (P.flag !== F) return false; const a = .25 + .1 * Math.sin(G.time * 4); g.clear(); g.fillStyle(0xfeae34, .08); g.fillCircle(F.x, F.y, F.r); g.lineStyle(1, 0xfeae34, a + .3); g.strokeCircle(F.x, F.y, F.r); g.lineStyle(2, 0x5a3a1a, 1); g.lineBetween(F.x, F.y, F.x, F.y - 22); g.fillStyle(0xd23a2a, 1); g.fillTriangle(F.x, F.y - 22, F.x + 12, F.y - 18, F.x, F.y - 14); return true; } });
+    ringFx(P.x, P.y, R, 0xfeae34, .5); mFlair('bandeira', P.x, P.y, R, 0xfeae34); sfx('shout'); P.atkAnim = .3; P.atkKind = 'slam'; return true;
+  },
+  certeiro(r) { // Tiro Certeiro (ramo Atirador, nível 15)
+    const t = nearestMob(280 * P.st.range); if (t) faceTo(t.x, t.y - 4);
+    shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 480, range: 320, owner: 'p', fx: 'p_arrow', scale: 1.8, mult: SK.certeiro.mult(r) * mDmg('certeiro'), dtype: 'fis', target: t, homing: t ? 10 : 0, r: 7, opts: { arrow: 1, heavy: 2, pen: .5, skill: 'certeiro' }, tint: 0xffd25a, trail: 0xffd25a, glow: 1 });
+    G.shake = .2; P.atkAnim = .3; P.atkKind = 'cast'; sfx('bow'); return true;
+  }
 };
 /* recurso por golpe: Vigor (guerreiro) e Foco (arqueiro) vêm de acertar, não do tempo */
 function gainRes(n) { if (P.cls === 'mag') return; P.mp = Math.min(P.st.mp, P.mp + n); }
@@ -1568,7 +1644,7 @@ function tryCast(id) {
   let cost = 0, r = 1;
   if (id !== 'basic') {
     if (P.status.silence > 0) { floatText(P.x, P.y - 26, 'Silenciado', '#c0cbdc'); return false; }
-    r = SK[id].spec ? (P.spec === SK[id].spec ? P.ranks[id] || 1 : 0) : (P.ranks[id] || 0);
+    r = rankOf(id);
     if (!r) { G.toast(`Aprenda ${SK[id].name} na Árvore de Habilidades`); return false; }
     cost = skillCost(id); if (P.mp < cost) { floatText(P.x, P.y - 26, 'Sem ' + CLASSES[P.cls].res.toLowerCase(), '#7fb0ff'); return false; }
   }
@@ -1584,7 +1660,7 @@ function tryCast(id) {
   return fireCast(id, r, cost);
 }
 /* tempo de conjuração por complexidade; cada ponto de DES reduz 1% (até −45%) */
-const CAST_T = { fogo: .6, gelo: .8, raio: .3, meteoro: 1.6, inferno: 1.2, prisao: .8, arcana: .5, sismo: .5, chuva: .6, multi: .25, perfura: .4 };
+const CAST_T = { fogo: .6, gelo: .8, raio: .3, meteoro: 1.6, inferno: 1.2, prisao: .8, arcana: .5, sismo: .5, chuva: .6, multi: .25, perfura: .4, tempestade: 1, certeiro: 1.2 };
 function castTime(id) { const b = CAST_T[id] || 0; return b ? b * Math.max(.55, 1 - (P.st.A.DES || 0) * .01) * (P.cls === 'mag' ? .85 : 1) : 0; } // mago conjura 15% mais rápido
 function fireCast(id, r, cost) {
   if (CAST[id](r) === false) return false;
@@ -1601,7 +1677,6 @@ function cancelCast(why) {
 function updateCast(dt, moved) {
   const c = P.casting; if (!c) return;
   if (P.status.stun > 0 || P.status.freeze > 0 || P.status.silence > 0) return cancelCast('Interrompido');
-  if (moved && c.T > .7) return cancelCast('Cancelada'); // magias longas pedem o herói parado
   c.t += dt;
   if (c.t >= c.T) { P.casting = null; if (P.castFx) { P.castFx.destroy(); P.castFx = null; } if (P.mp < c.cost) { floatText(P.x, P.y - 26, 'Sem ' + CLASSES[P.cls].res.toLowerCase(), '#7fb0ff'); return; } fireCast(c.id, c.r, c.cost); }
 }
@@ -1611,7 +1686,7 @@ function dodge() {
   const d = moveVec(); const a = d.m > .1 ? Math.atan2(d.y, d.x) : P.face + Math.PI;
   P.dash = { t: .22, a, speed: 240, roll: 1 }; P.inv = .3; P.status.root = 0;
   if (P.st.uq.sombra) { P.nextCrit = 2; P.critBonus = Math.max(P.critBonus || 0, .2); } // conjunto de couro completo
-  const leve = P.ranks.leve || 0; P.dodgeCd = 3.2 * (1 - .05 * leve) * (P.spec === 'patrulheiro' ? .7 : 1); sfx('dash');
+  const leve = P.ranks.leve || 0; P.dodgeCd = 3.2 * (1 - .05 * leve) * (1 - .06 * rankOf('vento')); sfx('dash');
 }
 function moveVec() {
   let x = G.joy.x, y = G.joy.y; const k = G.keys;
@@ -1626,7 +1701,8 @@ function regenTick(dt) {
   const nearFire = G.fires.some(f => !f.inferno && Math.hypot(f.x - P.x, f.y - P.y) < 34) || G.map.lights.some(l => l.flick && Math.hypot(l.x * 16 + 8 - P.x, l.y * 16 + 8 - P.y) < 36);
   P.mp = Math.min(P.st.mp, P.mp + P.st.mpr * dt);
   let hp = fx.regen || 0;
-  if (P.cls === 'esp') hp += .004; /* passiva Vigor de Batalha: 0,4% da vida por segundo, mesmo em combate */
+  if (P.cls === 'esp') hp += .004 + .001 * Math.max(0, rankOf('vigor') - 1); /* passiva Vigor de Batalha: 0,4% (+0,1% por nível) da vida por segundo, mesmo em combate */
+  if (inFlag()) hp += .01; /* Bandeira de Batalha */
   if (P.combatT > 8) hp += (vila ? .06 : nearFire ? .035 : .01) * (D.regen || 1);
   P.hp = Math.min(P.st.hp, P.hp + P.st.hp * hp * dt);
 }
@@ -1635,6 +1711,8 @@ function updatePlayer(dt) {
   for (const k in P.cds) P.cds[k] = Math.max(0, P.cds[k] - dt);
   P.inv -= dt; P.nextCrit -= dt; P.combatT += dt; P.faceT -= dt; P.atkAnim -= dt; P.spin -= dt; P.dodgeCd -= dt; P.flashT -= dt;
   for (const k of ['grito', 'egide', 'furia']) if (P.sbuff[k] > 0) P.sbuff[k] -= dt;
+  if (P.egideOn && !(P.sbuff.egide > 0)) { P.egideOn = 0; if (m10('egide') && P.egideAbs > 0) { const v = P.egideAbs * .5; for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 48 + m.r) hitMob(m, 0, 'fis', null, { flat: v, noCrit: 1, skill: 'egide', col: 0x9fd0ff }); ringFx(P.x, P.y - 4, 48, 0x9fd0ff, .5); fxPlay('explo', P.x, P.y - 8, { scale: 1.6, tint: 0x9fd0ff }); sfx('boom'); } P.egideAbs = 0; }
+  if (P.flag) { P.flag.t -= dt; if (m10('bandeira')) for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.flag.x, m.y - P.flag.y) < P.flag.r + m.r) { m.lsT = .3; m.lsF = .7; } if (P.flag.t <= 0) P.flag = null; }
   if (P.sbuff.furia > 0) P.hp = Math.max(P.st.hp * .1, P.hp - P.st.hp * .02 * dt);
   // status
   const S = P.status;
@@ -1647,12 +1725,12 @@ function updatePlayer(dt) {
   let moving = false;
   if (P.dash) {
     const d = P.dash; d.t -= dt; const s = d.speed * dt; P.hitWall = 0; moveEnt(P, Math.cos(d.a) * s, Math.sin(d.a) * s, PR, false, true); P.face = d.a;
-    if (d.mult) for (const m of G.mobs) if (!m.dead && !d.hit.has(m) && Math.hypot(m.x - P.x, m.y - P.y) < 14 + m.r) { d.hit.add(m); hitMob(m, d.mult, 'fis', null, { heavy: d.heavy, skill: 'investida' }); }
+    if (d.mult) for (const m of G.mobs) if (!m.dead && !d.hit.has(m) && Math.hypot(m.x - P.x, m.y - P.y) < 14 + m.r) { d.hit.add(m); hitMob(m, d.mult, 'fis', null, { heavy: d.heavy, skill: 'investida', stun: m10('investida') ? 1 : 0 }); }
     if (d.t <= 0 || (P.hitWall && !d.roll)) P.dash = null; moving = true;
   } else if (!(S.stun > 0) && !(S.freeze > 0) && !(S.root > 0)) {
     const v = moveVec();
     if (v.m > .12) {
-      const spd = P.st.spd * (S.slow > 0 ? .55 : 1) * clamp(.25 + (v.m - .12) * 1.5, .25, 1) * (P.casting ? .4 : 1), l = Math.hypot(v.x, v.y);
+      const spd = P.st.spd * (S.slow > 0 ? .55 : 1) * clamp(.25 + (v.m - .12) * 1.5, .25, 1) * (P.casting ? .7 : 1), l = Math.hypot(v.x, v.y);
       moveEnt(P, v.x / l * spd * dt, v.y / l * spd * dt, PR, false, true);
       if (P.faceT <= 0) P.face = Math.atan2(v.y, v.x); moving = true;
       if (G.channel) G.cancelChannel('move');
@@ -1687,12 +1765,19 @@ function updatePlayer(dt) {
 }
 /* ---------- monstros ---------- */
 const BOSS_RESPAWN = 600000, BOSS_HP = 3.5; // chefe volta em 10 min (antes 4); vida ×3,5 (morriam em segundos)
+/* hierarquia de força (ajuste 6/12/2026, item 10): comum < elite < mini-chefe < chefe.
+   Antes o ataque do chefe não crescia com o nível (Lich 36 contra esqueleto comum 75) e o mini-chefe das Ruínas tinha 3,3× a vida do Lich. */
+const BOSS_LVL = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25 };
+const commonAtk = (t, lvl) => { const k = lvl - 1; return MOBS[t].atk * (1 + .22 * k) * (1 + .3 * clamp((6 - k) / 6, 0, 1)); };
+/* ataque do monstro comum mais forte da região, no nível dado */
+function refAtk(reg, lvl) { const R = REGIONS[reg]; let a = 0; for (const c of R.camps) for (const t of [c[0], c[5]]) if (t && !MOBS[t].static) a = Math.max(a, commonAtk(t, lvl)); return a; }
+const bossRegion = t => Object.keys(REGIONS).find(k => REGIONS[k].boss === t);
 function mobStats(type, lvl, elite) {
   const d = MOBS[type], D = DIFFS[P.diff], k = lvl - 1;
   const boss = d.boss;
   return {
     maxhp: Math.round((boss ? d.hp * BOSS_HP : d.hp * (1.5 + .9 * clamp((8 - k) / 8, 0, 1)) * (1 + .4 * k)) * D.hp * (elite ? 2.6 : 1) * (d.rare ? 1 + .25 * k : 1)),
-    atk: (boss ? d.atk : d.atk * (1 + .22 * k) * (1 + .3 * clamp((6 - k) / 6, 0, 1))) * (elite ? 1.35 : 1), // começo menos indulgente
+    atk: (boss ? Math.max(d.atk, 1.25 * refAtk(bossRegion(type), BOSS_LVL[type] || lvl)) : commonAtk(type, lvl)) * (elite ? 1.15 : 1), // chefe: 1,25× o comum mais forte da região; elite ×1,15 (era 1,35)
     defv: (boss ? d.def : d.def * (1 + .15 * k)) * (elite && elite.blindado ? 1.6 : 1),
     res: (boss ? d.res : d.res * (1 + .15 * k)) * (elite && elite.blindado ? 1.6 : 1),
     xp: Math.round((6 + 3 * lvl) * d.xp * (elite ? 3 : 1)),
@@ -1707,7 +1792,9 @@ function makeMob(type, lvl, x, y, o = {}) {
     const keys = Object.keys(AFFIX); elite = {}; elite[pick(keys)] = 1; if (P.diff === 'pesadelo' || chance(.3)) elite[pick(keys)] = 1;
   }
   const s = mobStats(type, lvl, elite), mdiff = P.diff;
-  if (o.mini) { s.maxhp = Math.round(s.maxhp * o.mini.hp); s.atk *= o.mini.atk; s.xp *= 5; }
+  if (o.mini) { // mini-chefe: no máximo 40% da vida do chefe da região; ataque 1,2× o comum mais forte
+    const reg = Object.keys(MINIS).find(k => MINIS[k] === o.mini), B = REGIONS[reg].boss;
+    s.maxhp = Math.round(Math.min(s.maxhp * o.mini.hp, .4 * mobStats(B, BOSS_LVL[B], null).maxhp)); s.atk = 1.2 * refAtk(reg, lvl); s.xp *= 5; }
   const scale = (def.scale || 1) * (elite ? 1.3 : 1) * (o.scale || 1);
   const m = Object.assign({ type, def, lvl, x, y, home: { x, y }, state: def.ai === 'ambush' ? 'hidden' : def.static ? 'chase' : 'idle', t: 0, cd: rand(0, 1), wt: rand(.5, 3), face: 0, slow: 0, stun: 0, root: 0, freeze: 0, dots: [], dotT: .5, flash: 0, kx: 0, ky: 0,
     r: 6 * scale, h: 14 * scale, scale, elite, affix: elite, camp: o.camp, minion: o.minion, buff: 0, lastHit: 99, guard: def.ai === 'shield', guardBroken: 0, postureMax: def.posture ? def.posture * (def.boss ? 1 : 1 + .1 * (lvl - 1)) : 0, phase: 0, anim: rand(0, 6) }, s);
@@ -1731,12 +1818,22 @@ function aggroMob(m) {
   if (m.camp) for (const o of G.mobs) if (o !== m && !o.dead && o.camp === m.camp && o.state === 'idle' && Math.hypot(o.x - m.x, o.y - m.y) < 80) o.state = 'chase';
 }
 function revealAmbush(m) { m.state = 'chase'; m.untargetable = 0; m.sprite.setTexture(m.akey, 0); m.sprite.amode = ''; m.shadow.setVisible(true); fxPlay('plant', m.x, m.y - 10); m.cd = .4; floatText(m.x, m.y - 20, 'Emboscada!', '#ffb547'); sfx('roar'); if (m.node) G.map.solid[m.node.y * G.map.w + m.node.x] = 0; } // antes zerava 'fake' e o nó virava interagível sem ferramenta (exceção a cada quadro)
+/* chefe que reseta recomeça a luta do zero: fase 1, sem proteção, sem filactérios nem invocações */
+function resetBossFight(m) {
+  m.phase = 0; m.invuln = 0; m.phylDone = 0; m.phyl = null; m.enraged = 0; m.sumT = undefined; m.ringT = undefined;
+  for (const o of G.mobs) if (!o.dead && o.minion && o !== m) despawnMob(o);
+}
+/* some sem dar recompensa (invocações e filactérios de uma luta que reiniciou) */
+function despawnMob(o) { o.dead = true; o.hp = 0; o.sprite.destroy(); o.shadow.destroy(); if (o.crown) o.crown.destroy(); if (o.bar) o.bar.destroy(); if (o.camp) o.camp.alive = o.camp.alive.filter(q => q !== o); }
 function killMob(m) {
   if (m.dead) return;
   m.dead = true; m.hp = 0;
   burst(m.x, m.y - m.h * .5, m.elite ? 0xfeae34 : 0xffe08a, m.def.boss ? 40 : 6, 70, 60, .7);
   fxPlay('smoke', m.x, m.y - m.h * .45, { scale: Math.max(1, Math.round(m.sscale)), depth: m.y - 1 });
+  if (HIDE[m.type] && !m.minion) dropCarcass(m);
   m.sprite.destroy(); m.shadow.destroy(); if (m.crown) m.crown.destroy(); if (m.bar) m.bar.destroy();
+  if (m10('fogo') && m.dots.some(d => d.src === 'fogo')) { const x = m.x, y = m.y, r = 32 * mArea('fogo'); later(.05, () => { for (const o of G.mobs) if (!o.dead && o !== m && Math.hypot(o.x - x, o.y - y) < r + o.r) hitMob(o, SK.fogo.mult(Math.max(1, rankOf('fogo'))) * .6 * mDmg('fogo'), 'mag', 'fogo', { skill: 'fogo', noKnock: 1, col: 0xff8a3a }); fxPlay('explo', x, y - 8, { scale: r / 26 }); ringFx(x, y, r, 0xff8a3a, .4); }); }
+  if (P.sbuff.furia > 0 && m10('furia') && (P.furiaExt || 0) < 4) { P.sbuff.furia += 1; P.furiaExt = (P.furiaExt || 0) + 1; }
   if (m.stolen) { P.gold += m.stolen; floatText(m.x, m.y - 16, `+${m.stolen} ouro recuperado`, '#fee761'); }
   if (m.def.split) for (let i = 0; i < m.def.split; i++) { const c = makeMob('gosma', Math.max(1, m.lvl - 1), m.x + rand(-10, 10), m.y + rand(-8, 8), { minion: 1, camp: null }); c.state = 'chase'; c.xp = Math.round(c.xp * .4); }
   if (m.affix && m.affix.explosivo) { const x = m.x, y = m.y; tele('circle', { x, y, r: 30, life: 1, color: 0xfeae34, done: () => { if (Math.hypot(P.x - x, P.y - y) < 32) hurtPlayer(null, m.atk * 1.8, 'fis'); ringFx(x, y, 32, 0xfeae34); sfx('boom'); } }); }
@@ -1757,7 +1854,7 @@ function moveMob(m, tx, ty, spd, dt, stop = 0) {
   }
   m.moving = true; m.ma = Math.atan2(dy, dx); return false;
 }
-function mobSpd(m) { return m.def.spd * (m.slow > 0 ? (P.spec === 'criomante' ? .4 : .5) : 1) * (m.spdMul || 1) * (m.buff > 0 ? 1.3 : 1) * (m.enraged ? 1.3 : 1); }
+function mobSpd(m) { return m.def.spd * (m.slow > 0 ? (rankOf('coracao') ? .35 : .5) : 1) * (m.lsT > 0 ? m.lsF : 1) * (m.weakT > 0 ? 1 : 1) * (m.spdMul || 1) * (m.buff > 0 ? 1.3 : 1) * (m.enraged ? 1.3 : 1); }
 function cancelWind(m) {
   m.state = 'chase'; m.cd = Math.max(m.cd, m.def.cd * .8); m.lungeNext = 0;
   if (m.tk) { m.tk.cancel = 1; m.tk = null; } if (m.chTele) { m.chTele.cancel = 1; m.chTele = null; } m.channel = 0;
@@ -1970,7 +2067,6 @@ Object.assign(AI, {
   boss_lich(m, dt) {
     const ph = bossPhase(m);
     if (!m.onPhase) m.onPhase = p => { if (p === 1 && !m.phylDone) { m.invuln = 1; m.phyl = []; for (let k = 0; k < 2; k++) { const a = k * Math.PI + .6, x = m.home.x + Math.cos(a) * 80, y = m.home.y + Math.sin(a) * 50; const f = makeMob('ninho', 22, x, y, { minion: 1 }); f.def = Object.assign({}, MOBS.ninho, { name: 'Filactério', spr: 'filacterio', ai: 'static_x', drops: [] }); f.sprite.setFrame(fr('filacterio')); f.sscale = 1.6; f.maxhp = f.hp = Math.round(500 * DIFFS[P.diff].hp); f.phylOf = m; m.phyl.push(f); } G.toast('O Lich está protegido! Destrua os dois filactérios.'); } };
-    if (m.phyl && m.invuln && m.phyl.every(f => f.dead)) { m.invuln = 0; m.phylDone = 1; m.enraged = 1; G.toast('O Lich está vulnerável!'); G.shake = .5; }
     m.sumT = (m.sumT === undefined ? 7 : m.sumT) - dt;
     if (m.sumT <= 0) { m.sumT = ph ? 12 : 16; for (let i = 0; i < 3; i++) { const s = makeMob(pick(['esq_escudo', 'esq_arco']), 22, m.x + rand(-50, 50), m.y + rand(-30, 30), { minion: 1 }); s.state = 'chase'; s.xp = Math.round(s.xp * .3); } floatText(m.x, m.y - m.h, 'Levantem-se!', '#d176d0'); }
     if (ph === 2) { m.ringT = (m.ringT === undefined ? 3 : m.ringT) - dt; if (m.ringT <= 0) { m.ringT = 6; const x = m.x, y = m.y; let hit = 0; tele('ring', { x, y, r0: 10, r1: 200, w: 10, life: 2.4, color: 0x9b4ca3, tick: T => { if (!hit && T.cur && Math.abs(Math.hypot(P.x - x, P.y - y) - T.cur) < 8 && P.inv <= 0) { hit = 1; hurtPlayer(m, 1.4, 'mag'); applyP('silence', 2); } } }); } }
@@ -1990,9 +2086,11 @@ function updateMob(m, dt) {
   m.anim += dt; m.moving = false; m.flash -= dt; m.lastHit += dt; m.cd -= dt; if (m.buff > 0) m.buff -= dt;
   if (m.dots.length) { m.dotT -= dt; if (m.dotT <= 0) { m.dotT = .5; let tot = 0, col = '#ff9a4a'; for (const d of m.dots) { tot += d.dps * .5; d.t -= .5; col = d.col; } m.dots = m.dots.filter(d => d.t > 0); tot = Math.max(1, Math.round(tot)); m.hp -= tot; floatText(m.x, m.y - m.h * .8, tot, col, .8); if (m.hp <= 0) { killMob(m); return; } } }
   if (m.affix && m.affix.regenerante && m.lastHit > 3) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .02 * dt);
+  /* proteção do Lich: conferida a cada quadro, em qualquer estado (antes só dentro da IA, e o chefe podia ficar "Imune" para sempre) */
+  if (m.invuln && (!m.phyl || m.phyl.every(f => f.dead))) { m.invuln = 0; m.phylDone = 1; m.enraged = 1; G.toast(`${m.def.name}: vulnerável!`); G.shake = .5; }
   if (m.def.enrage && !m.enraged && m.hp < m.maxhp * .3) { m.enraged = 1; floatText(m.x, m.y - m.h - 6, 'Fúria!', '#ff6a5a', .9); }
   if (m.kx || m.ky) { moveEnt(m, m.kx * dt, m.ky * dt, Math.min(m.r, 6), m.def.fly); m.kx *= Math.pow(.02, dt); m.ky *= Math.pow(.02, dt); if (Math.abs(m.kx) + Math.abs(m.ky) < 3) m.kx = m.ky = 0; }
-  if (m.slow > 0) m.slow -= dt; if (m.root > 0) m.root -= dt; if (m.guardBroken > 0 && m.def.ai !== 'shield') m.guardBroken -= dt;
+  if (m.slow > 0) m.slow -= dt; if (m.lsT > 0) m.lsT -= dt; if (m.soaked > 0) m.soaked -= dt; if (m.weakT > 0) m.weakT -= dt; if (m.root > 0) m.root -= dt; if (m.guardBroken > 0 && m.def.ai !== 'shield') m.guardBroken -= dt;
   const disabled = m.stun > 0 || m.freeze > 0;
   if ((disabled || m.root > 0) && m.state === 'wind' && !m.def.static) cancelWind(m); // controle no meio da preparação cancela o golpe
   if (m.stun > 0) m.stun -= dt; if (m.freeze > 0) m.freeze -= dt;
@@ -2009,7 +2107,10 @@ function updateMob(m, dt) {
       if (!safe && m.dp < m.def.aggro * (m.elite ? 1.3 : 1) && (m.def.boss || m.dp < 40 || los(m.x, m.y - 4, P.x, P.y - 4))) aggroMob(m);
     } else if (m.state === 'return') {
       m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .4 * dt); m.dots = [];
-      if (moveMob(m, m.home.x, m.home.y, mobSpd(m) * 1.4, dt, 3) || m.def.fly && dh < 4) { m.state = 'idle'; m.hp = m.maxhp; m.posture = m.postureMax; }
+      /* preso na volta (parede ou decoração no caminho) por 3 s: vai direto para casa */
+      if (!(dh < (m.retBest || 1e9) - 2)) m.retT = (m.retT || 0) + dt; else { m.retBest = dh; m.retT = 0; }
+      if (m.retT > 3) { m.x = m.home.x; m.y = m.home.y; }
+      if (m.retT > 3 || moveMob(m, m.home.x, m.home.y, mobSpd(m) * 1.4, dt, 3) || m.def.fly && dh < 4) { m.state = 'idle'; m.hp = m.maxhp; m.posture = m.postureMax; m.retT = 0; m.retBest = 0; if (m.def.boss) resetBossFight(m); }
     } else if (m.state !== 'hidden' && (safe || (leash && m.state === 'chase'))) { m.state = 'return'; m.channel = 0; }
     else if (!(m.root > 0) || m.def.static) (AI[m.def.ai] || AI.melee)(m, dt);
     if (m.def.boss && G.map.arena && m.state !== 'return') { const R = (G.map.arena.r + .5) * 16, ax = m.x - m.home.x, ay = m.y - m.home.y, ad = Math.hypot(ax, ay); if (ad > R) { m.x = m.home.x + ax / ad * R; m.y = m.home.y + ay / ad * R; } }
@@ -2056,8 +2157,8 @@ function updateProjs(dt) {
           pr.hit.add(m);
           if (m.shine > 0 && pr.dtype === 'mag') { floatText(m.x, m.y - m.h, 'Refletido!', '#e4edf9'); shoot({ x: pr.x, y: pr.y, a: pr.a + Math.PI, speed: pr.speed, range: 160, owner: 'm', icon: pr.icon, fx: pr.fx, scale: pr.sprite.scaleX, src: m, mult: 1, dtype: 'mag', tint: 0xff8a8a }); done = true; break; }
           if (pr.aoe) { explode(pr); done = true; break; }
-          hitMob(m, pr.mult, pr.dtype, pr.el, Object.assign({ skill: pr.skill }, pr.opts));
-          if (!pr.pierce) { done = true; break; }
+          hitMob(m, pr.mult * (pr.growHit ? 1 + pr.growHit * (pr.hit.size - 1) : 1), pr.dtype, pr.el, Object.assign({ skill: pr.skill }, pr.opts));
+          if (!pr.pierce || (pr.pierceN !== undefined && --pr.pierceN < 0)) { done = true; break; }
         }
       }
     } else if (!P.dead && Math.hypot(P.x - pr.x, P.y - 6 - pr.y) < pr.r + 5) {
@@ -2075,6 +2176,7 @@ function updateTraps(dt) {
     if (fired || t.t <= 0) { t.spr.destroy(); G.traps.splice(i, 1); }
   }
   for (let i = G.corpses.length - 1; i >= 0; i--) { G.corpses[i].t -= dt; if (G.corpses[i].t <= 0) G.corpses.splice(i, 1); }
+  for (let i = G.carcass.length - 1; i >= 0; i--) { const c = G.carcass[i]; c.t -= dt; if (c.t < 5) c.spr.setAlpha(Math.max(0, c.t / 5) * .9); if (c.t <= 0) removeCarcass(c); }
   for (let i = G.fires.length - 1; i >= 0; i--) { G.fires[i].t -= dt; if (G.fires[i].t <= 0) G.fires.splice(i, 1); }
 }
 function separateMobs() {
@@ -2099,7 +2201,7 @@ function setupSpawns() {
   for (const n of m.nodes) if (n.type === 'toco' && !n.depleted) makeAmbush(n);
   const R = REGIONS[m.id];
   if (R.boss && m.arena && !(G.bossDead[R.boss] && Date.now() - G.bossDead[R.boss] < BOSS_RESPAWN)) {
-    const lvl = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25 }[R.boss];
+    const lvl = BOSS_LVL[R.boss];
     G.boss = makeMob(R.boss, lvl, m.arena.x * 16 + 8, m.arena.y * 16 + 8);
   }
   G.rareT = rand(60, 180);
@@ -2138,11 +2240,31 @@ function updateSpawns(dt) {
     }
   }
   if (R.boss && !G.boss && m.arena && G.bossDead[R.boss] && Date.now() - G.bossDead[R.boss] > BOSS_RESPAWN) {
-    const ax = m.arena.x * 16, ay = m.arena.y * 16; if (offscreen(ax, ay)) { const lvl = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25 }[R.boss]; G.boss = makeMob(R.boss, lvl, ax + 8, ay + 8); }
+    const ax = m.arena.x * 16, ay = m.arena.y * 16; if (offscreen(ax, ay)) { const lvl = BOSS_LVL[R.boss]; G.boss = makeMob(R.boss, lvl, ax + 8, ay + 8); }
   }
   if (G.boss && G.boss.dead) G.boss = null;
   if (G.mobs.length > 160) G.mobs = G.mobs.filter(o => !o.dead);
 }
+
+/* ---------- ramos e Efeito de Mestre (ajuste 6/12/2026, itens 3 e 4) ---------- */
+const m10 = id => mastery(id).l >= 10;
+/* executa fn depois de sec segundos de jogo */
+function later(sec, fn) { let t = 0; G.fx.push({ upd: dt => { t += dt; if (t >= sec) { fn(); return false; } return true; } }); }
+/* congela (chefe só fica lento) e deixa Encharcado: conta como Água por 4 s (Raio ×1,5) */
+function soak(m, frz) { if (m.def.boss) m.slow = Math.max(m.slow, 2); else m.freeze = Math.max(m.freeze, frz); m.soaked = 4; floatText(m.x, m.y - m.h - 12, m.def.boss ? 'Encharcado' : 'Congelado!', '#9fe2ff', .8); burst(m.x, m.y - m.h * .5, 0x9fe2ff, 6, 30, 30, .5, 2); }
+const inFlag = () => P.flag && Math.hypot(P.x - P.flag.x, P.y - P.flag.y) < P.flag.r;
+/* puxa os inimigos (não chefes) a até r px para perto de (x, y) */
+function pullTo(x, y, r, step) { for (const m of G.mobs) if (!m.dead && !m.def.boss && !m.def.static && Math.hypot(m.x - x, m.y - y) < r + m.r) { const d = Math.hypot(m.x - x, m.y - y), a = Math.atan2(y - m.y, x - m.x), s = Math.min(step, Math.max(0, d - 12)); moveEnt(m, Math.cos(a) * s, Math.sin(a) * s, Math.min(m.r, 6), m.def.fly); } }
+/* Rolamento na maestria 10: fumaça de 2 s que deixa os inimigos 40% mais lentos */
+function smokeCloud(x, y) { let t = 0; fxPlay('smoke', x, y - 6, { scale: 1.6, alpha: .8 }); G.fx.push({ upd: dt => { t += dt; if (t > .5 && t - dt <= .5) fxPlay('smoke', x, y - 6, { scale: 1.6, alpha: .7 }); for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - x, m.y - y) < 36 + m.r) { m.lsT = .3; m.lsF = .6; } return t < 2; } }); }
+function placeTrap(r, x, y) { const tr = { x, y, mult: SK.armadilha.mult(r) * mDmg('armadilha'), t: 30, spr: G.scene.add.sprite(x, y, 'atlas', fr('ND:16')).setDepth(2).setScale(.8 * mVis('armadilha')) }; G.traps.push(tr); mFlair('armadilha', x, y, 14, 0xe8d6a8); }
+/* corpo do animal para esfolar: 30 s, no máximo 10 no mapa (ajuste 6/12/2026, item 8) */
+function dropCarcass(m) {
+  const s = m.sprite, spr = G.scene.add.sprite(m.x, m.y - 3, s.texture.key, s.frame.name).setScale(s.scaleX, s.scaleY).setAngle(90).setTint(0x8a7a70).setAlpha(.9).setDepth(m.y - 12);
+  G.carcass.push({ type: m.type, x: m.x, y: m.y, t: 30, n: m.elite || m.def.mini ? 2 : 1, spr });
+  while (G.carcass.length > 10) removeCarcass(G.carcass[0]);
+}
+function removeCarcass(c) { const i = G.carcass.indexOf(c); if (i >= 0) G.carcass.splice(i, 1); if (c.spr && c.spr.active) c.spr.destroy(); c.done = 1; }
 
 /* ---- 04_systems.js ---- */
 /* ===== Sistemas: personagem, inventário, coleta, craft, culinária, quests, economia, save ===== */
@@ -2158,7 +2280,7 @@ G.bossDead = {};
 function newPlayer(cls, name, diff, slot) {
   return {
     v: 2, slot, cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: name || CLASSES[cls].name, cls, diff, lvl: 1, xp: 0, gold: 30, attrs: { FOR: 0, INT: 0, DES: 0, VIT: 0, ESP: 0 }, free: 0, points: 1,
-    ranks: {}, mast: {}, spec: null, specOK: 0, bag: { pocao_vida: 3, pocao_energia: 1 }, gear: [{ uid: 1, key: `w0_${cls}`, q: 0, st: Object.assign({}, GEAR[`w0_${cls}`].st), aff: [], plus: 0 }],
+    ranks: { [CLASSES[cls].cp]: 1 }, mast: {}, spec: null, specOK: 0, treeV: 2, bar: [], resetFree: 1, bag: { pocao_vida: 3, pocao_energia: 1 }, gear: [{ uid: 1, key: `w0_${cls}`, q: 0, st: Object.assign({}, GEAR[`w0_${cls}`].st), aff: [], plus: 0 }],
     eq: { arma: 1 }, uidN: 2, tools: { machado: 1, picareta: 1, foice: 1, vara: 0 }, prof: {}, buffs: {}, known: ['espetinho', 'cha_ervas', 'suco_frutas'],
     quests: { active: {}, done: {} }, contracts: { offers: [], active: [], refresh: 0, done: 0 }, daily: { date: '', list: [], streak: 0 }, rep: 0,
     best: {}, plots: [], ways: { vila: 1 }, visited: { vila: 1 }, region: 'vila', pos: null, stats: { kills: 0, elites: 0, crafts: 0, deaths: 0 }, play: 0, clock: 60, slots: {}
@@ -2212,13 +2334,38 @@ function calcStats() {
   st.aspd += g.aspd || 0; st.critDmg += g.critDmg || 0; if (g.burn) fx.burn = (fx.burn || 0) + g.burn;
   st.def *= 1 + (g.defP || 0); st.hp *= 1 + (g.hpP || 0); st.mp *= 1 + (g.mpP || 0); st.atkm *= 1 + (g.atkmP || 0); st.spd *= 1 + (g.spdP || 0);
   st.hp *= 1 + .08 * R('ferro'); st.def += 3 * R('ferro'); st.ls += .02 * R('sangue'); st.crit += .03 * R('afiada'); st.critDmg += .1 * R('afiada');
-  st.mpr *= 1 + .25 * R('mente'); if (P.cls === 'mag') st.mpr *= 1.3; /* passiva Fluxo Arcano */ st.mp += 10 * R('mente'); st.skill += .06 * R('foco'); st.shield = .08 * R('escudo');
+  st.mpr *= 1 + .25 * R('mente'); if (P.cls === 'mag') st.mpr *= 1.3 + .05 * Math.max(0, R('fluxo') - 1); /* passiva Fluxo Arcano (sobe com pontos) */ st.mp += 10 * R('mente'); st.skill += .06 * R('foco'); st.shield = .08 * R('escudo');
   st.crit += .04 * R('aguia'); st.range += .08 * R('aguia'); st.spd *= 1 + .05 * R('leve'); st.dodge += .03 * R('leve'); st.poisonR = R('veneno');
-  if (P.spec === 'cavaleiro') { st.def *= 1.15; st.hp *= 1.1; } if (P.spec === 'berserker') { st.crit += .1; st.ls += .03; } if (P.spec === 'patrulheiro') st.spd *= 1.1;
+  st.spd *= 1 + .03 * R('vento'); st.hp *= 1 + .03 * R('inabalavel'); /* ramos (ajuste 6/12/2026): as antigas especializações viraram nós da árvore */
   st.atk *= 1 + (fx.atkP || 0); st.atkm *= 1 + (fx.atkmP || 0); st.def *= 1 + (fx.defP || 0); st.res *= 1 + (fx.resP || 0); st.hp *= 1 + (fx.hpP || 0); st.spd *= 1 + (fx.spdP || 0); st.mpr *= 1 + (fx.mprP || 0); st.crit += fx.crit || 0;
   st.hp = Math.round(st.hp); st.mp = Math.round(st.mp);
   P.st = st;
   if (P.hp !== undefined) { P.hp = Math.min(P.hp, st.hp); P.mp = Math.min(P.mp, st.mp); }
+}
+/* rank da habilidade; a passiva de classe começa no 1 */
+const rankOf = id => P.ranks[id] || 0;
+/* aprende 1 nível; ativas novas entram sozinhas no primeiro botão livre */
+function learnSkill(id) {
+  const n = TREES[P.cls].find(o => o.id === id); if (!n || canLearn(n) !== true) return false;
+  P.ranks[id] = rankOf(id) + 1; P.points--;
+  if (!SK[id].passive) { P.bar = P.bar || []; if (!P.bar.includes(id)) { let i = 0; while (i < 5 && P.bar[i]) i++; if (i < 5) P.bar[i] = id; } }
+  calcStats(); renderActions(); sfx('mastery'); G.save(true); return true;
+}
+/* põe a habilidade no botão i (troca de lugar se já estava em outro) */
+function setBar(id, i) { P.bar = P.bar || []; const j = P.bar.indexOf(id); if (j >= 0) P.bar[j] = P.bar[i] || null; P.bar[i] = id; renderActions(); G.save(true); }
+/* redefinir: devolve todos os pontos de habilidade (a passiva de classe volta ao 1) */
+const resetCost = () => P.resetFree ? 0 : 60 * P.lvl;
+function resetTree() {
+  const c = resetCost(); if (P.gold < c) return G.toast('Ouro insuficiente.');
+  P.gold -= c; P.resetFree = 0; let n = 0; const cp = CLASSES[P.cls].cp;
+  for (const [k, v] of Object.entries(P.ranks)) n += k === cp ? Math.max(0, v - 1) : v;
+  P.ranks = { [cp]: 1 }; P.points += n; P.bar = []; calcStats(); renderActions(); G.toast(`Habilidades redefinidas: ${n} pontos devolvidos.`); G.save(true);
+}
+/* save antigo (árvore de 7 nós + especialização): devolve todos os pontos uma vez */
+function migrateTree(v) { // v = treeV do save cru (antes de completar com os valores novos)
+  if (v === 2) return;
+  P.points = P.lvl + (P.quests.done.s_spec ? 2 : 0); P.ranks = { [CLASSES[P.cls].cp]: 1 }; P.spec = null; P.specOK = 0; P.bar = []; P.treeV = 2; P.resetFree = 1;
+  setTimeout(() => G.banner('Árvore de habilidades nova!', `Três ramos por classe. Seus ${P.points} pontos foram devolvidos.`), 1500);
 }
 function gainXP(n, src) {
   if (P.lvl >= MAXL) return;
@@ -2264,6 +2411,7 @@ function findInteract() {
   m.plots.forEach((p, i) => consider({ kind: 'plot', i }, p.x, p.y, 1.4));
   if (m.waystone) consider({ kind: 'way' }, m.waystone.x, m.waystone.y, 1.9);
   for (const f of G.fires) consider({ kind: 'fire', f }, f.x / 16 - .5, f.y / 16 - .5, 1.8);
+  for (const c of G.carcass) if (!c.done) consider({ kind: 'carcass', c }, c.x / 16 - .5, c.y / 16 - .5, 1.8);
   return best;
 }
 function interactLabel(o) {
@@ -2274,6 +2422,7 @@ function interactLabel(o) {
   if (o.kind === 'plot') return { icon: 'i_Seed1', text: 'Canteiro' };
   if (o.kind === 'way') return { icon: 'ND:43', text: 'Pedra-guia' };
   if (o.kind === 'fire') return { icon: 'fogueira', text: 'Fogueira' };
+  if (o.kind === 'carcass') return { icon: ITEMS[HIDE[o.c.type][0]].icon, text: 'Esfolar ' + MOBS[o.c.type].name };
 }
 function interact(o) {
   if (!o || P.dead) return;
@@ -2283,6 +2432,21 @@ function interact(o) {
   if (o.kind === 'plot') return G.openPanel('plot', o.i);
   if (o.kind === 'way') { if (!P.ways[G.map.id]) { P.ways[G.map.id] = 1; G.toast('Pedra-guia ativada. Use o Mapa para viajar.'); sfx('mastery'); G.save(true); } return G.openPanel('map'); }
   if (o.kind === 'fire') return G.openPanel('station', 'fogueira');
+  if (o.kind === 'carcass') return skin(o.c);
+}
+/* Esfolar: 1,5 s no corpo (4% mais rápido por nível), sem ferramenta */
+function skin(c) {
+  if (c.done) return; const p = prof('esfolar'); faceTo(c.x, c.y);
+  startChannel({ dur: 1.5 / (1 + .04 * (p.l - 1)), label: 'Esfolando…', icon: ITEMS[HIDE[c.type][0]].icon, done: () => finishSkin(c) }); sfx('pluck');
+}
+function finishSkin(c) {
+  if (c.done) return; c.done = 1;
+  const p = prof('esfolar'), [main, extra] = HIDE[c.type], ch = .05 + .02 * p.l, nx = p.l >= 20 ? 2 : 1; let n = c.n;
+  if (Math.random() < ch) n += nx;
+  addItem(main, n); const got = [`${ITEMS[main].name} ×${n}`];
+  if (extra && p.l >= 10 && Math.random() < ch) { addItem(extra, nx); got.push(`${ITEMS[extra].name} ×${nx}`); }
+  gainProf('esfolar', 3 + (c.n > 1 ? 2 : 0)); G.toast(got.join(' · '));
+  burst(c.x, c.y - 4, 0xb07a52, 8, 40, 40, .5); sfx('pop'); removeCarcass(c);
 }
 function gather(n) {
   const N = NODES[n.type], T = TOOLS[N.tool];
@@ -2477,7 +2641,7 @@ function turnInQuest(id) {
   const r = q.rew, D = DIFFS[P.diff];
   const ql = Math.max(1, q.lvl || P.lvl), xp = Math.round((r.xp || 0) * xpNeed(ql) / xpNeedOld(ql) * questStarMul(q) * (1 + (D.xp - 1) * .5)), gold = Math.round((r.gold || 0) * questStarMul(q) * (1 + (D.gold - 1) * .5));
   P.gold += gold; if (r.items) for (const [k, v] of Object.entries(r.items)) addItem(k, v); if (r.rep) P.rep += r.rep; else P.rep += 5;
-  if (r.spec) { P.specOK = 1; G.toast('Especialização liberada! Abra a Árvore.'); }
+  if (r.pts) { P.points += r.pts; G.toast(`+${r.pts} pontos de habilidade! Abra a Árvore.`); }
   G.banner('Missão concluída', `${q.title} · +${fmt(xp)} XP · +${fmt(gold)} ouro`); sfx('questDone');
   gainXP(xp); G.save(true);
 }
@@ -2587,9 +2751,8 @@ bus.on('kill', m => {
   const give = (id, n) => { addItem(id, n, 1); got.push(`${ITEMS[id].name} ×${n}`); }; // addItem já avisa as missões
   // comuns: no máximo 1 material por abate (elite: 2 sorteios); nada de equipamento
   if (!m.minor) for (let r = 0; r < (m.elite || m.def.mini ? 2 : 1); r++) {
-    for (const [id, ch] of [...m.def.drops].sort(() => Math.random() - .5)) if (Math.random() < Math.min(.85, ch * .45 * D.drop)) { give(id, 1); break; }
+    for (const [id, ch] of [...m.def.drops].sort(() => Math.random() - .5)) if (!(HIDE[m.type] && id === HIDE[m.type][0]) && Math.random() < Math.min(.85, ch * .45 * D.drop)) { give(id, 1); break; } /* couro só esfolando */
   }
-  if (m.def.beast && !m.minor) { const p = prof('esfolar'), ch = .05 + .02 * p.l, nx = p.l >= 20 ? 2 : 1; gainProf('esfolar', 2); if (Math.random() < ch) give(m.def.drops[0][0], nx); if (p.l >= 10 && m.def.drops[1] && Math.random() < ch) give(m.def.drops[1][0], nx); }
   if (m.elite) { P.stats.elites++; questProgress('elite', null, 1); if (chance(.08 * D.drop)) give(randomGem(0), 1); }
   if (m.def.mini) { // mini-chefe: peça de conjunto da região + gema
     const it = giveGear(setPieceFor(G.map.id), randi(2, 3)); got.push(`<b>${GEAR[it.key].name}</b>`); give(randomGem(chance(.25) ? 1 : 0), 1); if (chance(.25)) give('pedra_protecao', 1);
@@ -2777,7 +2940,8 @@ function setupControls() {
   addEventListener('keyup', e => { G.keys[e.code] = false; if (e.code === 'Space' || e.code === 'KeyJ') G.atkHeld = false; });
   addEventListener('blur', () => { for (const k in G.keys) G.keys[k] = false; G.atkHeld = false; });
 }
-function skillSlots() { const c = CLASSES[P.cls], s = c.slots.slice(); if (P.spec) s.push(SPECS[P.spec].skill); return s; }
+/* botões 1–5: o que o jogador escolheu (P.bar); vagas dos 4 primeiros mostram as habilidades iniciais ainda trancadas */
+function skillSlots() { const c = CLASSES[P.cls], s = (P.bar || []).slice(0, 5); while (s.length < 5) s.push(null); const pool = c.slots.filter(id => !s.includes(id) && !rankOf(id)); for (let i = 0; i < 4; i++) if (!s[i]) s[i] = pool.shift() || null; return s; }
 
 /* ---------- HUD ---------- */
 function renderActions() {
@@ -2805,7 +2969,7 @@ function updateHUD() {
   const slots = skillSlots();
   document.querySelectorAll('.sk').forEach((el, i) => {
     const id = slots[i]; if (!id) return;
-    const r = SK[id].spec ? (P.spec === SK[id].spec ? 1 : 0) : (P.ranks[id] || 0), cd = P.cds[id] || 0, cost = skillCost(id);
+    const r = rankOf(id), cd = P.cds[id] || 0, cost = skillCost(id);
     el.style.setProperty('--cd', r ? cd / (SK[id].cd * mCd(id)) : 0);
     el.classList.toggle('locked', !r); el.classList.toggle('nomp', !!r && P.mp < cost);
     const em = el.querySelector('em'), ml = r ? 'M' + mastery(id).l : ''; if (em.textContent !== ml) em.textContent = ml;
@@ -2829,7 +2993,7 @@ function updateHUD() {
   const c = G.channel, ch = $('chan'); if (c) { ch.hidden = false; $('chanT').textContent = c.label; $('chanF').style.width = (100 * c.t / c.dur) + '%'; } else ch.hidden = true;
   // chefe
   const bb = $('bossbar'), bs = G.boss; const show = bs && !bs.dead && Math.hypot(bs.x - P.x, bs.y - P.y) < 260;
-  bb.hidden = !show; if (show) { $('bossN').textContent = bs.def.name + (bs.invuln ? ' · protegido' : ''); $('bossF').style.width = (100 * bs.hp / bs.maxhp) + '%'; $('bossP').style.width = bs.postureMax ? (100 * bs.posture / bs.postureMax) + '%' : '0%'; }
+  bb.hidden = !show; if (show) { const bt = `${esc(bs.def.name)}${bs.invuln ? ' · protegido' : ''} <span style="color:${MTYPE[bs.def.tp][1]}">● ${MTYPE[bs.def.tp][0]}</span>`; if ($('bossN').dataset.t !== bt) { $('bossN').dataset.t = bt; $('bossN').innerHTML = bt; } $('bossF').style.width = (100 * bs.hp / bs.maxhp) + '%'; $('bossP').style.width = bs.postureMax ? (100 * bs.posture / bs.postureMax) + '%' : '0%'; }
   // relógio e sequência
   const night = isNight(); $('clock').innerHTML = ic(night ? 'flor_lunar' : 'T:93') + `<span>${esc(G.map.name)}</span>`;
   const sk = $('streak'); if (G.streak.t > 0 && G.streak.n > 2) { sk.hidden = false; sk.textContent = `Sequência ×${G.streak.n}  +${Math.min(30, (G.streak.n - 1) * 2)}% XP`; } else sk.hidden = true;
@@ -2870,12 +3034,12 @@ function drawOverlay(dt) {
   const S = (wx, wy) => ({ x: (wx - wv.x) * z, y: (wy - wv.y) * z, ok: wx > wv.x - 40 && wx < wv.right + 40 && wy > wv.y - 40 && wy < wv.bottom + 60 });
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   const font = s => `${Math.round(s * .85)}px Pixelify, monospace`;
-  const label = (t, X, Y, col, s = 16, stroke = '#1d1320') => { x.font = font(s); x.lineWidth = 4; x.strokeStyle = stroke; x.strokeText(t, X, Y); x.fillStyle = col; x.fillText(t, X, Y); };
+  const label = (t, X, Y, col, s = 16, stroke = '#1d1320') => { t = noLig(t); x.font = font(s); x.lineWidth = 4; x.strokeStyle = stroke; x.strokeText(t, X, Y); x.fillStyle = col; x.fillText(t, X, Y); };
   // NPCs e estações
   const m = G.map;
   for (const n of m.npcs) {
     const s = S(n.x * 16 + 8, n.y * 16); if (!s.ok) continue;
-    const q = questsFor(n.id), mark = q.act.some(a => questDone(a.id) && (a.giver === n.id)) ? '?' : q.av.some(a => !a.lvl || a.lvl <= P.lvl) ? '!' : q.act.some(a => a.obj.some((o, i) => o.t === 'talk' && o.npc === n.id && P.quests.active[a.id].p[i] < o.n)) ? '…' : '';
+    const mark = npcMark(n.id);
     if (mark) label(mark, s.x, s.y - 20 * z + Math.sin(G.time * 5) * 3, mark === '?' ? '#7bd389' : '#feae34', 30);
     if (Math.hypot(n.x * 16 - P.x, n.y * 16 - P.y) < 70) label(NPCS[n.id].name, s.x, s.y - 2, '#fff3d6', 14);
   }
@@ -2892,7 +3056,7 @@ function drawOverlay(dt) {
     x.fillStyle = 'rgba(20,14,22,.85)'; x.fillRect(s.x - w / 2 - 1, s.y - 1, w + 2, 6);
     x.fillStyle = mb.state === 'wind' ? '#feae34' : '#e84537'; x.fillRect(s.x - w / 2, s.y, w * f, 4);
     if (mb.postureMax) { x.fillStyle = '#c0cbdc'; x.fillRect(s.x - w / 2, s.y + 5, w * mb.posture / mb.postureMax, 2); }
-    if (mb === near || mb.elite || mb.def.rare) { const dl = mb.lvl - P.lvl, col = mb.elite || mb.def.rare ? '#feae34' : dl >= 5 ? '#ff6a5a' : dl >= 3 ? '#ffb547' : dl <= -4 ? '#9a9aa6' : '#fff3d6'; label(`${mb.def.name} ${mb.lvl}${mb.elite ? ' · ' + Object.keys(mb.elite).map(a => AFFIX[a][0]).join(', ') : ''}`, s.x, s.y - 3, col, 13); }
+    if (mb === near || mb.elite || mb.def.rare) { const dl = mb.lvl - P.lvl, col = mb.elite || mb.def.rare ? '#feae34' : dl >= 5 ? '#ff6a5a' : dl >= 3 ? '#ffb547' : dl <= -4 ? '#9a9aa6' : '#fff3d6'; const tx = `${mb.def.name} ${mb.lvl}${mb.elite ? ' · ' + Object.keys(mb.elite).map(a => AFFIX[a][0]).join(', ') : ''}`; label(tx, s.x, s.y - 3, col, 13); x.font = font(13); const tw = x.measureText(noLig(tx)).width; x.fillStyle = '#1d1320'; x.fillRect(s.x - tw / 2 - 11, s.y - 12, 8, 8); x.fillStyle = MTYPE[(mb.soaked > 0 ? 'agua' : mb.def.tp)][1]; x.fillRect(s.x - tw / 2 - 10, s.y - 11, 6, 6); }
   }
   // números flutuantes
   if (G.settings.nums) for (let i = G.floats.length - 1; i >= 0; i--) {
@@ -2923,6 +3087,9 @@ function offscreenArrows(x, S, wv, z) {
     x.beginPath(); x.moveTo(12, 0); x.lineTo(-7, -8); x.lineTo(-3, 0); x.lineTo(-7, 8); x.closePath(); x.stroke(); x.fill(); x.restore();
   }
 }
+/* marca da missão sobre o NPC: '?' pronta para entregar, '!' nova, '…' só conversar */
+function npcMark(id) { const q = questsFor(id); return q.act.some(a => questDone(a.id) && (a.giver === id)) ? '?' : q.av.some(a => !a.lvl || a.lvl <= P.lvl) ? '!' : q.act.some(a => a.obj.some((o, i) => o.t === 'talk' && o.npc === id && P.quests.active[a.id].p[i] < o.n)) ? '…' : ''; }
+const contractReady = () => P.contracts.active.some(c => c.prog >= c.n) || P.daily.list.some(c => !c.claimed && c.prog >= c.n);
 /* minimapa */
 let miniBase = null, miniId = '';
 function drawMini() {
@@ -2938,8 +3105,11 @@ function drawMini() {
   const dot = (wx, wy, col, r = 2) => { const X = (wx / 16 - cx + 22) * k, Y = (wy / 16 - cy + 22) * k; if (X < 0 || Y < 0 || X > S || Y > S) return; x.fillStyle = col; x.fillRect(X - r, Y - r, r * 2, r * 2); };
   for (const e of m.exits) dot(e.x * 16, e.y * 16, '#feae34', 4);
   if (m.waystone) dot(m.waystone.x * 16, m.waystone.y * 16, '#75e3ff', 3);
-  for (const n of m.npcs) dot(n.x * 16, n.y * 16, '#fff3d6', 2);
-  for (const mb of G.mobs) if (!mb.dead && mb.state !== 'hidden') dot(mb.x, mb.y, mb.def.boss ? '#ff00ff' : mb.elite || mb.def.rare ? '#feae34' : mb.state !== 'idle' ? '#ff4a3a' : '#e8a0a0', mb.def.boss ? 4 : 2);
+  /* missões no minimapa (ajuste 6/12): verde piscando = pronta para entregar; amarelo = missão nova */
+  const blink = Math.sin(G.time * 4) > -.3;
+  for (const n of m.npcs) { const q = npcMark(n.id); if (q === '?') { if (blink) dot(n.x * 16, n.y * 16, '#3fe06a', 4); } else if (q === '!') dot(n.x * 16, n.y * 16, '#feae34', 3); else dot(n.x * 16, n.y * 16, '#fff3d6', 2); }
+  for (const st of m.stations) if (st.key === 'quadro' && contractReady() && blink) dot(st.x * 16, st.y * 16, '#3fe06a', 4);
+  for (const mb of G.mobs) if (!mb.dead && mb.state !== 'hidden') dot(mb.x, mb.y, mb.def.boss ? '#ff00ff' : mb.phylOf ? '#b070ff' : mb.elite || mb.def.rare ? '#feae34' : mb.state !== 'idle' ? '#ff4a3a' : '#e8a0a0', mb.def.boss ? 4 : mb.phylOf ? 3 : 2);
   if (m.arena && !G.boss) dot(m.arena.x * 16, m.arena.y * 16, '#9b4ca3', 3);
   x.fillStyle = '#fff'; x.fillRect(S / 2 - 3, S / 2 - 3, 6, 6); x.strokeStyle = '#1d1320'; x.strokeRect(S / 2 - 3, S / 2 - 3, 6, 6);
 }
@@ -3006,34 +3176,33 @@ function pChar() {
       <div><dt>Vel. de ataque</dt><dd>${S.aspd.toFixed(2)}×</dd></div><div><dt>Movimento</dt><dd>${(S.spd / 16).toFixed(1)} m/s</dd></div>
       <div><dt>Esquiva</dt><dd>${(S.dodge * 100).toFixed(1)}%</dd></div><div><dt>Regeneração de ${CLASSES[P.cls].res.toLowerCase()}</dt><dd>${S.mpr.toFixed(2).replace('.', ',') + '/s' + (P.cls === 'mag' ? '' : ' + por acerto')}</dd></div>
       ${S.ls ? `<div><dt>Roubo de vida</dt><dd>${(S.ls * 100).toFixed(0)}%</dd></div>` : ''}<div><dt>XP</dt><dd>${fmt(P.xp)} / ${fmt(xpNeed(P.lvl))}</dd></div>
-    </dl><p class="note">Dano físico usa ATK e é reduzido pela DEF do alvo. Dano mágico usa ATKM e é reduzido pela RES. ${P.cls === 'mag' ? 'Suas magias usam ATKM.' : 'Seus ataques usam ATK.'}</p><p class="note"><b>Passiva de classe — ${esc(CLASSES[P.cls].passive[0])}:</b> ${esc(CLASSES[P.cls].passive[1])}</p></section></div>`;
+    </dl><p class="note">Dano físico usa ATK e é reduzido pela DEF do alvo. Dano mágico usa ATKM e é reduzido pela RES. ${P.cls === 'mag' ? 'Suas magias usam ATKM.' : 'Seus ataques usam ATK.'}</p><p class="note"><b>Passiva de classe — ${esc(CLASSES[P.cls].passive[0])} (nível ${rankOf(CLASSES[P.cls].cp)}/${MAXR}):</b> ${esc(SK[CLASSES[P.cls].cp].desc(rankOf(CLASSES[P.cls].cp)))}</p></section></div>`;
   } else if (t === 'tree') {
-    const tr = TREES[P.cls]; let sel = pTab.node; if (!sel || !SK[sel]) sel = tr[0].id;
-    const X = c => 14 + c * 36, Y = r => 46 + r * 116;
-    let lines = ''; for (const n of tr) for (const q of n.req || []) { const a = tr.find(o => o.id === q), on = (P.ranks[q] || 0) > 0; lines += `<line x1="${X(a.c)}%" y1="${Y(a.r)}" x2="${X(n.c)}%" y2="${Y(n.r)}" stroke="${on ? '#feae34' : '#a08a72'}" stroke-width="3" ${n.any ? 'stroke-dasharray="6 5"' : ''}/>`; }
-    h += `<div class="treewrap"><div class="tree"><svg class="lines">${lines}</svg>`;
-    ['Nível 1', 'Nível 4', 'Nível 8'].forEach((l, i) => h += `<span class="tier" style="top:${Y(i) - 46}px">${l}</span>`);
-    for (const n of tr) { const s = SK[n.id], r = P.ranks[n.id] || 0, av = canLearn(n) === true; h += `<button type="button" class="node${s.passive ? ' pas' : ''}${r ? ' has' : ''}${av ? ' av' : ''}${sel === n.id ? ' sel' : ''}" data-node="${n.id}" style="left:${X(n.c)}%;top:${Y(n.r)}px"><span class="ring">${ic(s.icon)}</span><span class="nm">${esc(s.name)}</span><span class="rk">${r}/${MAXR}${!s.passive && r ? ' · M' + mastery(n.id).l : ''}</span></button>`; }
+    const tr = TREES[P.cls], C = CLASSES[P.cls]; let sel = pTab.node; if (!sel || !SK[sel] || !tr.some(o => o.id === sel)) sel = tr[0].id;
+    const X = b => 26 + b * 30, Y = r => 42 + (r + 1) * 88 + (r >= 0 ? 36 : 0);
+    let lines = ''; for (const n of tr) { const qs = n.req || (n.r === 0 ? [C.cp] : []); for (const q of qs) { const a = tr.find(o => o.id === q), on = rankOf(q) > 0 && rankOf(n.id) > 0; lines += `<line x1="${X(a.b)}%" y1="${Y(a.r)}" x2="${X(n.b)}%" y2="${Y(n.r)}" stroke="${on ? '#feae34' : '#a08a72'}" stroke-width="3" ${n.r === 0 ? 'stroke-dasharray="4 5"' : ''}/>`; } }
+    h += `<div class="treewrap"><div class="tree" style="height:${Y(3) + 52}px"><svg class="lines">${lines}</svg>`;
+    C.branches.forEach((nm, b) => h += `<span class="branch" style="left:${X(b)}%;top:${Y(0) - 62}px">${esc(nm)}</span>`);
+    ['Nv 1', 'Nv 4', 'Nv 8', 'Nv 15'].forEach((l, i) => h += `<span class="tier" style="top:${Y(i) - 8}px">${l}</span>`);
+    for (const n of tr) { const s = SK[n.id], r = rankOf(n.id), av = canLearn(n) === true; h += `<button type="button" class="node${s.passive ? ' pas' : ''}${n.key ? ' key' : ''}${r ? ' has' : ''}${av ? ' av' : ''}${sel === n.id ? ' sel' : ''}" data-node="${n.id}" style="left:${X(n.b)}%;top:${Y(n.r)}px"><span class="ring">${ic(s.icon)}</span><span class="nm">${esc(s.name)}</span><span class="rk">${r}/${MAXR}${!s.passive && r ? ' · M' + mastery(n.id).l : ''}</span></button>`; }
     h += '</div>';
-    const n = tr.find(o => o.id === sel) || { id: sel }, s = SK[sel], r = P.ranks[sel] || 0, can = s.spec ? (P.spec === s.spec && r < MAXR && P.points > 0 ? true : 'Sem pontos.') : canLearn(n);
-    h += `<div class="detail"><span class="kind">${s.passive ? 'Passiva' : `Ativa · ${s.cost} ${CLASSES[P.cls].res.toLowerCase()} · recarga ${s.cd} s${CAST_T[sel] ? ` · conjuração ${castTime(sel).toFixed(2).replace('.', ',')} s` : ''}${s.dmg ? ' · ' + (s.dmg === 'mag' ? 'dano mágico' : s.dmg === 'mista' ? 'dano misto' : 'dano físico') : ''}`}</span><h4>${esc(s.name)}</h4><p>${esc(s.desc(Math.max(1, r)))}</p>${r && r < MAXR ? `<p class="nx">Próximo nível: ${esc(s.desc(r + 1))}</p>` : ''}`;
-    if (!s.passive) { const m = mastery(sel); h += `<div class="mbar">Maestria ${m.l}/10 · ${m.l > 1 ? `+${(m.l - 1) * 5}% de dano, +${(m.l - 1) * 4}% de área, −${((m.l - 1) * 2.5).toFixed(1).replace('.', ',')}% de recarga` : 'sem bônus ainda'}${mTier(sel) ? ` · visual ${M_TIER[mTier(sel)]}` : ''} (próximo visual: ${m.l < 4 ? 'maestria 4' : m.l < 7 ? 'maestria 7' : m.l < 10 ? 'maestria 10' : 'máximo'})<div class="bar"><i style="width:${m.l >= 10 ? 100 : 100 * m.x / mNeed(m.l)}%"></i></div>${m.l < 10 ? `Use mais ${mNeed(m.l) - m.x}× para subir` : 'Maestria máxima'}</div>`; }
+    const n = tr.find(o => o.id === sel), s = SK[sel], r = rankOf(sel), can = canLearn(n);
+    h += `<div class="detail"><span class="kind">${n.cp ? 'Passiva de classe' : s.passive ? 'Passiva' : `Ativa · ${s.cost} ${C.res.toLowerCase()} · recarga ${s.cd} s${CAST_T[sel] ? ` · conjuração ${castTime(sel).toFixed(2).replace('.', ',')} s (dá para andar)` : ''}${s.dmg ? ' · ' + (s.dmg === 'mag' ? 'dano mágico' : s.dmg === 'mista' ? 'dano misto' : 'dano físico') : ''}`}${n.key ? ' · habilidade-chave (só 1 por personagem)' : ''}</span><h4>${esc(s.name)}</h4><p>${esc(s.desc(Math.max(1, r)))}</p>${s.el && elText(s.el) ? `<p class="note" style="color:${EL[s.el][1]}">Elemento ${esc(EL[s.el][0])}: ${esc(elText(s.el))}.</p>` : ''}${r && r < MAXR ? `<p class="nx">Próximo nível: ${esc(s.desc(r + 1))}</p>` : ''}`;
+    if (!s.passive) { const m = mastery(sel); h += `<div class="mbar">Maestria ${m.l}/10 · ${m.l > 1 ? `+${(m.l - 1) * 5}% de dano, +${(m.l - 1) * 4}% de área, −${((m.l - 1) * 2.5).toFixed(1).replace('.', ',')}% de recarga` : 'sem bônus ainda'}${mTier(sel) ? ` · visual ${M_TIER[mTier(sel)]}` : ''}<div class="bar"><i style="width:${m.l >= 10 ? 100 : 100 * m.x / mNeed(m.l)}%"></i></div>${m.l < 10 ? `Use mais ${mNeed(m.l) - m.x}× para subir` : 'Maestria máxima'}</div>`;
+      if (M10[sel]) h += `<p class="note"${m.l >= 10 ? ' style="color:#2c6e3f"' : ''}><b>Efeito de Mestre (maestria 10):</b> ${esc(M10[sel])}${m.l >= 10 ? ' — ativo' : ''}.</p>`; }
     h += btn(r ? 'Melhorar (1 ponto)' : 'Aprender (1 ponto)', `data-learn="${sel}"`, '', can !== true) + (can !== true ? `<p class="note">${esc(can)}</p>` : '');
-    const bm = mastery('basic'); h += `<div class="mbar">${esc(CLASSES[P.cls].basic.name)} (ataque básico) · Maestria ${bm.l}/10<div class="bar"><i style="width:${bm.l >= 10 ? 100 : 100 * bm.x / mNeed(bm.l)}%"></i></div></div></div></div>`;
-    // especialização
-    h += '<h3>Especialização (nível 15)</h3>';
-    if (P.spec) { const sp = SPECS[P.spec], k = sp.skill; h += `<div class="card">${ic(SK[k].icon, 'big')}<div class="cb"><h4>${sp.name}</h4><div class="meta">${esc(sp.desc)}</div><div class="sts">${esc(SK[k].name)} ${P.ranks[k] || 1}/${MAXR}: ${esc(SK[k].desc(P.ranks[k] || 1))}</div><div class="row">${btn('Melhorar habilidade (1 ponto)', `data-learnspec="${k}"`, '', !(P.points > 0 && (P.ranks[k] || 1) < MAXR))}</div></div></div>`; }
-    else if (P.specOK) h += `<div class="cards">${CLASSES[P.cls].specs.map(s => `<div class="card">${ic(SK[SPECS[s].skill].icon, 'big')}<div class="cb"><h4>${SPECS[s].name}</h4><div class="meta">${esc(SPECS[s].desc)}</div><div class="sts">${esc(SK[SPECS[s].skill].name)}: ${esc(SK[SPECS[s].skill].desc(1))}</div><div class="row">${btn('Escolher (permanente)', `data-spec="${s}"`)}</div></div></div>`).join('')}</div>`;
-    else h += `<p class="note">${P.lvl < 15 ? 'Chegue ao nível 15' : 'Complete a missão "Caminho do mestre" da Caçadora Vera'} para escolher entre ${CLASSES[P.cls].specs.map(s => SPECS[s].name).join(' e ')}.</p>`;
+    if (!s.passive && r) { const bar = P.bar || []; h += `<div class="row">Botão: ${[0, 1, 2, 3, 4].map(i => btn(String(i + 1), `data-bar="${sel}|${i}"`, bar[i] === sel ? 'ok' : '', bar[i] === sel)).join('')}</div>`; }
+    const bm = mastery('basic'); h += `<div class="mbar">${esc(C.basic.name)} (ataque básico) · Maestria ${bm.l}/10<div class="bar"><i style="width:${bm.l >= 10 ? 100 : 100 * bm.x / mNeed(bm.l)}%"></i></div></div></div></div>`;
+    const rc = resetCost(); h += `<div class="row">${btn(`Redefinir habilidades (${rc ? fmt(rc) + ' de ouro' : 'grátis desta vez'})`, 'data-resettree="1"', '', P.gold < rc)}<span class="note">Devolve todos os pontos de habilidade. Pontos livres: ${P.points}.</span></div>`;
   } else if (t === 'prof') {
     h += '<div class="cards">';
-    for (const [k, n] of Object.entries(PROFS)) { const p = prof(k); h += `<div class="card"><div class="cb"><h4>${n} · nível ${p.l}/${PROF_MAX}</h4><div class="bar"><i style="width:${p.l >= PROF_MAX ? 100 : 100 * p.x / pNeed(p.l)}%"></i></div><div class="meta">${{ lenhador: 'Corte árvores com o machado.', mineracao: 'Quebre rochas e veios com a picareta.', coleta: 'Colha plantas com a foice e cuide da horta.', pesca: 'Pesque onde a água ondula.', esfolar: 'Sobe ao derrotar animais; dá couro e carne extras.', forja: 'Sobe ao forjar e reforçar; melhora a qualidade dos equipamentos.', culinaria: 'Sobe ao cozinhar; melhora a qualidade dos pratos.' }[k]}</div><div class="meta"><b>Agora:</b> ${profBonusTxt(k)}.</div>${Object.entries(PROF_MS[k] || {}).map(([l, t]) => `<div class="meta${p.l >= +l ? ' ms-ok' : ''}">Nível ${l}: ${esc(t)}${p.l >= +l ? ' (ativo)' : ''}</div>`).join('')}</div></div>`; }
+    for (const [k, n] of Object.entries(PROFS)) { const p = prof(k); h += `<div class="card"><div class="cb"><h4>${n} · nível ${p.l}/${PROF_MAX}</h4><div class="bar"><i style="width:${p.l >= PROF_MAX ? 100 : 100 * p.x / pNeed(p.l)}%"></i></div><div class="meta">${{ lenhador: 'Corte árvores com o machado.', mineracao: 'Quebre rochas e veios com a picareta.', coleta: 'Colha plantas com a foice e cuide da horta.', pesca: 'Pesque onde a água ondula.', esfolar: 'Esfole o corpo de rato, javali, toupeira, lobos e crocodilo para tirar couro, pele e escama (só sobe esfolando).', forja: 'Sobe ao forjar e reforçar; melhora a qualidade dos equipamentos.', culinaria: 'Sobe ao cozinhar; melhora a qualidade dos pratos.' }[k]}</div><div class="meta"><b>Agora:</b> ${profBonusTxt(k)}.</div>${Object.entries(PROF_MS[k] || {}).map(([l, t]) => `<div class="meta${p.l >= +l ? ' ms-ok' : ''}">Nível ${l}: ${esc(t)}${p.l >= +l ? ' (ativo)' : ''}</div>`).join('')}</div></div>`; }
     h += '</div>';
   } else {
     h += '<div class="cards">';
     for (const [k, d] of Object.entries(MOBS)) {
       const n = P.best[k] || 0; if (!n) { h += `<div class="card unk"><span class="ico big empty"></span><div class="cb"><h4>???</h4><div class="meta">Ainda não derrotado.</div></div></div>`; continue; }
-      h += `<div class="card">${ic(d.ico || d.spr, 'big')}<div class="cb"><h4>${esc(d.name)} · ${n} abate(s)</h4><div class="meta">${esc(d.tip || '')}</div>${n >= 10 ? `<div class="sts">DEF ${d.def} · RES ${d.res}${d.weak ? ' · fraco a ' + d.weak.map(e => EL[e][0]).join(', ') : ''}${d.dmg === 'mag' ? ' · ataca com magia' : ''}</div>` : '<div class="sts small">10 abates revelam defesas e fraquezas.</div>'}${n >= 30 ? `<div class="chips">${d.drops.map(([i]) => `<span class="chip">${ic(ITEMS[i].icon)}${esc(ITEMS[i].name)}</span>`).join('')}</div>` : '<div class="sts small">30 abates revelam os drops.</div>'}</div></div>`;
+      h += `<div class="card">${ic(d.ico || d.spr, 'big')}<div class="cb"><h4>${esc(d.name)} · ${n} abate(s)</h4><div class="meta">${esc(d.tip || '')}</div><div class="sts"><b style="color:${MTYPE[d.tp][1]}">● ${MTYPE[d.tp][0]}</b>${typeText(d.tp) ? ' · ' + typeText(d.tp) : ''}</div>${n >= 10 ? `<div class="sts">DEF ${d.def} · RES ${d.res}${d.dmg === 'mag' ? ' · ataca com magia' : ''}</div>` : '<div class="sts small">10 abates revelam defesas e fraquezas.</div>'}${n >= 30 ? `<div class="chips">${d.drops.map(([i]) => `<span class="chip">${ic(ITEMS[i].icon)}${esc(ITEMS[i].name)}</span>`).join('')}</div>` : '<div class="sts small">30 abates revelam os drops.</div>'}</div></div>`;
     }
     h += '</div>';
   }
@@ -3042,6 +3211,7 @@ function pChar() {
 function canLearn(n) {
   const r = P.ranks[n.id] || 0; if (r >= MAXR) return 'Nível máximo.'; if (P.lvl < n.lvl) return `Requer personagem nível ${n.lvl}.`;
   if (n.req) { const ok = n.any ? n.req.some(q => (P.ranks[q] || 0) > 0) : n.req.every(q => (P.ranks[q] || 0) > 0); if (!ok) return `Requer ${n.req.map(q => SK[q].name).join(n.any ? ' ou ' : ' e ')}.`; }
+  if (n.key && !(P.ranks[n.id] > 0) && TREES[P.cls].some(o => o.key && o.id !== n.id && (P.ranks[o.id] || 0) > 0)) return 'Só 1 habilidade-chave (nível 15) por personagem. Use "Redefinir habilidades" para trocar.';
   if (P.points < 1) return 'Sem pontos. Suba de nível.'; return true;
 }
 function pQuests() {
@@ -3050,7 +3220,7 @@ function pQuests() {
   const act = Object.keys(P.quests.active);
   h += '<h3>Em andamento</h3>' + (act.length ? '' : '<p class="note">Nenhuma missão ativa. Procure NPCs com "!" na vila.</p>');
   for (const id of act) { const q = questDef(id), a = P.quests.active[id]; h += `<div class="card">${ic(NPCS[q.giver].spr, 'big')}<div class="cb"><h4><span class="stars">${stars(questStars(q))}</span> ${esc(q.title)}${q.ch ? ` <span class="tag">Cap. ${q.ch}</span>` : ''}</h4><div class="meta">${esc(NPCS[q.giver].name)}</div>${q.obj.map((o, i) => `<div class="obj${a.p[i] >= o.n ? ' ok' : ''}">${a.p[i] >= o.n ? '✔' : '•'} ${esc(o.label)} ${a.p[i]}/${o.n}</div>`).join('')}<div class="sts small">Recompensa: ${fmt(q.rew.xp || 0)} XP · ${fmt(q.rew.gold || 0)} ouro${q.rew.items ? ' · itens' : ''}</div></div></div>`; }
-  h += '<h3>Contratos ativos</h3>' + (P.contracts.active.length ? P.contracts.active.map(c => `<div class="obj${c.prog >= c.n ? ' ok' : ''}">• ${esc(c.label)} ${c.prog}/${c.n} · ${fmt(c.xp)} XP · ${c.gold} ouro</div>`).join('') : '<p class="note">Pegue contratos no quadro do Guarda Rui.</p>');
+  h += '<h3>Contratos ativos</h3>' + (P.contracts.active.length ? P.contracts.active.map(c => { const p = contractPay(c); return `<div class="obj${c.prog >= c.n ? ' ok' : ''}">• ${esc(c.label)} ${c.prog}/${c.n} · ${fmt(p.xp)} XP · ${p.gold} ouro</div>`; }).join('') : '<p class="note">Pegue contratos no quadro do Guarda Rui.</p>');
   const avail = QUESTS.filter(q => questAvailable(q));
   h += '<h3>Disponíveis</h3>' + (avail.length ? avail.map(q => `<div class="obj">${q.lvl && q.lvl > P.lvl ? '🔒' : '!'} ${esc(q.title)} · ${esc(NPCS[q.giver].name)}${q.lvl && q.lvl > P.lvl ? ` (nível ${q.lvl})` : ''}</div>`).join('') : '<p class="note">Nada novo por enquanto.</p>');
   h += `<h3>Concluídas: ${Object.keys(P.quests.done).length} de ${QUESTS.length}</h3>`;
@@ -3061,7 +3231,7 @@ function pMap() {
   let h = '<p class="note">Toque numa pedra-guia ativada para viajar. Ative pedras-guia tocando nelas em cada região.</p><div class="cards">';
   for (const [k, R] of Object.entries(REGIONS)) {
     const on = P.ways[k], here = G.map.id === k;
-    h += `<div class="card"><div class="cb"><h4>${esc(R.name)}${here ? ' <span class="tag">você está aqui</span>' : ''}</h4><div class="meta">${esc(R.sub)}${R.boss ? ' · chefe: ' + MOBS[R.boss].name + (G.bossDead[R.boss] && Date.now() - G.bossDead[R.boss] < 240000 ? ' (derrotado, volta em breve)' : '') : ''}</div><div class="sts small">Saídas: ${Object.entries(EXITS[k]).map(([d, to]) => ({ n: 'norte', s: 'sul', e: 'leste', w: 'oeste' }[d] + ' → ' + REGIONS[to].name)).join(' · ')}</div><div class="row">${btn(on ? 'Viajar' : 'Pedra-guia não ativada', `data-travel="${k}"`, '', !on || here)}</div></div></div>`;
+    h += `<div class="card"><div class="cb"><h4>${esc(R.name)}${here ? ' <span class="tag">você está aqui</span>' : ''}${k === 'vila' && !here && (Object.keys(P.quests.active).some(id => questDef(id) && questDone(id)) || contractReady()) ? ' <span class="tag ok">Entregar missão</span>' : ''}</h4><div class="meta">${esc(R.sub)}${R.boss ? ' · chefe: ' + MOBS[R.boss].name + (G.bossDead[R.boss] && Date.now() - G.bossDead[R.boss] < 240000 ? ' (derrotado, volta em breve)' : '') : ''}</div><div class="sts small">Saídas: ${Object.entries(EXITS[k]).map(([d, to]) => ({ n: 'norte', s: 'sul', e: 'leste', w: 'oeste' }[d] + ' → ' + REGIONS[to].name)).join(' · ')}</div><div class="row">${btn(on ? 'Viajar' : 'Pedra-guia não ativada', `data-travel="${k}"`, '', !on || here)}</div></div></div>`;
   }
   h += '</div>'; $('pBody').innerHTML = h;
 }
@@ -3203,9 +3373,9 @@ function panelClick(e) {
   else if (d.attr || d.attr5) { const k = d.attr || d.attr5, n = d.attr5 ? 5 : 1; if (P.free >= n) { P.attrs[k] += n; P.free -= n; calcStats(); } }
   else if (d.respec) { const c = 40 * P.lvl; if (P.gold >= c) { P.gold -= c; for (const k in P.attrs) { P.free += P.attrs[k]; P.attrs[k] = 0; } calcStats(); G.toast('Atributos redistribuídos.'); } }
   else if (d.node) pTab.node = d.node;
-  else if (d.learn) { const n = TREES[P.cls].find(o => o.id === d.learn); if (n && canLearn(n) === true) { P.ranks[n.id] = (P.ranks[n.id] || 0) + 1; P.points--; calcStats(); renderActions(); sfx('mastery'); G.save(true); } }
-  else if (d.learnspec) { if (P.points > 0) { P.ranks[d.learnspec] = (P.ranks[d.learnspec] || 1) + 1; P.points--; G.save(true); } }
-  else if (d.spec) { P.spec = d.spec; P.ranks[SPECS[d.spec].skill] = 1; calcStats(); renderActions(); G.banner(SPECS[d.spec].name, 'Nova habilidade no 5º botão'); G.save(true); }
+  else if (d.learn) { learnSkill(d.learn); }
+  else if (d.bar) { const [id, i] = d.bar.split('|'); setBar(id, +i); }
+  else if (d.resettree) { if (confirm(`Redefinir todas as habilidades${resetCost() ? ` por ${fmt(resetCost())} de ouro` : ' (grátis desta vez)'}?`)) resetTree(); }
   else if (d.travel) { G.closeAll(); startChannel({ dur: 2, label: 'Viajando…', icon: 'pedra_guia', done: () => G.gotoRegion(d.travel, 'way') }); return; }
   else if (d.m === 'save') G.save();
   else if (d.m === 'file') { G.save(true); const o = serialize(), msg = $('fileMsg'); exportSaveFile(o).then(r => { if (msg) msg.textContent = { shared: 'Arquivo enviado.', cancel: 'Cancelado.', download: 'Arquivo baixado: ' + saveFileName(o) }[r]; }); return; }
@@ -3472,7 +3642,7 @@ class World extends Phaser.Scene {
   }
   build() {
     G.scene = this; G.changing = false;
-    G.mobs = []; G.projs = []; G.tele = []; G.areas = []; G.floats = []; G.fx = []; G.parts = []; G.corpses = []; G.traps = []; G.fires = [];
+    G.mobs = []; G.projs = []; G.tele = []; G.areas = []; G.floats = []; G.fx = []; G.parts = []; G.corpses = []; G.traps = []; G.fires = []; for (const c of G.carcass || []) if (c.spr && c.spr.active) c.spr.destroy(); G.carcass = []; if (P) { P.flag = null; P.egideOn = 0; }
     const id = G.mode === 'play' ? P.region : 'vila', m = getMap(id); G.map = m;
     buildMapLayers(this, m);
     const cam = this.cameras.main; cam.setBounds(0, 0, m.w * 16, m.h * 16); cam.roundPixels = false; this.fitZoom();
@@ -3570,6 +3740,7 @@ G.startGame = data => {
   P = Object.assign(base, JSON.parse(JSON.stringify(data)));
   for (const k of Object.keys(base)) if (P[k] === undefined || (typeof base[k] === 'object' && base[k] && !Array.isArray(base[k]) && (typeof P[k] !== 'object' || !P[k]))) P[k] = base[k];
   if (!itemByUid(P.eq.arma)) P.eq.arma = P.gear[0].uid;
+  migrateTree(data.treeV);
   Object.assign(P, { cds: {}, status: {}, sbuff: {}, inv: 0, dash: null, nextCrit: 0, combatT: 99, dead: false, face: 0, faceT: 0, atkAnim: 0, spin: 0, dodgeCd: 0, flashT: 0 });
   G.clock = P.clock || 60; G.bossDead = P.bossDead || {}; G.maps = {};
   calcStats(); P.hp = P.st.hp; P.mp = P.st.mp;

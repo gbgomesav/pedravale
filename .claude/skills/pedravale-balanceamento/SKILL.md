@@ -16,11 +16,14 @@ Sempre medir antes e depois com `tests/audit/grind.js` (e `bossfight.js` para ch
 | Regeneração de vida | 0 em combate (Guerreiro: 0,4%/s sempre); 1%/s após 8 s fora (×`D.regen`); fogueira 3,5%/s; vila 6%/s | `regenTick` |
 | Energia | mago 1/s, esp/arq 0,5/s, +0,25/s a cada 10 de INT, ×Mente Clara, ×comida, mago ×1,3 (passiva); esp/arq + por acerto; **sem** bônus fora de combate | `calcStats` (`mpr`), `regenTick`, `gainRes` |
 | Passivas de classe | Guerreiro 0,4% vida/s; Mago +30% regen; Arqueiro +10% dano a >96 px | `regenTick`, `calcStats`, `hitMob` |
-| Profissões | coleta +4% vel./nível, 3%/nível item extra, marcos 5/10/15/20 (`PROF_MS`); Ferreiro +0,5% chance de aprimorar/nível; Culinária +3% duração/nível; Esfolar 5%+2%/nível | `gather`, `finishGather`, `upgradeCost` |
+| Profissões | coleta +4% vel./nível, 3%/nível item extra, marcos 5/10/15/20 (`PROF_MS`); Ferreiro +0,5% chance de aprimorar/nível; Culinária +3% duração/nível; Esfolar: só no corpo (1,5 s, 1 couro, elite/mini 2), extra 5%+2%/nível (`HIDE`, `finishSkin`) | `gather`, `finishGather`, `upgradeCost` |
 | Maestria | +5% dano, −2,5% recarga, −2% custo, **+4% área** por nível; visual 4/7/10 | `mDmg`, `mArea`, `mTier` |
 | Poções | recarga 12 s; vida 35%, energia 40%, maior 60% | `POT_CD`, `ITEMS` |
 | Guerreiro | +0,6% vida por golpe que acerta, +2% por abate, Grito cura 15% | `CAST.basic`, bus `kill` |
 | Chefes | vida ×3,5; presos à arena; voltam em 10 min; mago −15% contra chefes, guerreiro +25% | `BOSS_HP`, `hitMob` |
+| Força (6/12) | ATK do chefe = máx(ATK base, 1,25 × comum mais forte da região no `BOSS_LVL`); mini = 1,2 × e vida ≤ 40% do chefe; elite ×1,15 | `mobStats`, `refAtk`, `makeMob` |
+| Elementos | `ELX` (×1,5 / ×0,5; arcano ×1,25 em Sombra); tipo em `MOB_TYPE`; Encharcado = Água por 4 s | `01_data.js`, `hitMob` |
+| Ramos | 3 × 4 nós (níveis 1/4/8/15, `TREE_LV`), 1 chave; passiva de classe 1–5; redefinir 60 × nível (1ª grátis); Efeito de Mestre em `M10` | `TREES`, `learnSkill`, `resetTree` |
 | Saque | comuns: ≤1 material (chance×0,45); elite 2 sorteios + 8% gema; mini: peça de conjunto + gema; chefe: 25% único + 1–2 fragmentos | bus `kill` |
 | Mini-chefes | 1 por região (`MINIS`), voltam 5 min reais após derrotados | `01c_loot.js`, `updateSpawns` |
 | Ouro | monstros 0; loja paga 25% (`SELL`), item que vale 0 não vende | `gearValue`, `pShop` |

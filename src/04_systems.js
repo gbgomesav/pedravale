@@ -11,7 +11,7 @@ G.bossDead = {};
 function newPlayer(cls, name, diff, slot) {
   return {
     v: 2, slot, cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: name || CLASSES[cls].name, cls, diff, lvl: 1, xp: 0, gold: 30, attrs: { FOR: 0, INT: 0, DES: 0, VIT: 0, ESP: 0 }, free: 0, points: 1,
-    ranks: {}, mast: {}, spec: null, specOK: 0, bag: { pocao_vida: 3, pocao_energia: 1 }, gear: [{ uid: 1, key: `w0_${cls}`, q: 0, st: Object.assign({}, GEAR[`w0_${cls}`].st), aff: [], plus: 0 }],
+    ranks: { [CLASSES[cls].cp]: 1 }, mast: {}, spec: null, specOK: 0, treeV: 2, bar: [], resetFree: 1, bag: { pocao_vida: 3, pocao_energia: 1 }, gear: [{ uid: 1, key: `w0_${cls}`, q: 0, st: Object.assign({}, GEAR[`w0_${cls}`].st), aff: [], plus: 0 }],
     eq: { arma: 1 }, uidN: 2, tools: { machado: 1, picareta: 1, foice: 1, vara: 0 }, prof: {}, buffs: {}, known: ['espetinho', 'cha_ervas', 'suco_frutas'],
     quests: { active: {}, done: {} }, contracts: { offers: [], active: [], refresh: 0, done: 0 }, daily: { date: '', list: [], streak: 0 }, rep: 0,
     best: {}, plots: [], ways: { vila: 1 }, visited: { vila: 1 }, region: 'vila', pos: null, stats: { kills: 0, elites: 0, crafts: 0, deaths: 0 }, play: 0, clock: 60, slots: {}
@@ -65,13 +65,38 @@ function calcStats() {
   st.aspd += g.aspd || 0; st.critDmg += g.critDmg || 0; if (g.burn) fx.burn = (fx.burn || 0) + g.burn;
   st.def *= 1 + (g.defP || 0); st.hp *= 1 + (g.hpP || 0); st.mp *= 1 + (g.mpP || 0); st.atkm *= 1 + (g.atkmP || 0); st.spd *= 1 + (g.spdP || 0);
   st.hp *= 1 + .08 * R('ferro'); st.def += 3 * R('ferro'); st.ls += .02 * R('sangue'); st.crit += .03 * R('afiada'); st.critDmg += .1 * R('afiada');
-  st.mpr *= 1 + .25 * R('mente'); if (P.cls === 'mag') st.mpr *= 1.3; /* passiva Fluxo Arcano */ st.mp += 10 * R('mente'); st.skill += .06 * R('foco'); st.shield = .08 * R('escudo');
+  st.mpr *= 1 + .25 * R('mente'); if (P.cls === 'mag') st.mpr *= 1.3 + .05 * Math.max(0, R('fluxo') - 1); /* passiva Fluxo Arcano (sobe com pontos) */ st.mp += 10 * R('mente'); st.skill += .06 * R('foco'); st.shield = .08 * R('escudo');
   st.crit += .04 * R('aguia'); st.range += .08 * R('aguia'); st.spd *= 1 + .05 * R('leve'); st.dodge += .03 * R('leve'); st.poisonR = R('veneno');
-  if (P.spec === 'cavaleiro') { st.def *= 1.15; st.hp *= 1.1; } if (P.spec === 'berserker') { st.crit += .1; st.ls += .03; } if (P.spec === 'patrulheiro') st.spd *= 1.1;
+  st.spd *= 1 + .03 * R('vento'); st.hp *= 1 + .03 * R('inabalavel'); /* ramos (ajuste 6/12/2026): as antigas especializações viraram nós da árvore */
   st.atk *= 1 + (fx.atkP || 0); st.atkm *= 1 + (fx.atkmP || 0); st.def *= 1 + (fx.defP || 0); st.res *= 1 + (fx.resP || 0); st.hp *= 1 + (fx.hpP || 0); st.spd *= 1 + (fx.spdP || 0); st.mpr *= 1 + (fx.mprP || 0); st.crit += fx.crit || 0;
   st.hp = Math.round(st.hp); st.mp = Math.round(st.mp);
   P.st = st;
   if (P.hp !== undefined) { P.hp = Math.min(P.hp, st.hp); P.mp = Math.min(P.mp, st.mp); }
+}
+/* rank da habilidade; a passiva de classe começa no 1 */
+const rankOf = id => P.ranks[id] || 0;
+/* aprende 1 nível; ativas novas entram sozinhas no primeiro botão livre */
+function learnSkill(id) {
+  const n = TREES[P.cls].find(o => o.id === id); if (!n || canLearn(n) !== true) return false;
+  P.ranks[id] = rankOf(id) + 1; P.points--;
+  if (!SK[id].passive) { P.bar = P.bar || []; if (!P.bar.includes(id)) { let i = 0; while (i < 5 && P.bar[i]) i++; if (i < 5) P.bar[i] = id; } }
+  calcStats(); renderActions(); sfx('mastery'); G.save(true); return true;
+}
+/* põe a habilidade no botão i (troca de lugar se já estava em outro) */
+function setBar(id, i) { P.bar = P.bar || []; const j = P.bar.indexOf(id); if (j >= 0) P.bar[j] = P.bar[i] || null; P.bar[i] = id; renderActions(); G.save(true); }
+/* redefinir: devolve todos os pontos de habilidade (a passiva de classe volta ao 1) */
+const resetCost = () => P.resetFree ? 0 : 60 * P.lvl;
+function resetTree() {
+  const c = resetCost(); if (P.gold < c) return G.toast('Ouro insuficiente.');
+  P.gold -= c; P.resetFree = 0; let n = 0; const cp = CLASSES[P.cls].cp;
+  for (const [k, v] of Object.entries(P.ranks)) n += k === cp ? Math.max(0, v - 1) : v;
+  P.ranks = { [cp]: 1 }; P.points += n; P.bar = []; calcStats(); renderActions(); G.toast(`Habilidades redefinidas: ${n} pontos devolvidos.`); G.save(true);
+}
+/* save antigo (árvore de 7 nós + especialização): devolve todos os pontos uma vez */
+function migrateTree(v) { // v = treeV do save cru (antes de completar com os valores novos)
+  if (v === 2) return;
+  P.points = P.lvl + (P.quests.done.s_spec ? 2 : 0); P.ranks = { [CLASSES[P.cls].cp]: 1 }; P.spec = null; P.specOK = 0; P.bar = []; P.treeV = 2; P.resetFree = 1;
+  setTimeout(() => G.banner('Árvore de habilidades nova!', `Três ramos por classe. Seus ${P.points} pontos foram devolvidos.`), 1500);
 }
 function gainXP(n, src) {
   if (P.lvl >= MAXL) return;
@@ -117,6 +142,7 @@ function findInteract() {
   m.plots.forEach((p, i) => consider({ kind: 'plot', i }, p.x, p.y, 1.4));
   if (m.waystone) consider({ kind: 'way' }, m.waystone.x, m.waystone.y, 1.9);
   for (const f of G.fires) consider({ kind: 'fire', f }, f.x / 16 - .5, f.y / 16 - .5, 1.8);
+  for (const c of G.carcass) if (!c.done) consider({ kind: 'carcass', c }, c.x / 16 - .5, c.y / 16 - .5, 1.8);
   return best;
 }
 function interactLabel(o) {
@@ -127,6 +153,7 @@ function interactLabel(o) {
   if (o.kind === 'plot') return { icon: 'i_Seed1', text: 'Canteiro' };
   if (o.kind === 'way') return { icon: 'ND:43', text: 'Pedra-guia' };
   if (o.kind === 'fire') return { icon: 'fogueira', text: 'Fogueira' };
+  if (o.kind === 'carcass') return { icon: ITEMS[HIDE[o.c.type][0]].icon, text: 'Esfolar ' + MOBS[o.c.type].name };
 }
 function interact(o) {
   if (!o || P.dead) return;
@@ -136,6 +163,21 @@ function interact(o) {
   if (o.kind === 'plot') return G.openPanel('plot', o.i);
   if (o.kind === 'way') { if (!P.ways[G.map.id]) { P.ways[G.map.id] = 1; G.toast('Pedra-guia ativada. Use o Mapa para viajar.'); sfx('mastery'); G.save(true); } return G.openPanel('map'); }
   if (o.kind === 'fire') return G.openPanel('station', 'fogueira');
+  if (o.kind === 'carcass') return skin(o.c);
+}
+/* Esfolar: 1,5 s no corpo (4% mais rápido por nível), sem ferramenta */
+function skin(c) {
+  if (c.done) return; const p = prof('esfolar'); faceTo(c.x, c.y);
+  startChannel({ dur: 1.5 / (1 + .04 * (p.l - 1)), label: 'Esfolando…', icon: ITEMS[HIDE[c.type][0]].icon, done: () => finishSkin(c) }); sfx('pluck');
+}
+function finishSkin(c) {
+  if (c.done) return; c.done = 1;
+  const p = prof('esfolar'), [main, extra] = HIDE[c.type], ch = .05 + .02 * p.l, nx = p.l >= 20 ? 2 : 1; let n = c.n;
+  if (Math.random() < ch) n += nx;
+  addItem(main, n); const got = [`${ITEMS[main].name} ×${n}`];
+  if (extra && p.l >= 10 && Math.random() < ch) { addItem(extra, nx); got.push(`${ITEMS[extra].name} ×${nx}`); }
+  gainProf('esfolar', 3 + (c.n > 1 ? 2 : 0)); G.toast(got.join(' · '));
+  burst(c.x, c.y - 4, 0xb07a52, 8, 40, 40, .5); sfx('pop'); removeCarcass(c);
 }
 function gather(n) {
   const N = NODES[n.type], T = TOOLS[N.tool];
@@ -330,7 +372,7 @@ function turnInQuest(id) {
   const r = q.rew, D = DIFFS[P.diff];
   const ql = Math.max(1, q.lvl || P.lvl), xp = Math.round((r.xp || 0) * xpNeed(ql) / xpNeedOld(ql) * questStarMul(q) * (1 + (D.xp - 1) * .5)), gold = Math.round((r.gold || 0) * questStarMul(q) * (1 + (D.gold - 1) * .5));
   P.gold += gold; if (r.items) for (const [k, v] of Object.entries(r.items)) addItem(k, v); if (r.rep) P.rep += r.rep; else P.rep += 5;
-  if (r.spec) { P.specOK = 1; G.toast('Especialização liberada! Abra a Árvore.'); }
+  if (r.pts) { P.points += r.pts; G.toast(`+${r.pts} pontos de habilidade! Abra a Árvore.`); }
   G.banner('Missão concluída', `${q.title} · +${fmt(xp)} XP · +${fmt(gold)} ouro`); sfx('questDone');
   gainXP(xp); G.save(true);
 }
@@ -440,9 +482,8 @@ bus.on('kill', m => {
   const give = (id, n) => { addItem(id, n, 1); got.push(`${ITEMS[id].name} ×${n}`); }; // addItem já avisa as missões
   // comuns: no máximo 1 material por abate (elite: 2 sorteios); nada de equipamento
   if (!m.minor) for (let r = 0; r < (m.elite || m.def.mini ? 2 : 1); r++) {
-    for (const [id, ch] of [...m.def.drops].sort(() => Math.random() - .5)) if (Math.random() < Math.min(.85, ch * .45 * D.drop)) { give(id, 1); break; }
+    for (const [id, ch] of [...m.def.drops].sort(() => Math.random() - .5)) if (!(HIDE[m.type] && id === HIDE[m.type][0]) && Math.random() < Math.min(.85, ch * .45 * D.drop)) { give(id, 1); break; } /* couro só esfolando */
   }
-  if (m.def.beast && !m.minor) { const p = prof('esfolar'), ch = .05 + .02 * p.l, nx = p.l >= 20 ? 2 : 1; gainProf('esfolar', 2); if (Math.random() < ch) give(m.def.drops[0][0], nx); if (p.l >= 10 && m.def.drops[1] && Math.random() < ch) give(m.def.drops[1][0], nx); }
   if (m.elite) { P.stats.elites++; questProgress('elite', null, 1); if (chance(.08 * D.drop)) give(randomGem(0), 1); }
   if (m.def.mini) { // mini-chefe: peça de conjunto da região + gema
     const it = giveGear(setPieceFor(G.map.id), randi(2, 3)); got.push(`<b>${GEAR[it.key].name}</b>`); give(randomGem(chance(.25) ? 1 : 0), 1); if (chance(.25)) give('pedra_protecao', 1);
