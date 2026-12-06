@@ -3,7 +3,7 @@ const ATLAS = {"cols":64,"tile":16,"count":3680,"offsets":{"T":0,"D":132,"F":264
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = '50213fcd';
+const BUILD = 'eda61829';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -118,10 +118,10 @@ const SK = {
   // novas (ajuste 6/12/2026, item 4): três ramos por classe
   brasa: { name: 'Brasa Viva', icon: 'kit_fogueira', passive: 1, desc: r => `Suas queimaduras causam +${15 * r}% de dano e duram +${(.5 * r).toFixed(1).replace('.', ',')} s.` },
   coracao: { name: 'Coração Gélido', icon: 'min_cristal', passive: 1, desc: r => `+${4 * r}% de dano de gelo. A lentidão das suas magias sobe de 50% para 65% e a Nevasca dura +1 s.` },
-  tempestade: { name: 'Tempestade Arcana', icon: 'raio', cost: 40, cd: 16, dmg: 'mag', el: 'raio', mult: r => .9 + .15 * (r - 1), desc: r => `5 raios caem em 3 s numa área de 3 m em volta do inimigo mais próximo, cada um com ${pct(SK.tempestade.mult(r))} do ATKM.` },
+  tempestade: { name: 'Tempestade Arcana', icon: 'raio', cost: 40, cd: 16, dmg: 'mag', el: 'raio', mult: r => 1.3 + .15 * (r - 1), desc: r => `5 raios caem em 3 s numa área de 3 m em volta do inimigo mais próximo, cada um com ${pct(SK.tempestade.mult(r))} do ATKM.` },
   presenca: { name: 'Presença', icon: 'coroa', passive: 1, desc: r => `Inimigos a até 4 m de você causam −${3 * r}% de dano.` },
   bandeira: { name: 'Bandeira de Batalha', icon: 'grito', cost: 25, cd: 20, buff: r => .1 + .03 * (r - 1), desc: r => `Crava uma bandeira por 8 s. Dentro da área (3 m): +${pct(SK.bandeira.buff(r))} de ATK e recupera 1% da vida por segundo.` },
-  inabalavel: { name: 'Inabalável', icon: 'nucleo', passive: 1, desc: r => `Imune a atordoamento. +${3 * r}% de vida máxima.` },
+  inabalavel: { name: 'Inabalável', icon: 'nucleo', passive: 1, desc: r => `Imune a atordoar, prender, silenciar, puxar e empurrar. +${3 * r}% de vida máxima.` },
   predador: { name: 'Predador', icon: 'lobo', passive: 1, desc: r => `+${5 * r}% de dano em elites, mini-chefes e chefes.` },
   vento: { name: 'Vento Veloz', icon: 'asa', passive: 1, desc: r => `+${3 * r}% de velocidade e a esquiva recarrega ${6 * r}% mais rápido.` },
   certeiro: { name: 'Tiro Certeiro', icon: 'perfura', cost: 30, cd: 14, dmg: 'fis', heavy: 2, mult: r => 4 + .5 * (r - 1), desc: r => `Carrega 1,2 s (dá para andar) e dispara uma flecha de ${pct(SK.certeiro.mult(r))} do ATK que ignora metade da DEF.` },
@@ -1380,7 +1380,7 @@ function applyP(kind, t, v) {
   if (kind === 'poison') { if (fx.immPoison) return; const s = P.status.poison || { stacks: 0, t: 0, dps: 0 }; s.stacks = Math.min(5, s.stacks + 1); s.t = 4; s.dps = Math.max(s.dps, v || 2); P.status.poison = s; return; }
   if ((kind === 'slow' || kind === 'freeze') && fx.immSlow) return;
   if (kind === 'burn') { P.status.burn = { t, dps: v || 2 }; return; }
-  if (kind === 'stun' && rankOf('inabalavel')) { floatText(P.x, P.y - 26, 'Inabalável', '#feae34', .8); return; }
+  if ((kind === 'stun' || kind === 'root' || kind === 'silence') && rankOf('inabalavel')) { floatText(P.x, P.y - 26, 'Inabalável', '#feae34', .8); return; }
   P.status[kind] = Math.max(P.status[kind] || 0, t);
 }
 function hurtPlayer(m, mult, type, o = {}) {
@@ -1431,8 +1431,8 @@ function hitMob(m, mult, type, el, o = {}) {
   if (crit) d *= P.st.critDmg + (o.critBonus || 0);
   if (type !== 'mista') d *= type === 'mag' ? 100 / (100 + m.res) : 100 / (100 + m.defv * (1 - (o.pen || 0))); /* pen: Tiro Certeiro ignora metade da DEF */
   else d *= 100 / (100 + (m.defv + m.res) / 2);
-  if (el) { // vantagem elemental; Encharcado (Nevasca na maestria 10) conta como Água
-    const tp = m.soaked > 0 ? 'agua' : m.def.tp, f = (ELX[el] || {})[tp] || 1; d *= f;
+  if (el) { // vantagem elemental; Encharcado (Nevasca/Prisão na maestria 10) conta como Água só para o Raio
+    const tp = m.soaked > 0 && el === 'raio' ? 'agua' : m.def.tp, f = (ELX[el] || {})[tp] || 1; d *= f;
     if (f !== 1 && !(G.time < (m.elT || 0))) { m.elT = G.time + .5; floatText(m.x, m.y - m.h - 10, f > 1 ? 'Eficaz!' : 'Resiste', f > 1 ? '#ffe45c' : '#9a9aa6', .75); }
     if (el === 'gelo') d *= 1 + .04 * rankOf('coracao'); }
   if (rankOf('predador') && (m.elite || m.def.boss || m.def.mini)) d *= 1 + .05 * rankOf('predador'); /* Predador (ramo Caçador) */
@@ -1581,7 +1581,7 @@ const CAST = {
     const T = tele('circle', { x: cx, y: cy, r: 46 * A, life: .9, color: 0xff8a3a });
     const rock = G.scene.add.sprite(cx + 60, cy - 160, 'fx_p_fire', 0).setScale(2.6 * mVis('meteoro')).setDepth(5e5 + 1).play('fx_p_fire_loop'); rock.setRotation(Math.atan2(160, -60) + Math.PI / 2);
     G.fx.push({ g: rock, upd: dt => { rock.x += (cx - rock.x) * dt * 6; rock.y += (cy - rock.y) * dt * 6; if (Math.random() < .6) burst(rock.x, rock.y, 0xffa040, 1, 10, 10, .3, 2); return T.t < .88; } });
-    T.done = () => { for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 46 * A + m.r) hitMob(m, mult, 'mag', 'fogo', { heavy: 2, skill: 'meteoro', dot: { dps: playerAtk('mag') * .3, t: 3, col: '#ff9a4a' }, col: 0xff6a2a }); fxPlay('explo', cx, cy - 14, { scale: 2.4 * A }); mFlair('meteoro', cx, cy, 46 * A, 0xff8a3a); fxPlay('flam', cx - 18, cy - 6); fxPlay('flam', cx + 16, cy - 4); G.shake = .5; sfx('boom');  if (P.st.uq.brasa || m10('meteoro')) area({ x: cx, y: cy, r: 40, life: 3, color: 0xff6a2a, owner: 'p', mult: .25, dtype: 'mag', el: 'fogo', skill: 'meteoro', colTxt: 0xff8a3a, mult: P.st.uq.brasa ? .25 : .3 * mDmg('meteoro') }); };
+    T.done = () => { for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 46 * A + m.r) hitMob(m, mult, 'mag', 'fogo', { heavy: 2, skill: 'meteoro', dot: { dps: playerAtk('mag') * .3, t: 3, col: '#ff9a4a' }, col: 0xff6a2a }); fxPlay('explo', cx, cy - 14, { scale: 2.4 * A }); mFlair('meteoro', cx, cy, 46 * A, 0xff8a3a); fxPlay('flam', cx - 18, cy - 6); fxPlay('flam', cx + 16, cy - 4); G.shake = .5; sfx('boom');  if (P.st.uq.brasa || m10('meteoro')) area({ x: cx, y: cy, r: 40, life: 3, color: 0xff6a2a, owner: 'p', mult: .25, dtype: 'mag', el: 'fogo', skill: 'meteoro', colTxt: 0xff8a3a, mult: (P.st.uq.brasa ? .25 : 0) + (m10('meteoro') ? .3 * mDmg('meteoro') : 0) }); };
     P.atkAnim = .4; P.atkKind = 'cast'; sfx('cast'); return true;
   },
   multi(r) { const t = nearestMob(180 * P.st.range); if (t) faceTo(t.x, t.y - 4); const n = SK.multi.n(r), sp = .9, mult = SK.multi.mult(r) * mDmg('multi'); for (let i = 0; i < n; i++) { const a = P.face - sp / 2 + sp * i / (n - 1); shoot({ x: P.x, y: P.y - 8, a, speed: 290, range: 170 * P.st.range, owner: 'p', fx: 'p_arrow', mult, dtype: 'fis', opts: { arrow: 1, skill: 'multi' }, onHit: 'arrow', pierce: m10('multi') ? 1 : 0, pierceN: m10('multi') ? 1 : undefined }); } P.atkAnim = .3; P.atkKind = 'cast'; sfx('bow'); return true; },
@@ -1738,6 +1738,7 @@ function updatePlayer(dt) {
     }
   }
   updateCast(dt, moving && moveVec().m > .5);
+  if (P.pull && rankOf('inabalavel')) P.pull = null; /* Inabalável: não é puxado nem empurrado */
   if (P.pull) { const pl = P.pull; pl.t -= dt; moveEnt(P, (pl.x - P.x) * dt * 7, (pl.y - P.y) * dt * 7, PR); if (pl.t <= 0) P.pull = null; }
   if (P.buf && !P.dash) { const b = P.buf; P.buf = null; if ((b.t -= dt) > 0) tryCast(b.id); } else if (P.buf) P.buf.t -= dt;
   if (G.atkHeld) tryCast('basic');
@@ -1794,7 +1795,7 @@ function makeMob(type, lvl, x, y, o = {}) {
   const s = mobStats(type, lvl, elite), mdiff = P.diff;
   if (o.mini) { // mini-chefe: no máximo 40% da vida do chefe da região; ataque 1,2× o comum mais forte
     const reg = Object.keys(MINIS).find(k => MINIS[k] === o.mini), B = REGIONS[reg].boss;
-    s.maxhp = Math.round(Math.min(s.maxhp * o.mini.hp, .4 * mobStats(B, BOSS_LVL[B], null).maxhp)); s.atk = 1.2 * refAtk(reg, lvl); s.xp *= 5; }
+    s.maxhp = Math.round(Math.min(s.maxhp * o.mini.hp, .4 * mobStats(B, BOSS_LVL[B], null).maxhp)); s.atk = 1.2 * refAtk(reg, lvl); /* 1,2 e não 1,15: com 1,15 o mini das Ruínas ficava abaixo do elite (86 × 87) */ s.xp *= 5; }
   const scale = (def.scale || 1) * (elite ? 1.3 : 1) * (o.scale || 1);
   const m = Object.assign({ type, def, lvl, x, y, home: { x, y }, state: def.ai === 'ambush' ? 'hidden' : def.static ? 'chase' : 'idle', t: 0, cd: rand(0, 1), wt: rand(.5, 3), face: 0, slow: 0, stun: 0, root: 0, freeze: 0, dots: [], dotT: .5, flash: 0, kx: 0, ky: 0,
     r: 6 * scale, h: 14 * scale, scale, elite, affix: elite, camp: o.camp, minion: o.minion, buff: 0, lastHit: 99, guard: def.ai === 'shield', guardBroken: 0, postureMax: def.posture ? def.posture * (def.boss ? 1 : 1 + .1 * (lvl - 1)) : 0, phase: 0, anim: rand(0, 6) }, s);
@@ -2084,6 +2085,7 @@ function updateMob(m, dt) {
   const far = m.dp > 420; m.sprite.setVisible(!far && !(m.untargetable && m.state !== 'hidden'));
   if (far && m.state === 'idle') return;
   m.anim += dt; m.moving = false; m.flash -= dt; m.lastHit += dt; m.cd -= dt; if (m.buff > 0) m.buff -= dt;
+  if (m.dots.length && m.invuln) m.dots = []; /* protegido: queimadura e veneno não passam */
   if (m.dots.length) { m.dotT -= dt; if (m.dotT <= 0) { m.dotT = .5; let tot = 0, col = '#ff9a4a'; for (const d of m.dots) { tot += d.dps * .5; d.t -= .5; col = d.col; } m.dots = m.dots.filter(d => d.t > 0); tot = Math.max(1, Math.round(tot)); m.hp -= tot; floatText(m.x, m.y - m.h * .8, tot, col, .8); if (m.hp <= 0) { killMob(m); return; } } }
   if (m.affix && m.affix.regenerante && m.lastHit > 3) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .02 * dt);
   /* proteção do Lich: conferida a cada quadro, em qualquer estado (antes só dentro da IA, e o chefe podia ficar "Imune" para sempre) */
@@ -2261,8 +2263,8 @@ function placeTrap(r, x, y) { const tr = { x, y, mult: SK.armadilha.mult(r) * mD
 /* corpo do animal para esfolar: 30 s, no máximo 10 no mapa (ajuste 6/12/2026, item 8) */
 function dropCarcass(m) {
   const s = m.sprite, spr = G.scene.add.sprite(m.x, m.y - 3, s.texture.key, s.frame.name).setScale(s.scaleX, s.scaleY).setAngle(90).setTint(0x8a7a70).setAlpha(.9).setDepth(m.y - 12);
-  G.carcass.push({ type: m.type, x: m.x, y: m.y, t: 30, n: m.elite || m.def.mini ? 2 : 1, spr });
-  while (G.carcass.length > 10) removeCarcass(G.carcass[0]);
+  G.carcass.push({ type: m.type, name: m.def.name, x: m.x, y: m.y, t: 30, n: m.elite || m.def.mini ? 2 : 1, spr });
+  while (G.carcass.length > 10) removeCarcass(G.carcass.find(c => !(G.channel && G.channel.carcass === c)) || G.carcass[0]); /* não tira o que está sendo esfolado */
 }
 function removeCarcass(c) { const i = G.carcass.indexOf(c); if (i >= 0) G.carcass.splice(i, 1); if (c.spr && c.spr.active) c.spr.destroy(); c.done = 1; }
 
@@ -2422,7 +2424,7 @@ function interactLabel(o) {
   if (o.kind === 'plot') return { icon: 'i_Seed1', text: 'Canteiro' };
   if (o.kind === 'way') return { icon: 'ND:43', text: 'Pedra-guia' };
   if (o.kind === 'fire') return { icon: 'fogueira', text: 'Fogueira' };
-  if (o.kind === 'carcass') return { icon: ITEMS[HIDE[o.c.type][0]].icon, text: 'Esfolar ' + MOBS[o.c.type].name };
+  if (o.kind === 'carcass') return { icon: ITEMS[HIDE[o.c.type][0]].icon, text: 'Esfolar ' + (o.c.name || MOBS[o.c.type].name) };
 }
 function interact(o) {
   if (!o || P.dead) return;
@@ -2437,10 +2439,10 @@ function interact(o) {
 /* Esfolar: 1,5 s no corpo (4% mais rápido por nível), sem ferramenta */
 function skin(c) {
   if (c.done) return; const p = prof('esfolar'); faceTo(c.x, c.y);
-  startChannel({ dur: 1.5 / (1 + .04 * (p.l - 1)), label: 'Esfolando…', icon: ITEMS[HIDE[c.type][0]].icon, done: () => finishSkin(c) }); sfx('pluck');
+  startChannel({ dur: 1.5 / (1 + .04 * (p.l - 1)), label: 'Esfolando…', icon: ITEMS[HIDE[c.type][0]].icon, carcass: c, done: () => finishSkin(c) }); sfx('pluck');
 }
 function finishSkin(c) {
-  if (c.done) return; c.done = 1;
+  if (c.done) { G.toast('O corpo sumiu.'); return; } c.done = 1;
   const p = prof('esfolar'), [main, extra] = HIDE[c.type], ch = .05 + .02 * p.l, nx = p.l >= 20 ? 2 : 1; let n = c.n;
   if (Math.random() < ch) n += nx;
   addItem(main, n); const got = [`${ITEMS[main].name} ×${n}`];
@@ -2993,7 +2995,7 @@ function updateHUD() {
   const c = G.channel, ch = $('chan'); if (c) { ch.hidden = false; $('chanT').textContent = c.label; $('chanF').style.width = (100 * c.t / c.dur) + '%'; } else ch.hidden = true;
   // chefe
   const bb = $('bossbar'), bs = G.boss; const show = bs && !bs.dead && Math.hypot(bs.x - P.x, bs.y - P.y) < 260;
-  bb.hidden = !show; if (show) { const bt = `${esc(bs.def.name)}${bs.invuln ? ' · protegido' : ''} <span style="color:${MTYPE[bs.def.tp][1]}">● ${MTYPE[bs.def.tp][0]}</span>`; if ($('bossN').dataset.t !== bt) { $('bossN').dataset.t = bt; $('bossN').innerHTML = bt; } $('bossF').style.width = (100 * bs.hp / bs.maxhp) + '%'; $('bossP').style.width = bs.postureMax ? (100 * bs.posture / bs.postureMax) + '%' : '0%'; }
+  bb.hidden = !show; if (show) { const bt = `${esc(bs.def.name)}${bs.invuln ? ' · protegido' : ''}${bs.soaked > 0 ? ' · encharcado' : ''} <span style="color:${MTYPE[bs.def.tp][1]}">● ${MTYPE[bs.def.tp][0]}</span>`; if ($('bossN').dataset.t !== bt) { $('bossN').dataset.t = bt; $('bossN').innerHTML = bt; } $('bossF').style.width = (100 * bs.hp / bs.maxhp) + '%'; $('bossP').style.width = bs.postureMax ? (100 * bs.posture / bs.postureMax) + '%' : '0%'; }
   // relógio e sequência
   const night = isNight(); $('clock').innerHTML = ic(night ? 'flor_lunar' : 'T:93') + `<span>${esc(G.map.name)}</span>`;
   const sk = $('streak'); if (G.streak.t > 0 && G.streak.n > 2) { sk.hidden = false; sk.textContent = `Sequência ×${G.streak.n}  +${Math.min(30, (G.streak.n - 1) * 2)}% XP`; } else sk.hidden = true;
@@ -3202,7 +3204,7 @@ function pChar() {
     h += '<div class="cards">';
     for (const [k, d] of Object.entries(MOBS)) {
       const n = P.best[k] || 0; if (!n) { h += `<div class="card unk"><span class="ico big empty"></span><div class="cb"><h4>???</h4><div class="meta">Ainda não derrotado.</div></div></div>`; continue; }
-      h += `<div class="card">${ic(d.ico || d.spr, 'big')}<div class="cb"><h4>${esc(d.name)} · ${n} abate(s)</h4><div class="meta">${esc(d.tip || '')}</div><div class="sts"><b style="color:${MTYPE[d.tp][1]}">● ${MTYPE[d.tp][0]}</b>${typeText(d.tp) ? ' · ' + typeText(d.tp) : ''}</div>${n >= 10 ? `<div class="sts">DEF ${d.def} · RES ${d.res}${d.dmg === 'mag' ? ' · ataca com magia' : ''}</div>` : '<div class="sts small">10 abates revelam defesas e fraquezas.</div>'}${n >= 30 ? `<div class="chips">${d.drops.map(([i]) => `<span class="chip">${ic(ITEMS[i].icon)}${esc(ITEMS[i].name)}</span>`).join('')}</div>` : '<div class="sts small">30 abates revelam os drops.</div>'}</div></div>`;
+      h += `<div class="card">${ic(d.ico || d.spr, 'big')}<div class="cb"><h4>${esc(d.name)} · ${n} abate(s)</h4><div class="meta">${esc(d.tip || '')}</div><div class="sts"><b style="color:${MTYPE[d.tp][1]}">● ${MTYPE[d.tp][0]}</b>${typeText(d.tp) ? ' · ' + typeText(d.tp) : ''}</div>${n >= 10 ? `<div class="sts">DEF ${d.def} · RES ${d.res}${d.dmg === 'mag' ? ' · ataca com magia' : ''}</div>` : '<div class="sts small">10 abates revelam DEF e RES.</div>'}${n >= 30 ? `<div class="chips">${d.drops.filter(([i]) => !(HIDE[k] && i === HIDE[k][0])).map(([i]) => `<span class="chip">${ic(ITEMS[i].icon)}${esc(ITEMS[i].name)}</span>`).join('')}</div>` : '<div class="sts small">30 abates revelam os drops.</div>'}${HIDE[k] ? `<div class="sts small">Esfolar o corpo: ${esc(ITEMS[HIDE[k][0]].name)}</div>` : ''}</div></div>`;
     }
     h += '</div>';
   }
@@ -3372,7 +3374,7 @@ function panelClick(e) {
   else if (d.fire) { G.closeAll(); placeFire(); return; }
   else if (d.attr || d.attr5) { const k = d.attr || d.attr5, n = d.attr5 ? 5 : 1; if (P.free >= n) { P.attrs[k] += n; P.free -= n; calcStats(); } }
   else if (d.respec) { const c = 40 * P.lvl; if (P.gold >= c) { P.gold -= c; for (const k in P.attrs) { P.free += P.attrs[k]; P.attrs[k] = 0; } calcStats(); G.toast('Atributos redistribuídos.'); } }
-  else if (d.node) pTab.node = d.node;
+  else if (d.node) { pTab.node = d.node; setTimeout(() => { const e = document.querySelector('#pBody .detail'); if (e && innerWidth <= 760) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30); }
   else if (d.learn) { learnSkill(d.learn); }
   else if (d.bar) { const [id, i] = d.bar.split('|'); setBar(id, +i); }
   else if (d.resettree) { if (confirm(`Redefinir todas as habilidades${resetCost() ? ` por ${fmt(resetCost())} de ouro` : ' (grátis desta vez)'}?`)) resetTree(); }

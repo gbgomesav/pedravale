@@ -153,7 +153,7 @@ function interactLabel(o) {
   if (o.kind === 'plot') return { icon: 'i_Seed1', text: 'Canteiro' };
   if (o.kind === 'way') return { icon: 'ND:43', text: 'Pedra-guia' };
   if (o.kind === 'fire') return { icon: 'fogueira', text: 'Fogueira' };
-  if (o.kind === 'carcass') return { icon: ITEMS[HIDE[o.c.type][0]].icon, text: 'Esfolar ' + MOBS[o.c.type].name };
+  if (o.kind === 'carcass') return { icon: ITEMS[HIDE[o.c.type][0]].icon, text: 'Esfolar ' + (o.c.name || MOBS[o.c.type].name) };
 }
 function interact(o) {
   if (!o || P.dead) return;
@@ -168,10 +168,10 @@ function interact(o) {
 /* Esfolar: 1,5 s no corpo (4% mais rápido por nível), sem ferramenta */
 function skin(c) {
   if (c.done) return; const p = prof('esfolar'); faceTo(c.x, c.y);
-  startChannel({ dur: 1.5 / (1 + .04 * (p.l - 1)), label: 'Esfolando…', icon: ITEMS[HIDE[c.type][0]].icon, done: () => finishSkin(c) }); sfx('pluck');
+  startChannel({ dur: 1.5 / (1 + .04 * (p.l - 1)), label: 'Esfolando…', icon: ITEMS[HIDE[c.type][0]].icon, carcass: c, done: () => finishSkin(c) }); sfx('pluck');
 }
 function finishSkin(c) {
-  if (c.done) return; c.done = 1;
+  if (c.done) { G.toast('O corpo sumiu.'); return; } c.done = 1;
   const p = prof('esfolar'), [main, extra] = HIDE[c.type], ch = .05 + .02 * p.l, nx = p.l >= 20 ? 2 : 1; let n = c.n;
   if (Math.random() < ch) n += nx;
   addItem(main, n); const got = [`${ITEMS[main].name} ×${n}`];

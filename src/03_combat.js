@@ -75,7 +75,7 @@ function applyP(kind, t, v) {
   if (kind === 'poison') { if (fx.immPoison) return; const s = P.status.poison || { stacks: 0, t: 0, dps: 0 }; s.stacks = Math.min(5, s.stacks + 1); s.t = 4; s.dps = Math.max(s.dps, v || 2); P.status.poison = s; return; }
   if ((kind === 'slow' || kind === 'freeze') && fx.immSlow) return;
   if (kind === 'burn') { P.status.burn = { t, dps: v || 2 }; return; }
-  if (kind === 'stun' && rankOf('inabalavel')) { floatText(P.x, P.y - 26, 'Inabalável', '#feae34', .8); return; }
+  if ((kind === 'stun' || kind === 'root' || kind === 'silence') && rankOf('inabalavel')) { floatText(P.x, P.y - 26, 'Inabalável', '#feae34', .8); return; }
   P.status[kind] = Math.max(P.status[kind] || 0, t);
 }
 function hurtPlayer(m, mult, type, o = {}) {
@@ -126,8 +126,8 @@ function hitMob(m, mult, type, el, o = {}) {
   if (crit) d *= P.st.critDmg + (o.critBonus || 0);
   if (type !== 'mista') d *= type === 'mag' ? 100 / (100 + m.res) : 100 / (100 + m.defv * (1 - (o.pen || 0))); /* pen: Tiro Certeiro ignora metade da DEF */
   else d *= 100 / (100 + (m.defv + m.res) / 2);
-  if (el) { // vantagem elemental; Encharcado (Nevasca na maestria 10) conta como Água
-    const tp = m.soaked > 0 ? 'agua' : m.def.tp, f = (ELX[el] || {})[tp] || 1; d *= f;
+  if (el) { // vantagem elemental; Encharcado (Nevasca/Prisão na maestria 10) conta como Água só para o Raio
+    const tp = m.soaked > 0 && el === 'raio' ? 'agua' : m.def.tp, f = (ELX[el] || {})[tp] || 1; d *= f;
     if (f !== 1 && !(G.time < (m.elT || 0))) { m.elT = G.time + .5; floatText(m.x, m.y - m.h - 10, f > 1 ? 'Eficaz!' : 'Resiste', f > 1 ? '#ffe45c' : '#9a9aa6', .75); }
     if (el === 'gelo') d *= 1 + .04 * rankOf('coracao'); }
   if (rankOf('predador') && (m.elite || m.def.boss || m.def.mini)) d *= 1 + .05 * rankOf('predador'); /* Predador (ramo Caçador) */
@@ -276,7 +276,7 @@ const CAST = {
     const T = tele('circle', { x: cx, y: cy, r: 46 * A, life: .9, color: 0xff8a3a });
     const rock = G.scene.add.sprite(cx + 60, cy - 160, 'fx_p_fire', 0).setScale(2.6 * mVis('meteoro')).setDepth(5e5 + 1).play('fx_p_fire_loop'); rock.setRotation(Math.atan2(160, -60) + Math.PI / 2);
     G.fx.push({ g: rock, upd: dt => { rock.x += (cx - rock.x) * dt * 6; rock.y += (cy - rock.y) * dt * 6; if (Math.random() < .6) burst(rock.x, rock.y, 0xffa040, 1, 10, 10, .3, 2); return T.t < .88; } });
-    T.done = () => { for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 46 * A + m.r) hitMob(m, mult, 'mag', 'fogo', { heavy: 2, skill: 'meteoro', dot: { dps: playerAtk('mag') * .3, t: 3, col: '#ff9a4a' }, col: 0xff6a2a }); fxPlay('explo', cx, cy - 14, { scale: 2.4 * A }); mFlair('meteoro', cx, cy, 46 * A, 0xff8a3a); fxPlay('flam', cx - 18, cy - 6); fxPlay('flam', cx + 16, cy - 4); G.shake = .5; sfx('boom');  if (P.st.uq.brasa || m10('meteoro')) area({ x: cx, y: cy, r: 40, life: 3, color: 0xff6a2a, owner: 'p', mult: .25, dtype: 'mag', el: 'fogo', skill: 'meteoro', colTxt: 0xff8a3a, mult: P.st.uq.brasa ? .25 : .3 * mDmg('meteoro') }); };
+    T.done = () => { for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 46 * A + m.r) hitMob(m, mult, 'mag', 'fogo', { heavy: 2, skill: 'meteoro', dot: { dps: playerAtk('mag') * .3, t: 3, col: '#ff9a4a' }, col: 0xff6a2a }); fxPlay('explo', cx, cy - 14, { scale: 2.4 * A }); mFlair('meteoro', cx, cy, 46 * A, 0xff8a3a); fxPlay('flam', cx - 18, cy - 6); fxPlay('flam', cx + 16, cy - 4); G.shake = .5; sfx('boom');  if (P.st.uq.brasa || m10('meteoro')) area({ x: cx, y: cy, r: 40, life: 3, color: 0xff6a2a, owner: 'p', mult: .25, dtype: 'mag', el: 'fogo', skill: 'meteoro', colTxt: 0xff8a3a, mult: (P.st.uq.brasa ? .25 : 0) + (m10('meteoro') ? .3 * mDmg('meteoro') : 0) }); };
     P.atkAnim = .4; P.atkKind = 'cast'; sfx('cast'); return true;
   },
   multi(r) { const t = nearestMob(180 * P.st.range); if (t) faceTo(t.x, t.y - 4); const n = SK.multi.n(r), sp = .9, mult = SK.multi.mult(r) * mDmg('multi'); for (let i = 0; i < n; i++) { const a = P.face - sp / 2 + sp * i / (n - 1); shoot({ x: P.x, y: P.y - 8, a, speed: 290, range: 170 * P.st.range, owner: 'p', fx: 'p_arrow', mult, dtype: 'fis', opts: { arrow: 1, skill: 'multi' }, onHit: 'arrow', pierce: m10('multi') ? 1 : 0, pierceN: m10('multi') ? 1 : undefined }); } P.atkAnim = .3; P.atkKind = 'cast'; sfx('bow'); return true; },
@@ -433,6 +433,7 @@ function updatePlayer(dt) {
     }
   }
   updateCast(dt, moving && moveVec().m > .5);
+  if (P.pull && rankOf('inabalavel')) P.pull = null; /* Inabalável: não é puxado nem empurrado */
   if (P.pull) { const pl = P.pull; pl.t -= dt; moveEnt(P, (pl.x - P.x) * dt * 7, (pl.y - P.y) * dt * 7, PR); if (pl.t <= 0) P.pull = null; }
   if (P.buf && !P.dash) { const b = P.buf; P.buf = null; if ((b.t -= dt) > 0) tryCast(b.id); } else if (P.buf) P.buf.t -= dt;
   if (G.atkHeld) tryCast('basic');
@@ -489,7 +490,7 @@ function makeMob(type, lvl, x, y, o = {}) {
   const s = mobStats(type, lvl, elite), mdiff = P.diff;
   if (o.mini) { // mini-chefe: no máximo 40% da vida do chefe da região; ataque 1,2× o comum mais forte
     const reg = Object.keys(MINIS).find(k => MINIS[k] === o.mini), B = REGIONS[reg].boss;
-    s.maxhp = Math.round(Math.min(s.maxhp * o.mini.hp, .4 * mobStats(B, BOSS_LVL[B], null).maxhp)); s.atk = 1.2 * refAtk(reg, lvl); s.xp *= 5; }
+    s.maxhp = Math.round(Math.min(s.maxhp * o.mini.hp, .4 * mobStats(B, BOSS_LVL[B], null).maxhp)); s.atk = 1.2 * refAtk(reg, lvl); /* 1,2 e não 1,15: com 1,15 o mini das Ruínas ficava abaixo do elite (86 × 87) */ s.xp *= 5; }
   const scale = (def.scale || 1) * (elite ? 1.3 : 1) * (o.scale || 1);
   const m = Object.assign({ type, def, lvl, x, y, home: { x, y }, state: def.ai === 'ambush' ? 'hidden' : def.static ? 'chase' : 'idle', t: 0, cd: rand(0, 1), wt: rand(.5, 3), face: 0, slow: 0, stun: 0, root: 0, freeze: 0, dots: [], dotT: .5, flash: 0, kx: 0, ky: 0,
     r: 6 * scale, h: 14 * scale, scale, elite, affix: elite, camp: o.camp, minion: o.minion, buff: 0, lastHit: 99, guard: def.ai === 'shield', guardBroken: 0, postureMax: def.posture ? def.posture * (def.boss ? 1 : 1 + .1 * (lvl - 1)) : 0, phase: 0, anim: rand(0, 6) }, s);
@@ -779,6 +780,7 @@ function updateMob(m, dt) {
   const far = m.dp > 420; m.sprite.setVisible(!far && !(m.untargetable && m.state !== 'hidden'));
   if (far && m.state === 'idle') return;
   m.anim += dt; m.moving = false; m.flash -= dt; m.lastHit += dt; m.cd -= dt; if (m.buff > 0) m.buff -= dt;
+  if (m.dots.length && m.invuln) m.dots = []; /* protegido: queimadura e veneno não passam */
   if (m.dots.length) { m.dotT -= dt; if (m.dotT <= 0) { m.dotT = .5; let tot = 0, col = '#ff9a4a'; for (const d of m.dots) { tot += d.dps * .5; d.t -= .5; col = d.col; } m.dots = m.dots.filter(d => d.t > 0); tot = Math.max(1, Math.round(tot)); m.hp -= tot; floatText(m.x, m.y - m.h * .8, tot, col, .8); if (m.hp <= 0) { killMob(m); return; } } }
   if (m.affix && m.affix.regenerante && m.lastHit > 3) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .02 * dt);
   /* proteção do Lich: conferida a cada quadro, em qualquer estado (antes só dentro da IA, e o chefe podia ficar "Imune" para sempre) */
@@ -956,7 +958,7 @@ function placeTrap(r, x, y) { const tr = { x, y, mult: SK.armadilha.mult(r) * mD
 /* corpo do animal para esfolar: 30 s, no máximo 10 no mapa (ajuste 6/12/2026, item 8) */
 function dropCarcass(m) {
   const s = m.sprite, spr = G.scene.add.sprite(m.x, m.y - 3, s.texture.key, s.frame.name).setScale(s.scaleX, s.scaleY).setAngle(90).setTint(0x8a7a70).setAlpha(.9).setDepth(m.y - 12);
-  G.carcass.push({ type: m.type, x: m.x, y: m.y, t: 30, n: m.elite || m.def.mini ? 2 : 1, spr });
-  while (G.carcass.length > 10) removeCarcass(G.carcass[0]);
+  G.carcass.push({ type: m.type, name: m.def.name, x: m.x, y: m.y, t: 30, n: m.elite || m.def.mini ? 2 : 1, spr });
+  while (G.carcass.length > 10) removeCarcass(G.carcass.find(c => !(G.channel && G.channel.carcass === c)) || G.carcass[0]); /* não tira o que está sendo esfolado */
 }
 function removeCarcass(c) { const i = G.carcass.indexOf(c); if (i >= 0) G.carcass.splice(i, 1); if (c.spr && c.spr.active) c.spr.destroy(); c.done = 1; }

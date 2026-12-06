@@ -114,7 +114,7 @@ function updateHUD() {
   const c = G.channel, ch = $('chan'); if (c) { ch.hidden = false; $('chanT').textContent = c.label; $('chanF').style.width = (100 * c.t / c.dur) + '%'; } else ch.hidden = true;
   // chefe
   const bb = $('bossbar'), bs = G.boss; const show = bs && !bs.dead && Math.hypot(bs.x - P.x, bs.y - P.y) < 260;
-  bb.hidden = !show; if (show) { const bt = `${esc(bs.def.name)}${bs.invuln ? ' · protegido' : ''} <span style="color:${MTYPE[bs.def.tp][1]}">● ${MTYPE[bs.def.tp][0]}</span>`; if ($('bossN').dataset.t !== bt) { $('bossN').dataset.t = bt; $('bossN').innerHTML = bt; } $('bossF').style.width = (100 * bs.hp / bs.maxhp) + '%'; $('bossP').style.width = bs.postureMax ? (100 * bs.posture / bs.postureMax) + '%' : '0%'; }
+  bb.hidden = !show; if (show) { const bt = `${esc(bs.def.name)}${bs.invuln ? ' · protegido' : ''}${bs.soaked > 0 ? ' · encharcado' : ''} <span style="color:${MTYPE[bs.def.tp][1]}">● ${MTYPE[bs.def.tp][0]}</span>`; if ($('bossN').dataset.t !== bt) { $('bossN').dataset.t = bt; $('bossN').innerHTML = bt; } $('bossF').style.width = (100 * bs.hp / bs.maxhp) + '%'; $('bossP').style.width = bs.postureMax ? (100 * bs.posture / bs.postureMax) + '%' : '0%'; }
   // relógio e sequência
   const night = isNight(); $('clock').innerHTML = ic(night ? 'flor_lunar' : 'T:93') + `<span>${esc(G.map.name)}</span>`;
   const sk = $('streak'); if (G.streak.t > 0 && G.streak.n > 2) { sk.hidden = false; sk.textContent = `Sequência ×${G.streak.n}  +${Math.min(30, (G.streak.n - 1) * 2)}% XP`; } else sk.hidden = true;
@@ -323,7 +323,7 @@ function pChar() {
     h += '<div class="cards">';
     for (const [k, d] of Object.entries(MOBS)) {
       const n = P.best[k] || 0; if (!n) { h += `<div class="card unk"><span class="ico big empty"></span><div class="cb"><h4>???</h4><div class="meta">Ainda não derrotado.</div></div></div>`; continue; }
-      h += `<div class="card">${ic(d.ico || d.spr, 'big')}<div class="cb"><h4>${esc(d.name)} · ${n} abate(s)</h4><div class="meta">${esc(d.tip || '')}</div><div class="sts"><b style="color:${MTYPE[d.tp][1]}">● ${MTYPE[d.tp][0]}</b>${typeText(d.tp) ? ' · ' + typeText(d.tp) : ''}</div>${n >= 10 ? `<div class="sts">DEF ${d.def} · RES ${d.res}${d.dmg === 'mag' ? ' · ataca com magia' : ''}</div>` : '<div class="sts small">10 abates revelam defesas e fraquezas.</div>'}${n >= 30 ? `<div class="chips">${d.drops.map(([i]) => `<span class="chip">${ic(ITEMS[i].icon)}${esc(ITEMS[i].name)}</span>`).join('')}</div>` : '<div class="sts small">30 abates revelam os drops.</div>'}</div></div>`;
+      h += `<div class="card">${ic(d.ico || d.spr, 'big')}<div class="cb"><h4>${esc(d.name)} · ${n} abate(s)</h4><div class="meta">${esc(d.tip || '')}</div><div class="sts"><b style="color:${MTYPE[d.tp][1]}">● ${MTYPE[d.tp][0]}</b>${typeText(d.tp) ? ' · ' + typeText(d.tp) : ''}</div>${n >= 10 ? `<div class="sts">DEF ${d.def} · RES ${d.res}${d.dmg === 'mag' ? ' · ataca com magia' : ''}</div>` : '<div class="sts small">10 abates revelam DEF e RES.</div>'}${n >= 30 ? `<div class="chips">${d.drops.filter(([i]) => !(HIDE[k] && i === HIDE[k][0])).map(([i]) => `<span class="chip">${ic(ITEMS[i].icon)}${esc(ITEMS[i].name)}</span>`).join('')}</div>` : '<div class="sts small">30 abates revelam os drops.</div>'}${HIDE[k] ? `<div class="sts small">Esfolar o corpo: ${esc(ITEMS[HIDE[k][0]].name)}</div>` : ''}</div></div>`;
     }
     h += '</div>';
   }
@@ -493,7 +493,7 @@ function panelClick(e) {
   else if (d.fire) { G.closeAll(); placeFire(); return; }
   else if (d.attr || d.attr5) { const k = d.attr || d.attr5, n = d.attr5 ? 5 : 1; if (P.free >= n) { P.attrs[k] += n; P.free -= n; calcStats(); } }
   else if (d.respec) { const c = 40 * P.lvl; if (P.gold >= c) { P.gold -= c; for (const k in P.attrs) { P.free += P.attrs[k]; P.attrs[k] = 0; } calcStats(); G.toast('Atributos redistribuídos.'); } }
-  else if (d.node) pTab.node = d.node;
+  else if (d.node) { pTab.node = d.node; setTimeout(() => { const e = document.querySelector('#pBody .detail'); if (e && innerWidth <= 760) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30); }
   else if (d.learn) { learnSkill(d.learn); }
   else if (d.bar) { const [id, i] = d.bar.split('|'); setBar(id, +i); }
   else if (d.resettree) { if (confirm(`Redefinir todas as habilidades${resetCost() ? ` por ${fmt(resetCost())} de ouro` : ' (grátis desta vez)'}?`)) resetTree(); }

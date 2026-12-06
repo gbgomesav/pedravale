@@ -98,6 +98,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .act{position:absolute;border-radius:50%;padding:0;background:var(--navy);border:3px solid var(--ink);box-shadow:inset 0 -5px 0 rgba(0,0,0,.35),inset 0 0 0 2px var(--slate);display:grid;place-items:center;touch-action:none;color:var(--white)}
 .act::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(rgba(10,6,14,.72) calc(var(--cd,0)*360deg),transparent 0);pointer-events:none}
 .act em:empty{display:none}
+.sk em{font-size:11px;height:14px;line-height:13px;min-width:18px;top:-4px;left:-4px}
 .act em{position:absolute;top:-6px;left:-6px;min-width:22px;height:18px;padding:0 3px;background:var(--ink);color:var(--gold);font-style:normal;font-size:14px;line-height:16px;z-index:1}
 .act small{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);font-size:14px;color:var(--sky);text-shadow:1px 1px 0 var(--ink);white-space:nowrap;z-index:1}
 .act .lk{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,6,14,.6);border-radius:50%;z-index:2}
@@ -161,6 +162,7 @@ body.pop #toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
 .up{color:#2f8a3a}.dn{color:#c0302a}
 .q0{color:var(--q0)}.q1{color:var(--q1)}.q2{color:var(--q2)}.q3{color:var(--q3)}
 .tag{font-size:14px;background:var(--ink);color:var(--gold);padding:0 4px}.tag.ok{background:#2c6e3f;color:#d9ffe0}
+button,input,textarea,select{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
 .chip{display:inline-flex;align-items:center;gap:3px;padding:1px 6px 1px 2px;background:#fbecd2;border:2px solid var(--ink);font-size:15px;color:var(--ink)}
 .chip .ico{width:20px;height:20px}
@@ -183,6 +185,9 @@ button.chip{min-height:30px}button.chip.on{background:var(--gold)}
 .mbar{display:grid;gap:3px;font-size:15px;color:#6a5058;margin:4px 0}
 .treewrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
 @media (max-width:760px){.treewrap{grid-template-columns:minmax(0,1fr)}}
+@media (orientation:landscape) and (max-width:760px){#bossbar{top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;width:44vw}#bossbar b{font-size:15px}}
+.treewrap .detail{position:sticky;top:0;align-self:start}
+.node .nm{font-size:13px}
 .tree{position:relative;height:360px;max-width:440px;width:100%;margin:0 auto}
 .tree svg.lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .tier{position:absolute;left:0;font-size:13px;color:#8a6a58}

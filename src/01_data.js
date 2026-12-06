@@ -52,10 +52,10 @@ const SK = {
   // novas (ajuste 6/12/2026, item 4): três ramos por classe
   brasa: { name: 'Brasa Viva', icon: 'kit_fogueira', passive: 1, desc: r => `Suas queimaduras causam +${15 * r}% de dano e duram +${(.5 * r).toFixed(1).replace('.', ',')} s.` },
   coracao: { name: 'Coração Gélido', icon: 'min_cristal', passive: 1, desc: r => `+${4 * r}% de dano de gelo. A lentidão das suas magias sobe de 50% para 65% e a Nevasca dura +1 s.` },
-  tempestade: { name: 'Tempestade Arcana', icon: 'raio', cost: 40, cd: 16, dmg: 'mag', el: 'raio', mult: r => .9 + .15 * (r - 1), desc: r => `5 raios caem em 3 s numa área de 3 m em volta do inimigo mais próximo, cada um com ${pct(SK.tempestade.mult(r))} do ATKM.` },
+  tempestade: { name: 'Tempestade Arcana', icon: 'raio', cost: 40, cd: 16, dmg: 'mag', el: 'raio', mult: r => 1.3 + .15 * (r - 1), desc: r => `5 raios caem em 3 s numa área de 3 m em volta do inimigo mais próximo, cada um com ${pct(SK.tempestade.mult(r))} do ATKM.` },
   presenca: { name: 'Presença', icon: 'coroa', passive: 1, desc: r => `Inimigos a até 4 m de você causam −${3 * r}% de dano.` },
   bandeira: { name: 'Bandeira de Batalha', icon: 'grito', cost: 25, cd: 20, buff: r => .1 + .03 * (r - 1), desc: r => `Crava uma bandeira por 8 s. Dentro da área (3 m): +${pct(SK.bandeira.buff(r))} de ATK e recupera 1% da vida por segundo.` },
-  inabalavel: { name: 'Inabalável', icon: 'nucleo', passive: 1, desc: r => `Imune a atordoamento. +${3 * r}% de vida máxima.` },
+  inabalavel: { name: 'Inabalável', icon: 'nucleo', passive: 1, desc: r => `Imune a atordoar, prender, silenciar, puxar e empurrar. +${3 * r}% de vida máxima.` },
   predador: { name: 'Predador', icon: 'lobo', passive: 1, desc: r => `+${5 * r}% de dano em elites, mini-chefes e chefes.` },
   vento: { name: 'Vento Veloz', icon: 'asa', passive: 1, desc: r => `+${3 * r}% de velocidade e a esquiva recarrega ${6 * r}% mais rápido.` },
   certeiro: { name: 'Tiro Certeiro', icon: 'perfura', cost: 30, cd: 14, dmg: 'fis', heavy: 2, mult: r => 4 + .5 * (r - 1), desc: r => `Carrega 1,2 s (dá para andar) e dispara uma flecha de ${pct(SK.certeiro.mult(r))} do ATK que ignora metade da DEF.` },
