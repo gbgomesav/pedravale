@@ -17,7 +17,8 @@ Leia isto em vez de reconstruir a conversa. Datas: novembro–dezembro de 2026.
    2ª auditoria (C1 contratos acumulando, C2 Pesadelo mais rápido que Normal etc.), todos corrigidos e reverificados.
 7. **v2.3:** salvamento automático na nuvem do Claude (capacidade `db`), imagem do cartão na galeria.
 8. **v2.4:** tela inicial com "Novo jogo" / "Carregar jogo"; Menu › "Salvar em arquivo" (menu Compartilhar do iPhone → Arquivos; no PC baixa). Carregar abre o seletor do app Arquivos (`accept` só de .json/.txt) e reconhece o mesmo herói pelo `cid`; pede confirmação se o save do aparelho for mais recente. Teste: `tests/save_arquivo.js`. Web não escolhe a pasta inicial do seletor: o iPhone abre na última pasta usada.
-9. **Pendente:** GitHub Pages (dono precisa criar repo e dar acesso) e instalação offline no iPhone.
+9. **Skill `pedravale-ajustes` (6/12/2026):** todo pedido de ajuste vira especificação item por item em `ajustes/`, com resumo no chat e espera do OK do dono antes de mexer em `src/` (decisão do dono). Testada com 3 pedidos: 100% dos critérios com a skill contra 60% sem.
+10. **Pendente:** GitHub Pages (dono precisa criar repo e dar acesso) e instalação offline no iPhone.
 
 ## Decisões do dono (não reabrir)
 
