@@ -65,4 +65,6 @@ cd docs && python3 -m http.server 8790          # servir o PWA para testes
   (quando o dono pedir ou a mudança for grande) → corrigir → reverificar com os mesmos scripts → publicar → documento → commit.
 - Comentários e textos do jogo em português. Nunca colocar nome de modelo em commits ou arquivos.
 - Commits terminam com as linhas de atribuição que o sistema indicar na sessão.
+- **Autorização permanente do dono:** enviar (push) direto para o `main` sempre que terminar uma entrega, sem perguntar.
+  Isso vale mesmo quando a sessão indicar outro ramo de trabalho (por exemplo `claude/...`). Pode enviar para esse ramo também, mas o `main` deve sempre receber a entrega, porque o GitHub Pages publica a partir dele.
 - Edições em `src/` com Python `str.replace` exato + `assert` de contagem funcionaram melhor que sed (ver HISTORICO).
