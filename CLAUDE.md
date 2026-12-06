@@ -23,8 +23,9 @@ Leia `HISTORICO.md` antes de começar: lá estão as decisões já tomadas e os 
   Capacidades declaradas: `{db: {}, user: {}}` (salvamento na nuvem). Omitir `capabilities` num republish mantém.
 - Documento de acompanhamento (Claude Docs): https://claude.ai/artifact/2iLx2PhPc87CTH1sxG4GWG
   (projeto `0ddeed52-ee1f-42d2-97d6-7a3b2f551c05`). Atualizar a cada entrega.
-- GitHub Pages: ainda não existe. O dono precisa criar o repositório público `pedravale`, liberar o app do Claude em
-  claude.ai/connect-github e mandar `usuario/pedravale`. Depois: Settings → Pages → `main` / `/docs`.
+- GitHub: https://github.com/gbgomesav/pedravale (branch `main`; clone da sessão em `/home/user/pedravale`).
+  Pages: o dono liga em Settings → Pages → `main` / `/docs` → endereço `https://gbgomesav.github.io/pedravale/`.
+  Ligar o Pages pela API foi negado pelo modo automático da sessão: deixar com o dono.
 
 ## Estrutura
 
