@@ -18,7 +18,8 @@ Leia isto em vez de reconstruir a conversa. Datas: novembro–dezembro de 2026.
 7. **v2.3:** salvamento automático na nuvem do Claude (capacidade `db`), imagem do cartão na galeria.
 8. **v2.4:** tela inicial com "Novo jogo" / "Carregar jogo"; Menu › "Salvar em arquivo" (menu Compartilhar do iPhone → Arquivos; no PC baixa). Carregar abre o seletor do app Arquivos (`accept` só de .json/.txt) e reconhece o mesmo herói pelo `cid`; pede confirmação se o save do aparelho for mais recente. Teste: `tests/save_arquivo.js`. Web não escolhe a pasta inicial do seletor: o iPhone abre na última pasta usada.
 9. **Skill `pedravale-ajustes` (6/12/2026):** todo pedido de ajuste vira especificação item por item em `ajustes/`, com resumo no chat e espera do OK do dono antes de mexer em `src/` (decisão do dono). Testada com 3 pedidos: 100% dos critérios com a skill contra 60% sem.
-10. **Pendente:** GitHub Pages (dono precisa criar repo e dar acesso) e instalação offline no iPhone.
+10. **Rodada de 11 ajustes (6/12/2026)** — `ajustes/2026-12-06-rodada-11-itens.md`: Espadachim → Guerreiro; aprimoramento mais difícil/caro e com bônus maior; energia 1/s (+0,25 por 10 de INT), sem recarga fora de combate; missões em botão recolhível (tecla L); profissões com bônus e marcos; monstros sem volta/cura; passivas de classe; erva-doce com desenho próprio; estações completas; Nevasca; maestria muda área e visual.
+11. **Pendente:** instalação offline no iPhone (Pages já no ar).
 
 ## Decisões do dono (não reabrir)
 
@@ -27,6 +28,10 @@ Leia isto em vez de reconstruir a conversa. Datas: novembro–dezembro de 2026.
 - Visual do herói: **cores por peça + conjunto lendário troca o personagem** (aprovado; peças trocáveis exigiriam arte LPC, com licença restritiva).
 - Som: o problema era "nem música nem efeitos" no iPhone; música foi para `<audio>`; há botão Menu > Testar som.
 - Celular do dono: **iPhone** → não há instalador nativo viável; caminho é PWA via https (GitHub Pages).
+- Aprimoramento (6/12): falha do **+7 em diante derruba 1 nível** (escolha do dono, D1 b); +10 virou meta de fim de jogo.
+- Energia (6/12): **sem recarga rápida fora de combate, nem na vila** (D4 c); 1/s no mago, 0,5/s nos outros, +0,25/s a cada 10 de INT.
+- Monstros (6/12): **não voltam para casa nem curam** ao se afastar; chefes mantêm a regra da arena.
+- Classe `esp` se chama **Guerreiro** (código interno mantido).
 
 ## Erros já cometidos e como evitar
 
@@ -46,6 +51,9 @@ Leia isto em vez de reconstruir a conversa. Datas: novembro–dezembro de 2026.
 | Lenha dava 3.375 ouro/h | Piso de 1 ouro na venda | `Math.floor`, item que vale 0 não aparece |
 | Mini-chefe farmável saindo do mapa | Timer zerava ao entrar | `P.miniDead[região]` com 5 min reais |
 | Drop contava em dobro em missões | `bus.emit('gain')` duplicado | `addItem` já emite |
+| Erva-doce "sumiu" | Nó de coleta usava o mesmo tile do mato decorativo (`NN:249`) | Nó de coleta nunca usa tile da lista de decoração (`scatterDecor`) |
+| Estação aparecendo pela metade | Segundo tile errado (meia mesa + placa) | Conferir na folha `assets/na/tiles` os dois tiles lado a lado (ex.: bancada `NH:526`+`527`) |
+| Robô de base não rodou | Servidor 8790 caiu e o robô falhou na hora | Conferir `curl` 200 antes; para comparar versões, servir cópia antiga em outra pasta (`PV_PORT` no `lib.js`) |
 | `rm -rf` com curinga bloqueado | Proteção do ambiente | Apagar arquivos por nome explícito |
 | Agente auditor parou por limite de uso | Limite de 5 h | Retomar o mesmo agente com SendMessage depois do reset |
 | Servidores locais morrem quando o contêiner reinicia | Ambiente efêmero | Subir de novo: `cd docs && python3 -m http.server 8790` |

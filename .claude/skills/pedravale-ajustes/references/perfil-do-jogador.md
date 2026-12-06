@@ -16,6 +16,9 @@ muda o resultado. Acrescente linhas novas com data quando o dono aprovar, recusa
 - Chefes devem ser luta de verdade, não morrer em segundos nem ser farmados. — inferência (aprovou vida ×3,5 e
   retorno em 10 min)
 
+- Escolheu as opções mais duras quando ofereci (6/12): falha no aprimoramento derruba nível; energia sem recarga fora de combate nem na vila. — fala (D1 b, D4 c)
+- Não quer o monstro curando ao se afastar: luta não deve "resetar" sozinha. — fala (6/12)
+
 ## Progressão e recompensa
 - Gosta de progressão longa de equipamento: aprimoramento até +10 com escolhas em +3/+6/+9, gemas, conjuntos,
   únicos de chefe. — fala (pedidos da v2.2)
@@ -24,11 +27,15 @@ muda o resultado. Acrescente linhas novas com data quando o dono aprovar, recusa
 - Missões com estrelas de 1 a 5 e recompensa proporcional. — fala
 - Gosta de sistemas de vida no mundo: coleta, árvores cortáveis, culinária, horta. — fala (escopo)
 
+- Quer que profissões e habilidades deem benefício que se veja e se sinta ao subir. — fala (6/12)
+
 ## Sensação e retorno visual
 - Quer ver o progresso acontecendo: XP subindo sobre a cabeça do herói. — fala (v2.2)
 - Câmera mais perto do herói. — fala (v2.2)
 - Herói muda de visual com o equipamento; conjunto lendário troca o personagem. — fala
 - Texto legível (trocou a fonte dos diálogos). — fala
+- Quer a tela de jogo limpa: missões não podem tampar a visão. — fala (6/12)
+- Quer magias que mudam de visual conforme a maestria. — fala (6/12)
 - Som importa: reclamou de não ter nem música nem efeitos no iPhone. — fala
 
 ## Ainda não sabemos (perguntar quando o item depender disso)

@@ -13,7 +13,7 @@ const [reg = 'vila', secs = '120'] = process.argv.slice(2);
       const a = Math.atan2(best.y * 16 + 22 - P.y, best.x * 16 + 16 - P.x); G.joy.x = Math.cos(a); G.joy.y = Math.sin(a);
     } catch (e) { CH.err = String(e); } }, 50); });
   for (;;) { await g.wait(2000); const t = await g.ev(() => G.time - CH.t0); if (t > +secs) break; }
-  const r = await g.ev(() => { clearInterval(CH.iv); G.joy.x = G.joy.y = 0; const dt = G.time - CH.t0; const got = {}; let gold = 0; for (const k of Object.keys(P.bag)) { const d = (P.bag[k] || 0) - (CH.w0[k] || 0); if (d > 0) { got[k] = d; gold += d * Math.max(1, Math.round(ITEMS[k.split('|')[0]].value * SELL)); } } return { sec: Math.round(dt), got, sellGold: gold, goldPerHour: Math.round(gold / dt * 3600), lvl: prof('lenhador').l, err: CH.err }; });
+  const r = await g.ev(() => { clearInterval(CH.iv); G.joy.x = G.joy.y = 0; const dt = G.time - CH.t0; const got = {}; let gold = 0; for (const k of Object.keys(P.bag)) { const d = (P.bag[k] || 0) - (CH.w0[k] || 0); if (d > 0) { got[k] = d; gold += d * Math.max(0, Math.floor(ITEMS[k.split('|')[0]].value * SELL)); } } return { sec: Math.round(dt), got, sellGold: gold, goldPerHour: Math.round(gold / dt * 3600), lvl: prof('lenhador').l, err: CH.err }; });
   console.log('RESULT chop', reg, JSON.stringify(r));
   await g.close();
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

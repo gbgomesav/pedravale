@@ -13,8 +13,11 @@ Sempre medir antes e depois com `tests/audit/grind.js` (e `bossfight.js` para ch
 | Vida dos monstros | `hp·(1,5 + 0,9·(8−k)/8 nos 8 primeiros níveis)·(1+0,4k)·D.hp`; ataque `(1+0,22k)`, +30% no começo | `03_combat.js` `mobStats` |
 | Dificuldades | Fácil hp .75 dmg .65 · Normal 1/1 · Difícil 1,45/1,4 · Pesadelo **1,9/1,75** (ajustado sem remedir) | `01_data.js` `DIFFS` |
 | Extras por dificuldade | `wind` (preparo do ataque) 1,15/1/0,9/0,75 · `tok` atacantes 2/3/3/4 · perda de XP ao cair 0/0/5%/10% · Pesadelo sem recuo · `killXp` 0,9/1/1,1/1,2 | `DIFFS`, `windup`, `killPlayer` |
-| Regeneração de vida | 0 em combate; 1%/s após 8 s fora (×`D.regen`); fogueira 3,5%/s; vila 6%/s | `regenTick` |
-| Energia | mago `0,6+ESP·0,07`/s; esp/arq metade + por acerto (esp +2, arq +1,5, +3 crítico); fora de combate +3%/s | `regenTick`, `gainRes` |
+| Regeneração de vida | 0 em combate (Guerreiro: 0,4%/s sempre); 1%/s após 8 s fora (×`D.regen`); fogueira 3,5%/s; vila 6%/s | `regenTick` |
+| Energia | mago 1/s, esp/arq 0,5/s, +0,25/s a cada 10 de INT, ×Mente Clara, ×comida, mago ×1,3 (passiva); esp/arq + por acerto; **sem** bônus fora de combate | `calcStats` (`mpr`), `regenTick`, `gainRes` |
+| Passivas de classe | Guerreiro 0,4% vida/s; Mago +30% regen; Arqueiro +10% dano a >96 px | `regenTick`, `calcStats`, `hitMob` |
+| Profissões | coleta +4% vel./nível, 3%/nível item extra, marcos 5/10/15/20 (`PROF_MS`); Ferreiro +0,5% chance de aprimorar/nível; Culinária +3% duração/nível; Esfolar 5%+2%/nível | `gather`, `finishGather`, `upgradeCost` |
+| Maestria | +5% dano, −2,5% recarga, −2% custo, **+4% área** por nível; visual 4/7/10 | `mDmg`, `mArea`, `mTier` |
 | Poções | recarga 12 s; vida 35%, energia 40%, maior 60% | `POT_CD`, `ITEMS` |
 | Guerreiro | +0,6% vida por golpe que acerta, +2% por abate, Grito cura 15% | `CAST.basic`, bus `kill` |
 | Chefes | vida ×3,5; presos à arena; voltam em 10 min; mago −15% contra chefes, guerreiro +25% | `BOSS_HP`, `hitMob` |
@@ -22,7 +25,7 @@ Sempre medir antes e depois com `tests/audit/grind.js` (e `bossfight.js` para ch
 | Mini-chefes | 1 por região (`MINIS`), voltam 5 min reais após derrotados | `01c_loot.js`, `updateSpawns` |
 | Ouro | monstros 0; loja paga 25% (`SELL`), item que vale 0 não vende | `gearValue`, `pShop` |
 | Contratos | estrelas 1–5 (máx. por reputação), recompensa ×1/1,6/2,4/3,5/5, "sem cair" ×1,2; calculada na entrega | `genContract`, `contractPay` |
-| Aprimoramento | +1–5 sempre; +6..+10: 80/65/50/40/30%; Pedra de Proteção; bônus em +3/+6/+9 | `UP_CHANCE`, `PERKS` |
+| Aprimoramento | 95/90/85/75/65/55/45/35/25/18% (+0,5%/nível de Ferreiro); ouro n·24·(tier+1)·(1,8 do +6); +12% base/nível + fixo em armas (`UP_FLAT`); falha do +7 em diante cai 1 nível; Pedra garante; bônus +3/+6/+9 só ativos no nível | `UP_CHANCE`, `upgradeCost`, `gearStats` |
 | Conjuração | fogo 0,6 · gelo 0,8 · raio 0,3 · meteoro 1,6 · inferno 1,2 · prisão 0,8 · arcana 0,5 · sismo 0,5 · chuva 0,6 · multi 0,25 · perfura 0,4 s; −1%/DES (até −45%); mago −15%; golpe comum atrasa, golpe >12% da vida pode interromper (50%) | `CAST_T`, `castTime`, `hurtPlayer` |
 
 Resultados de referência estão em `HISTORICO.md`. Pendência: remedir o Pesadelo depois do ajuste 1,9/1,75.
