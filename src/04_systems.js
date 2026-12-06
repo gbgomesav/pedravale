@@ -10,7 +10,7 @@ G.bossDead = {};
 
 function newPlayer(cls, name, diff, slot) {
   return {
-    v: 2, slot, name: name || CLASSES[cls].name, cls, diff, lvl: 1, xp: 0, gold: 30, attrs: { FOR: 0, INT: 0, DES: 0, VIT: 0, ESP: 0 }, free: 0, points: 1,
+    v: 2, slot, cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: name || CLASSES[cls].name, cls, diff, lvl: 1, xp: 0, gold: 30, attrs: { FOR: 0, INT: 0, DES: 0, VIT: 0, ESP: 0 }, free: 0, points: 1,
     ranks: {}, mast: {}, spec: null, specOK: 0, bag: { pocao_vida: 3, pocao_energia: 1 }, gear: [{ uid: 1, key: `w0_${cls}`, q: 0, st: Object.assign({}, GEAR[`w0_${cls}`].st), aff: [], plus: 0 }],
     eq: { arma: 1 }, uidN: 2, tools: { machado: 1, picareta: 1, foice: 1, vara: 0 }, prof: {}, buffs: {}, known: ['espetinho', 'cha_ervas', 'suco_frutas'],
     quests: { active: {}, done: {} }, contracts: { offers: [], active: [], refresh: 0, done: 0 }, daily: { date: '', list: [], streak: 0 }, rep: 0,
@@ -450,3 +450,31 @@ G.save = function (silent) {
 function loadSlot(s) { try { const j = store.get(SKEY(s)); return j ? JSON.parse(j) : null; } catch (e) { return null; } }
 const encodeSave = o => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const decodeSave = s => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
+/* ---------- save em arquivo: backup no app Arquivos do iPhone (ou Downloads no PC), funciona sem internet ---------- */
+const saveFileName = o => {
+  const nm = String(o.name || 'heroi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'heroi';
+  const d = new Date(o.savedAt || Date.now()), z = n => String(n).padStart(2, '0');
+  return `pedravale-${nm}-nv${o.lvl}-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`;
+};
+/* aceita o arquivo .json do jogo e também o código de save antigo (texto) */
+function parseSaveText(txt) {
+  const t = String(txt || '').replace(/^\uFEFF/, '').trim(); let o = null;
+  try { o = t[0] === '{' ? JSON.parse(t) : decodeSave(t); } catch (e) { o = null; }
+  return o && typeof o === 'object' && CLASSES[o.cls] && o.lvl > 0 && Array.isArray(o.gear) ? o : null;
+}
+/* devolve 'shared' (menu Compartilhar do aparelho), 'cancel' ou 'download' */
+async function exportSaveFile(o) {
+  const json = JSON.stringify(o), name = saveFileName(o);
+  const touch = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+  if (touch && navigator.share && navigator.canShare) {
+    for (const [type, nm] of [['application/json', name], ['text/plain', name.replace(/\.json$/, '.txt')]]) {
+      let f = null, ok = false; try { f = new File([json], nm, { type }); ok = navigator.canShare({ files: [f] }); } catch (e) { ok = false; }
+      if (!ok) continue;
+      try { await navigator.share({ files: [f], title: 'Save de Crônicas de Pedravale' }); return 'shared'; }
+      catch (e) { if (e && e.name === 'AbortError') return 'cancel'; G.logErr && G.logErr(e && e.message || e, 'arquivo'); break; }
+    }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+  return 'download';
+}

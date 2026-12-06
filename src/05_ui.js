@@ -342,7 +342,8 @@ function pMenu() {
     <h3>Dificuldade · ${D.name}</h3><div class="row">${Object.entries(DIFFS).map(([k, d]) => btn(d.name, `data-diff="${k}"`, k === P.diff ? '' : 'ghost', G.map.id !== 'vila')).join('')}</div><p class="note">${esc(D.desc)} ${G.map.id === 'vila' ? 'Pode trocar aqui na vila.' : 'Só dá para trocar na vila.'}</p>
     <h3>Opções</h3><div class="row">${btn('Som: ' + (G.settings.sound ? 'ligado' : 'desligado'), 'data-m="sound"', 'ghost')}${btn('Música: ' + (G.settings.music ? 'ligada' : 'desligada'), 'data-m="music"', 'ghost')}${btn('Câmera: ' + ['perto', 'média', 'longe'][G.settings.cam || 0] + ' (zoom ' + G.zoom + '×)', 'data-m="cam"', 'ghost')}${btn('Números de dano: ' + (G.settings.nums ? 'sim' : 'não'), 'data-m="nums"', 'ghost')}${btn('Botões: ' + ({ .85: 'pequenos', 1: 'médios', 1.15: 'grandes' }[G.settings.btn] || 'médios'), 'data-m="btn"', 'ghost')}</div>
     <p class="note">Controles no teclado: WASD andar · Espaço atacar · 1–5 habilidades · Shift esquivar · E interagir · H/G poções · B bolsa · C personagem · Q missões · M mapa.</p></section>
-    <section><h3>Código de save</h3><p class="note">Copie para guardar um backup ou levar o personagem para outro aparelho.</p><textarea id="exTxt" readonly>${encodeSave(serialize())}</textarea><div class="row">${btn('Copiar código', 'data-m="copy"')}<span class="note" id="copyMsg"></span></div>
+    <section><h3>Backup do save</h3><p class="note">Guarda uma cópia do personagem num arquivo. No iPhone, toque em "Salvar em Arquivos" e use sempre a mesma pasta (por exemplo, iCloud Drive › Pedravale). Para voltar a ele, use "Carregar jogo" na tela inicial.</p><div class="row">${btn('Salvar em arquivo', 'data-m="file"')}<span class="note" id="fileMsg"></span></div>
+    <h3>Código de save</h3><p class="note">Alternativa: copie o código para levar o personagem para outro aparelho.</p><textarea id="exTxt" readonly>${encodeSave(serialize())}</textarea><div class="row">${btn('Copiar código', 'data-m="copy"')}<span class="note" id="copyMsg"></span></div>
     <h3>Estatísticas</h3><dl class="stats"><div><dt>Monstros derrotados</dt><dd>${fmt(P.stats.kills)}</dd></div><div><dt>Elites</dt><dd>${P.stats.elites}</dd></div><div><dt>Itens produzidos</dt><dd>${fmt(P.stats.crafts)}</dd></div><div><dt>Tempo de jogo</dt><dd>${Math.floor(P.play / 3600)}h ${Math.floor(P.play / 60) % 60}min</dd></div></dl>
     <h3>Salvamento</h3><p class="note" id="cloudMenu">${esc(CLOUD.label())}</p>
     <h3>Som</h3><p class="note" id="sndSt">${esc(G.audioStatus())}</p><div class="row">${btn('Testar som', 'data-m="sndtest"', 'ghost')}</div><p class="note">No iPhone, se continuar mudo, confira o volume de mídia e a chave de silencioso.</p>
@@ -477,6 +478,7 @@ function panelClick(e) {
   else if (d.spec) { P.spec = d.spec; P.ranks[SPECS[d.spec].skill] = 1; calcStats(); renderActions(); G.banner(SPECS[d.spec].name, 'Nova habilidade no 5º botão'); G.save(true); }
   else if (d.travel) { G.closeAll(); startChannel({ dur: 2, label: 'Viajando…', icon: 'pedra_guia', done: () => G.gotoRegion(d.travel, 'way') }); return; }
   else if (d.m === 'save') G.save();
+  else if (d.m === 'file') { G.save(true); const o = serialize(), msg = $('fileMsg'); exportSaveFile(o).then(r => { if (msg) msg.textContent = { shared: 'Arquivo enviado.', cancel: 'Cancelado.', download: 'Arquivo baixado: ' + saveFileName(o) }[r]; }); return; }
   else if (d.m === 'recall') { G.closeAll(); G.recall(); return; }
   else if (d.m === 'title') { G.save(true); G.closeAll(); G.toTitle(); return; }
   else if (d.m === 'sound') { G.settings.sound = G.settings.sound ? 0 : 1; saveCfg(); }
@@ -575,16 +577,39 @@ function dialogClick(e) {
 /* ---------- tela inicial ---------- */
 let newSel = { cls: null, diff: 'normal', slot: 0 };
 function renderTitle() {
-  const t = $('title'); t.hidden = false;
-  let h = `<div class="twrap"><div class="logo"><small>RPG de ação em pixel art</small><h1>Crônicas de Pedravale</h1><p>Proteja a vila, cace monstros com mecânicas próprias, colete recursos, forje equipamentos e cozinhe pratos que dão poderes.</p></div><h2>Escolha um espaço de jogo</h2><div class="slots3">`;
+  const t = $('title'); t.hidden = false; const free = [0, 1, 2].find(i => !loadSlot(i));
+  let h = `<div class="twrap"><div class="logo"><small>RPG de ação em pixel art</small><h1>Crônicas de Pedravale</h1><p>Proteja a vila, cace monstros com mecânicas próprias, colete recursos, forje equipamentos e cozinhe pratos que dão poderes.</p></div><div class="tmain">${btn('Novo jogo', free === undefined ? 'data-newfull="1"' : `data-new="${free}"`, 'big')}${btn('Carregar jogo', 'data-load="1"', 'big')}</div><input type="file" id="saveFile" accept=".json,.txt,application/json,text/plain" class="fpick" tabindex="-1" aria-hidden="true"><p class="note" id="loadMsg">${G.loadMsg ? esc(G.loadMsg) : ''}</p>`;
+  if (G.pendingLoad && !loadSlot(G.pendingLoad.slot)) G.pendingLoad = null;
+  if (G.pendingLoad) { const pl = G.pendingLoad, cur = loadSlot(pl.slot); h += `<div class="sc"><div class="cb"><h4>Substituir o save deste aparelho?</h4><div class="meta">Neste aparelho: ${esc(cur.name)}, nível ${cur.lvl}, salvo em ${new Date(cur.savedAt).toLocaleString('pt-BR')}.</div><div class="meta">No arquivo: ${esc(pl.o.name)}, nível ${pl.o.lvl}, salvo em ${pl.o.savedAt ? new Date(pl.o.savedAt).toLocaleString('pt-BR') : 'data desconhecida'}.</div><div class="meta">O save deste aparelho é mais recente que o do arquivo.</div><div class="row">${btn('Carregar o arquivo mesmo assim', 'data-loadok="1"')}${btn('Cancelar', 'data-loadno="1"', 'ghost')}</div></div></div>`; }
+  h += `<h2>Salvos neste aparelho</h2><div class="slots3">`;
   for (let s = 0; s < 3; s++) {
     const d = loadSlot(s);
     h += d ? `<div class="sc">${ic(CLASSES[d.cls].sprite, 'big')}<div class="cb"><h4>${esc(d.name)}</h4><div class="meta">${CLASSES[d.cls].name} · nível ${d.lvl} · ${DIFFS[d.diff].name}</div><div class="meta">${esc(REGIONS[d.region] ? REGIONS[d.region].name : '')} · ${Math.floor((d.play || 0) / 60)} min de jogo</div><div class="row">${btn('Jogar', `data-play="${s}"`)}${btn(G.delConfirm === s ? 'Confirmar exclusão' : 'Apagar', `data-del="${s}"`, 'ghost')}</div></div></div>`
-      : `<div class="sc empty"><div class="cb"><h4>Espaço ${s + 1} vazio</h4><div class="row">${btn('Novo personagem', `data-new="${s}"`)}</div></div></div>`;
+      : `<div class="sc empty"><div class="cb"><h4>Espaço ${s + 1} vazio</h4><div class="meta">Use "Novo jogo" ou "Carregar jogo".</div></div></div>`;
   }
-  h += `</div>${CLOUD.state !== 'off' || window.claude ? `<p class="note" id="cloudSt">${esc(CLOUD.label())}</p>` : ''}<div class="row">${btn('Importar código de save', 'data-imp="1"', 'ghost')}</div><div id="impBox" hidden><textarea id="impTxt" placeholder="Cole aqui o código de save"></textarea><div class="row">${btn('Carregar no primeiro espaço livre', 'data-impgo="1"')}<span class="note" id="impMsg"></span></div></div>
+  h += `</div>${CLOUD.state !== 'off' || window.claude ? `<p class="note" id="cloudSt">${esc(CLOUD.label())}</p>` : ''}<p class="note">O jogo salva sozinho neste aparelho, mesmo sem internet. Para ter uma cópia de segurança, use Menu › Salvar em arquivo.</p><div class="row">${btn('Colar código de save', 'data-imp="1"', 'ghost')}</div><div id="impBox" hidden><textarea id="impTxt" placeholder="Cole aqui o código de save"></textarea><div class="row">${btn('Carregar no primeiro espaço livre', 'data-impgo="1"')}<span class="note" id="impMsg"></span></div></div>
   <div class="howto"><div><b>Celular</b>Arraste no lado esquerdo para andar. Botões à direita: ataque, habilidades, esquiva, interação e poções. Funciona melhor com o celular deitado.</div><div><b>Teclado</b>WASD andar · Espaço atacar · 1–5 habilidades · Shift esquiva · E interagir · B bolsa · C personagem · Q missões · M mapa</div><div><b>Créditos</b>Arte, fontes e sons de Ninja Adventure, de Pixel-boy e AAA (CC0), e Kenney (kenney.nl, CC0). Motor Phaser.</div></div></div>`;
   t.innerHTML = h;
+  $('saveFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) loadSaveFile(f); };
+}
+/* Carregar jogo: lê o arquivo escolhido no app Arquivos, põe no espaço do mesmo herói (ou no primeiro livre) e entra no jogo */
+function setLoadMsg(m) { G.loadMsg = m; const e = document.getElementById('loadMsg'); if (e) e.textContent = m; }
+async function loadSaveFile(f) {
+  let txt = ''; try { txt = await f.text(); } catch (e) { return setLoadMsg('Não foi possível ler o arquivo.'); }
+  const o = parseSaveText(txt); if (!o) return setLoadMsg(`"${f.name}" não é um save de Crônicas de Pedravale.`);
+  const slots = [0, 1, 2].map(loadSlot);
+  let s = o.cid ? slots.findIndex(d => d && d.cid === o.cid) : -1;
+  if (s < 0) s = slots.findIndex(d => d && !d.cid && !o.cid && d.name === o.name && d.cls === o.cls);
+  if (s < 0) s = slots.findIndex(d => !d);
+  if (s < 0) return setLoadMsg('Os 3 espaços deste aparelho estão ocupados. Apague um personagem abaixo e carregue de novo.');
+  const cur = slots[s];
+  if (cur && (cur.savedAt || 0) > (o.savedAt || 0)) { G.pendingLoad = { o, slot: s }; G.loadMsg = ''; renderTitle(); return; }
+  applyLoad(o, s);
+}
+function applyLoad(o, s) {
+  G.pendingLoad = null; G.loadMsg = '';
+  o.slot = s; o.savedAt = Date.now(); store.set(SKEY(s), JSON.stringify(o)); cloudPush(s, true);
+  G.startGame(loadSlot(s));
 }
 function renderNew() {
   const t = $('title');
@@ -602,11 +627,15 @@ function titleClick(e) {
   if (d.play) { G.startGame(loadSlot(+d.play)); return; }
   if (d.del) { const s = +d.del; if (G.delConfirm === s) { store.del(SKEY(s)); cloudDelete(s); G.delConfirm = null; } else G.delConfirm = s; renderTitle(); return; }
   if (d.new) { newSel = { cls: null, diff: 'normal', slot: +d.new }; renderNew(); return; }
+  if (d.load) { setLoadMsg(''); $('saveFile').click(); return; }
+  if (d.loadok) { const pl = G.pendingLoad; if (pl) applyLoad(pl.o, pl.slot); return; }
+  if (d.loadno) { G.pendingLoad = null; renderTitle(); return; }
+  if (d.newfull) { setLoadMsg('Os 3 espaços deste aparelho estão ocupados. Apague um personagem abaixo para começar outro.'); return; }
   if (d.imp) { $('impBox').hidden = !$('impBox').hidden; return; }
   if (d.impgo) { try { const o = decodeSave($('impTxt').value); if (!o || !CLASSES[o.cls] || !o.lvl) throw 0; let s = [0, 1, 2].find(i => !loadSlot(i)); if (s === undefined) { $('impMsg').textContent = 'Todos os espaços estão ocupados. Apague um.'; return; } o.slot = s; o.savedAt = Date.now(); store.set(SKEY(s), JSON.stringify(o)); cloudPush(s, true); renderTitle(); } catch (err) { $('impMsg').textContent = 'Código inválido.'; } return; }
   if (d.cls) { newSel.name = $('nmIn') ? $('nmIn').value : ''; newSel.cls = d.cls; renderNew(); return; }
   if (d.dif) { newSel.name = $('nmIn') ? $('nmIn').value : ''; newSel.diff = d.dif; renderNew(); return; }
-  if (d.back) { renderTitle(); return; }
+  if (d.back) { G.loadMsg = ''; renderTitle(); return; }
   if (d.start) { const nm = ($('nmIn').value || '').trim() || CLASSES[newSel.cls].name; const np = newPlayer(newSel.cls, nm, newSel.diff, newSel.slot); np.savedAt = Date.now(); store.set(SKEY(newSel.slot), JSON.stringify(np)); cloudPush(newSel.slot, true); G.startGame(np); }
 }
 function setupUI() {
