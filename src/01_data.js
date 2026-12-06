@@ -32,7 +32,7 @@ const SK = {
   sangue: { name: 'Sede de Sangue', icon: 'D:115', passive: 1, desc: r => `Recupera ${2 * r}% do dano causado como vida.` },
   afiada: { name: 'Lâmina Afiada', icon: 'D:107', passive: 1, desc: r => `+${3 * r}% de crítico e +${10 * r}% de dano crítico.` },
   fogo: { name: 'Bola de Fogo', icon: 'fogueira', cost: 14, cd: 4, dmg: 'mag', el: 'fogo', mult: r => 1.8 + .35 * (r - 1), desc: r => `Explode em área com ${pct(SK.fogo.mult(r))} do ATKM (fogo) e queima por 3 s.` },
-  gelo: { name: 'Nevasca', icon: 'cristal_lodo', cost: 20, cd: 9, dmg: 'mag', el: 'gelo', mult: r => .3 + .06 * (r - 1), slow: () => 1.5, desc: r => `Conjura uma nevasca de 3,3 m de raio no inimigo mais próximo por 4 s: ${pct(SK.gelo.mult(r))} do ATKM a cada 0,5 s (${pct(SK.gelo.mult(r) * 8)} no total) e deixa lento (−50%) quem estiver dentro, até 1,5 s depois de sair.` },
+  gelo: { name: 'Nevasca', icon: 'cristal_lodo', cost: 20, cd: 9, dmg: 'mag', el: 'gelo', mult: r => .3 + .06 * (r - 1), slow: () => 1.5, desc: r => `Conjura uma nevasca de ${(3.25 * mArea('gelo')).toFixed(1).replace('.', ',')} m de raio no inimigo mais próximo por 4 s: ${pct(SK.gelo.mult(r))} do ATKM a cada 0,5 s (${pct(SK.gelo.mult(r) * 8)} no total) e deixa lento (−50%) quem estiver dentro, até 1,5 s depois de sair.` },
   raio: { name: 'Raio em Cadeia', icon: 'D:129', cost: 18, cd: 5, dmg: 'mag', el: 'raio', mult: r => 1.4 + .25 * (r - 1), jumps: r => 3 + Math.floor((r - 1) / 2), desc: r => `Atinge o inimigo mais próximo e salta para mais ${SK.raio.jumps(r)}, com ${pct(SK.raio.mult(r))} do ATKM.` },
   meteoro: { name: 'Meteoro', icon: 'min_runico', cost: 40, cd: 14, dmg: 'mag', el: 'fogo', heavy: 2, mult: r => 3.5 + .6 * (r - 1), desc: r => `Após 0,9 s cai um meteoro no alvo: ${pct(SK.meteoro.mult(r))} do ATKM em área.` },
   mente: { name: 'Mente Clara', icon: 'D:116', passive: 1, desc: r => `+${25 * r}% de regeneração de mana e +${10 * r} de mana máxima.` },
@@ -99,7 +99,7 @@ ITEMS.cristal_mana.icon = 'cristal_lodo';
 [
   ['carne_javali', 'Carne de Javali', 'carne', 5], ['carne_lobo', 'Carne de Lobo', 'carne', 7], ['perna_sapo', 'Perna de Sapo', 'perna_sapo', 8],
   ['peixe', 'Peixe-do-lago', 'peixe', 6], ['bagre', 'Bagre do Brejo', 'peixe_bagre', 12], ['peixe_cego', 'Peixe-cego', 'peixe_cego', 18],
-  ['erva_doce', 'Erva-doce', 'NN:268', 3], ['cogumelo', 'Cogumelo', 'T:29', 4], ['fruta', 'Frutas Silvestres', 'F:78', 4], ['pimenta', 'Pimenta-do-brejo', 'pimenta', 7],
+  ['erva_doce', 'Erva-doce', 'NN:264', 3], ['cogumelo', 'Cogumelo', 'T:29', 4], ['fruta', 'Frutas Silvestres', 'F:78', 4], ['pimenta', 'Pimenta-do-brejo', 'pimenta', 7],
   ['raiz', 'Raiz-amarga', 'raiz', 7], ['flor_lunar', 'Flor Lunar', 'flor_lunar', 15], ['junco', 'Junco', 'junco', 5], ['mel', 'Mel', 'mel', 6],
   ['ovo', 'Ovo', 'F:125', 3], ['leite', 'Leite', 'F:123', 4], ['farinha', 'Farinha', 'farinha', 3], ['sal', 'Sal', 'sal', 2],
   ['cenoura', 'Cenoura', 'F:8', 3], ['trigo', 'Trigo', 'F:68', 2], ['tomate', 'Tomate', 'F:44', 4], ['repolho', 'Repolho', 'F:56', 4], ['milho', 'Milho', 'F:32', 4], ['nabo', 'Nabo', 'F:20', 3]

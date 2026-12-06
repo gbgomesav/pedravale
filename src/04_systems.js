@@ -85,7 +85,7 @@ function gainXP(n, src) {
   }
   if (P.lvl >= MAXL) P.xp = 0;
 }
-function gainMastery(id, n) { const m = mastery(id); if (m.l >= 10) return; m.x += n; while (m.l < 10 && m.x >= mNeed(m.l)) { m.x -= mNeed(m.l); m.l++; const nm = id === 'basic' ? CLASSES[P.cls].basic.name : SK[id].name; if ([4, 7, 10].includes(m.l)) G.banner(`${nm}: ${M_TIER[mTier(id)]}!`, `Maestria ${m.l}: visual novo${id === 'basic' ? '' : ' e área maior'}`); else G.toast(`${nm}: Maestria ${m.l}`); sfx('mastery'); bus.emit('mastery', m.l); } }
+function gainMastery(id, n) { const m = mastery(id); if (m.l >= 10) return; m.x += n; while (m.l < 10 && m.x >= mNeed(m.l)) { m.x -= mNeed(m.l); m.l++; const nm = id === 'basic' ? CLASSES[P.cls].basic.name : SK[id].name; if ([4, 7, 10].includes(m.l)) G.banner(`${nm} · Maestria ${m.l}`, `Visual ${M_TIER[mTier(id)]}${M_AREA.has(id) ? ' e área maior' : ''}`); else G.toast(`${nm}: Maestria ${m.l}`); sfx('mastery'); bus.emit('mastery', m.l); } }
 function prof(k) { return P.prof[k] || (P.prof[k] = { l: 1, x: 0 }); }
 function gainProf(k, n) {
   const p = prof(k); if (p.l >= PROF_MAX) return; const fx = P.st.fx || {}; p.x += n * (1 + (fx.profX || 0));
@@ -96,7 +96,7 @@ function profBonusTxt(k) {
   const l = prof(k).l;
   if (['lenhador', 'mineracao', 'coleta', 'pesca'].includes(k)) return `velocidade +${4 * (l - 1)}%, chance de item extra ${Math.min(100, 3 * l)}%`;
   if (k === 'esfolar') return `chance de material extra ${5 + 2 * l}%`;
-  if (k === 'forja') return `qualidade melhor e +${(.5 * l).toFixed(1).replace('.', ',')}% de chance de aprimoramento`;
+  if (k === 'forja') return `qualidade melhor e +${(.5 * (l - 1)).toFixed(1).replace('.', ',')}% de chance de aprimoramento`;
   if (k === 'culinaria') return `qualidade melhor e pratos duram +${3 * l}%`;
   return '';
 }
@@ -200,7 +200,7 @@ function equip(uid) {
 function upgradeCost(it) {
   const g = GEAR[it.key], mat = g.mat || 'lingote_cobre', n = (it.plus || 0) + 1;
   const q = g.unique ? Math.ceil(n / 2) : ITEMS[mat] && ITEMS[mat].value > 100 ? Math.ceil(n / 3) : n * 2;
-  return { cost: { [mat]: q }, gold: Math.round(n * 24 * (g.tier + 1) * (n > 5 ? 1.8 : 1)), chance: Math.min(1, (UP_CHANCE[n - 1] || 0) + .005 * prof('forja').l) }; /* Ferreiro: +0,5% por nível */
+  return { cost: { [mat]: q }, gold: Math.round(n * 24 * (g.tier + 1) * (n > 5 ? 1.8 : 1)), chance: Math.min(1, (UP_CHANCE[n - 1] || 0) + .005 * (prof('forja').l - 1)) }; /* Ferreiro: +0,5% por nível acima do 1 */
 }
 /* toda tentativa pode falhar (gasta material e ouro); do +7 em diante a falha derruba 1 nível. Pedra de Proteção garante. */
 function upgrade(uid, protect) {
@@ -242,6 +242,10 @@ function salvage(uid) {
 }
 function gearValue(it) { const g = GEAR[it.key]; return Math.round(((g.gold || 10) + g.tier * 20 + it.q * 30 + (it.plus || 0) * 40) * SELL); }
 const SELL = .25; // venda dá 25% do valor (ouro vem das missões)
+/* limite diário de ouro da loja (ajuste 6/12/2026, achado C1 da auditoria: vender minério dava até 43 mil de ouro/h) */
+const sellCap = () => 100 + 20 * P.lvl;
+function sellRoom() { const d = new Date().toDateString(); if (!P.sellDay || P.sellDay.d !== d) P.sellDay = { d, g: 0 }; return Math.max(0, sellCap() - P.sellDay.g); }
+function paySell(g) { sellRoom(); P.sellDay.g += g; P.gold += g; }
 
 /* ---------- craft ---------- */
 function canCraft(r, mult = 1) { return P.lvl >= r.lvl && hasMats(r.cost, mult) && P.gold >= r.gold * mult; }

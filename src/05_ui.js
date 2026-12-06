@@ -5,7 +5,7 @@ G.settings = Object.assign({ sound: 1, music: 1, nums: 1, btn: 1, cam: 0 }, (() 
 const saveCfg = () => store.set('pedravale2_cfg', JSON.stringify(G.settings));
 const btn = (label, data, cls = '', dis = false) => `<button type="button" class="b ${cls}" ${data} ${dis ? 'disabled' : ''}>${label}</button>`;
 const stName = { atk: 'ATK', atkm: 'ATKM', def: 'DEF', res: 'RES', hp: 'Vida', mp: 'Energia', crit: 'Crítico', spd: 'Veloc.', mpr: 'Regen.', ls: 'Roubo de vida', FOR: 'FOR', INT: 'INT', DES: 'DES', VIT: 'VIT', ESP: 'ESP', dodge: 'Esquiva', skill: 'Dano de habilidade', cdr: 'Recarga', aspd: 'Vel. de ataque', bossP: 'Dano em chefes', critDmg: 'Dano crítico', burn: 'Queimar', mpP: 'Energia', hpP: 'Vida', defP: 'DEF', atkmP: 'ATKM', spdP: 'Veloc.' };
-const stFmt = (k, v) => k === 'cdr' ? `${stName[k]} −${Math.round(v * 100)}%` : (['crit', 'spd', 'ls', 'dodge', 'skill', 'aspd', 'bossP', 'critDmg', 'burn', 'mpP', 'hpP', 'defP', 'atkmP', 'spdP'].includes(k) ? `${stName[k]} +${(v * 100).toFixed(v < .1 ? 1 : 0)}%` : k === 'mpr' ? `${stName[k]} +${v.toFixed(1)}/s` : `${stName[k]} +${Math.round(v)}`);
+const stFmt = (k, v) => k === 'cdr' ? `${stName[k]} −${Math.round(v * 100)}%` : (['crit', 'spd', 'ls', 'dodge', 'skill', 'aspd', 'bossP', 'critDmg', 'burn', 'mpP', 'hpP', 'defP', 'atkmP', 'spdP'].includes(k) ? `${stName[k]} +${(v * 100).toFixed(v < .1 ? 1 : 0).replace('.', ',')}%` : k === 'mpr' ? `${stName[k]} +${v.toFixed(1).replace('.', ',')}/s` : `${stName[k]} +${Math.round(v)}`);
 const stList = st => Object.entries(st).filter(([, v]) => v).map(([k, v]) => stFmt(k, v)).join(' · ');
 
 /* ---------- toasts, banner, feed ---------- */
@@ -122,7 +122,7 @@ function renderTracker() {
   const lines = [];
   for (const [id, a] of Object.entries(P.quests.active)) {
     const q = questDef(id); if (!q) continue; const done = questDone(id);
-    lines.push(`<div class="tq${done ? ' ok' : ''}"><b>${esc(q.title)}</b>${done ? `<span>Volte a ${esc(NPCS[q.giver].name)}</span>` : q.obj.map((o, i) => a.p[i] < o.n ? `<span>${esc(o.label)} ${a.p[i]}/${o.n}</span>` : '').join('')}</div>`);
+    lines.push(`<div class="tq${done ? ' ok' : ''}"><b>${esc(q.title)}</b>${done ? `<span>Volte para ${esc(NPCS[q.giver].name)}</span>` : q.obj.map((o, i) => a.p[i] < o.n ? `<span>${esc(o.label)} ${a.p[i]}/${o.n}</span>` : '').join('')}</div>`);
     if (lines.length >= 2) break;
   }
   for (const c of P.contracts.active) { if (lines.length >= 3) break; lines.push(`<div class="tq${c.prog >= c.n ? ' ok' : ''}"><b>Contrato</b><span>${esc(c.label)} ${c.prog}/${c.n}</span></div>`); }
@@ -134,7 +134,7 @@ function renderTracker() {
   const h = lines.join(''); if (L.dataset.h !== h) { L.dataset.h = h; L.innerHTML = h; }
   // aviso rápido quando algo avança
   const prog = {};
-  for (const [id, a] of Object.entries(P.quests.active)) { const q = questDef(id); if (!q) continue; q.obj.forEach((o, i) => { prog['q' + id + i] = [a.p[i], o.n, questDone(id) ? `${q.title}: volte a ${NPCS[q.giver].name}` : `${o.label} ${Math.min(a.p[i], o.n)}/${o.n}`, questDone(id)]; }); }
+  for (const [id, a] of Object.entries(P.quests.active)) { const q = questDef(id); if (!q) continue; q.obj.forEach((o, i) => { prog['q' + id + i] = [a.p[i], o.n, questDone(id) ? `${q.title}: volte para ${NPCS[q.giver].name}` : `${o.label} ${Math.min(a.p[i], o.n)}/${o.n}`, questDone(id)]; }); }
   P.contracts.active.forEach((c, i) => { prog['c' + c.label + i] = [c.prog, c.n, c.prog >= c.n ? `Contrato pronto: ${c.label}` : `${c.label} ${c.prog}/${c.n}`, c.prog >= c.n]; });
   const prev = G.trProg; G.trProg = prog;
   if (prev && !G.trOpen) for (const [k, v] of Object.entries(prog)) if (prev[k] && v[0] > prev[k][0]) {
@@ -248,7 +248,7 @@ function gearCard(it, actions) {
   const g = GEAR[it.key], cur = itemByUid(P.eq[g.slot]); const s = gearStats(it), cs = cur && cur !== it ? gearStats(cur) : null;
   const diff = cs ? [...new Set([...Object.keys(s), ...Object.keys(cs)])].map(k => { const v = (s[k] || 0) - (cs[k] || 0); if (Math.abs(v) < .001) return ''; return `<span class="${v > 0 ? 'up' : 'dn'}">${v > 0 ? '+' : ''}${['crit', 'spd', 'ls'].includes(k) ? (v * 100).toFixed(1) + '%' : k === 'mpr' ? v.toFixed(1) : Math.round(v)} ${stName[k]}</span>`; }).join(' ') : '';
   const ns = socketCount(it), gems = ns ? `<div class="chips">${[...Array(ns).keys()].map(i => { const gm = it.gems && it.gems[i]; return gm ? `<span class="chip">${ic(ITEMS[gm].icon)}${esc(ITEMS[gm].name)}</span>` : '<span class="chip miss">◇ encaixe livre</span>'; }).join('')}</div>` : '';
-  const extra = (g.unique ? `<div class="meta uq">Único de ${esc(MOBS[g.unique].name)}: ${esc(UNIQ_FX[g.fx])}</div>` : '') + (it.perks && it.perks.length ? `<div class="meta">${it.perks.map(p => `<b>${PERKS[p].name}</b> ${PERKS[p].desc}`).join(' · ')}</div>` : '') + (g.set ? `<div class="meta set">${esc(setName(g.set))}: 2 peças ${stList(SET_FAM[g.setFam].b2(g.tier))} · 3 peças ${stList(Object.fromEntries(Object.entries(SET_FAM[g.setFam].b3(g.tier)).filter(([k]) => k !== 'setPerk')))}, ${esc(SET_FAM[g.setFam].perk)}</div>` : '');
+  const extra = (g.unique ? `<div class="meta uq">Único de ${esc(MOBS[g.unique].name)}: ${esc(UNIQ_FX[g.fx])}</div>` : '') + (it.perks && it.perks.length ? `<div class="meta">${it.perks.map((p, i) => (it.plus || 0) >= 3 * (i + 1) ? `<b>${PERKS[p].name}</b> ${PERKS[p].desc}` : `<s>${PERKS[p].name}</s> (inativo até +${3 * (i + 1)})`).join(' · ')}</div>` : '') + (g.set ? `<div class="meta set">${esc(setName(g.set))}: 2 peças ${stList(SET_FAM[g.setFam].b2(g.tier))} · 3 peças ${stList(Object.fromEntries(Object.entries(SET_FAM[g.setFam].b3(g.tier)).filter(([k]) => k !== 'setPerk')))}, ${esc(SET_FAM[g.setFam].perk)}</div>` : '');
   return `<div class="card">${ic(g.icon, 'big')}<div class="cb"><h4 class="${g.unique ? 'qu' : QUALITY[it.q][2]}">${esc(g.name)}${it.plus ? ' +' + it.plus : ''}</h4><div class="meta">${QUALITY[it.q][0]} · ${SLOTS.find(s => s[0] === g.slot)[1]} · Nv ${g.lvl}${g.cls ? ' · ' + CLASSES[g.cls].name : ''}</div><div class="sts">${stList(s)}</div>${diff ? `<div class="sts small">${diff}</div>` : ''}${gems}${extra}<div class="row">${actions}</div></div></div>`;
 }
 function pBag() {
@@ -387,13 +387,13 @@ function pStation() {
   if (key === 'joalheria') { $('pBody').innerHTML = pJewel(); return; }
   if (key === 'forja' || key === 'bancada') { const o = qualityOdds('forja'); h += `<div class="forgebar"><b>Ferreiro nível ${prof('forja').l}</b><span>${QUALITY.map((q, i) => `<i class="${q[2]}">${q[0]} ${Math.round(o[i] * 100)}%</i>`).join(' ')}</span></div>`; }
   if (t === 'up') {
-    h += `<p class="note">Cada aprimoramento soma 12% aos atributos base, até +10; armas ganham também ATK/ATKM fixo a cada nível. Qualquer nível pode falhar (gasta o material e o ouro) e, do +7 em diante, a falha faz o item cair 1 nível. A Pedra de Proteção garante. O nível de Ferreiro aumenta a chance. Armas ganham um bônus à escolha em +3, +6 e +9 (vale enquanto tiverem esse nível). Você tem ${P.bag.pedra_protecao || 0} Pedra(s) de Proteção.</p><div class="cards">`;
+    h += `<p class="note">Cada + soma 12% aos atributos (armas: também ATK/ATKM fixo). Falhar gasta material e ouro; do +7 em diante o item cai 1 nível. Pedra de Proteção garante. Ferreiro aumenta a chance. Armas: bônus à escolha em +3, +6 e +9. Você tem ${P.bag.pedra_protecao || 0} Pedra(s) de Proteção.</p><div class="cards">`;
     for (const it of P.gear.filter(o => !GEAR[o.key].cls || GEAR[o.key].cls === P.cls)) {
       const u = upgradeCost(it), ok = hasMats(u.cost) && P.gold >= u.gold, lvl = it.plus || 0;
       let act;
       if (it.perkPending) act = `<span class="note">Escolha o bônus do +${it.perkPending}:</span>` + perkChoices(it, it.perkPending).map(p => btn(`${PERKS[p].name} (${PERKS[p].desc})`, `data-perk="${it.uid}" data-p="${p}"`)).join('');
       else if (lvl >= UP_MAX) act = '<span class="note">Máximo</span>';
-      else act = `<span class="chips">${matChips(u.cost)}<span class="chip${P.gold < u.gold ? ' miss' : ''}">${ic('T:93')}${u.gold}</span><span class="chip">${Math.round(u.chance * 100)}% de sucesso</span></span>${btn(`Aprimorar para +${lvl + 1}`, `data-up="${it.uid}"`, '', !ok)}${u.chance < 1 ? btn('Com Pedra de Proteção', `data-upp="${it.uid}"`, 'ghost', !ok || !P.bag.pedra_protecao) : ''}`;
+      else act = `<span class="chips">${matChips(u.cost)}<span class="chip${P.gold < u.gold ? ' miss' : ''}">${ic('T:93')}${u.gold}</span><span class="chip">${Math.round(u.chance * 100)}% de sucesso</span>${lvl + 1 >= UP_DROP && u.chance < 1 ? `<span class="chip miss">se falhar, cai para +${lvl - 1}</span>` : ''}</span>${btn(`Aprimorar para +${lvl + 1}`, `data-up="${it.uid}"`, '', !ok)}${u.chance < 1 ? btn('Com Pedra de Proteção', `data-upp="${it.uid}"`, 'ghost', !ok || !P.bag.pedra_protecao) : ''}`;
       h += gearCard(it, act);
     }
     h += '</div>'; $('pBody').innerHTML = h; return;
@@ -438,7 +438,7 @@ function pShop() {
     }
     h += '</div>';
   } else if (t === 'sell') {
-    h += '<p class="note">O mercador paga 25% do valor. Itens equipados não aparecem aqui.</p><div class="cards">';
+    const room = sellRoom(); h += `<p class="note">O mercador paga 25% do valor e compra até ${sellCap()} de ouro por dia. Hoje ainda: <b>${room}</b>. Itens equipados não aparecem aqui.</p><div class="cards">`;
     for (const k of Object.keys(P.bag)) { const d = itemDef(k); if (!d) continue; const v = Math.floor(d.value * (1 + (d.q || 0) * .3) * SELL); if (v < 1) continue; h += `<div class="card">${ic(d.icon)}<div class="cb"><h4>${esc(itemName(k))} ×${P.bag[k]}</h4><div class="row">${btn(`Vender 1 (${v})`, `data-sell="${k}" data-v="${v}"`)}${btn(`Vender tudo (${v * P.bag[k]})`, `data-sellall="${k}" data-v="${v}"`, 'ghost')}</div></div></div>`; }
     for (const it of P.gear.filter(g => !Object.values(P.eq).includes(g.uid))) { const v = gearValue(it); h += gearCard(it, btn(`Vender (${v})`, `data-sellg="${it.uid}" data-v="${v}"`)); }
     h += '</div>';
@@ -525,8 +525,8 @@ function panelClick(e) {
   else if (d.claimd) { const c = P.daily.list.find(x => x.id === d.claimd); if (c) claimContract(c, 1); }
   else if (d.drop) dropContract(d.drop);
   else if (d.buy || d.buy5) { const k = d.buy || d.buy5, n = d.buy5 ? 5 : 1, p = +d.p * n; if (P.gold >= p) { P.gold -= p; if (k === 'vara_1') { P.tools.vara = Math.max(1, P.tools.vara || 0); G.toast('Comprou uma Vara de Pesca.'); } else addItem(k, n); sfx('coins'); } }
-  else if (d.sell || d.sellall) { const k = d.sell || d.sellall, n = d.sellall ? P.bag[k] : 1; if (takeItem(k, n)) { P.gold += +d.v * n; sfx('coins'); } }
-  else if (d.sellg) { const it = itemByUid(+d.sellg); for (const gm of it.gems || []) if (gm) addItem(gm, 1); P.gear = P.gear.filter(x => x !== it); P.gold += +d.v; sfx('coins'); }
+  else if (d.sell || d.sellall) { const k = d.sell || d.sellall, v = +d.v, n = Math.min(d.sellall ? P.bag[k] : 1, Math.floor(sellRoom() / v)); if (n < 1) G.toast('O mercador já gastou o que podia hoje. Volte amanhã.'); else if (takeItem(k, n)) { paySell(v * n); sfx('coins'); if (d.sellall && n < (P.bag[k] || 0) + n && P.bag[k]) G.toast(`Vendeu ${n}; o limite de hoje acabou.`); } }
+  else if (d.sellg) { const it = itemByUid(+d.sellg); if (+d.v > sellRoom()) G.toast('O mercador não tem ouro para isso hoje. Volte amanhã.'); else { for (const gm of it.gems || []) if (gm) addItem(gm, 1); P.gear = P.gear.filter(x => x !== it); paySell(+d.v); sfx('coins'); } }
   else if (d.rec) { if (P.gold >= +d.p) { P.gold -= +d.p; P.known.push(d.rec); G.toast(`Aprendeu: ${DISHES[d.rec].name}`); sfx('mastery'); } }
   else if (d.plant) { plant(pArg, d.plant); }
   else if (d.harv) harvest(pArg);

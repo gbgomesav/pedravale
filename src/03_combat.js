@@ -51,7 +51,7 @@ function updateAreas(dt) {
         if (A.dmg) hurtPlayer(null, A.dmg, A.dtype || 'mag', { el: A.el, noFlinch: 1 });
         if (A.slow) applyP('slow', A.slow); if (A.poison) applyP('poison', 3, A.poison); if (A.root) applyP('root', A.root);
       }
-      if (A.owner === 'p') for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - A.x, m.y - A.y) < A.r + m.r) hitMob(m, A.mult, A.dtype, A.el, { noCrit: 1, col: A.colTxt, skill: A.skill, slow: A.mslow });
+      if (A.owner === 'p') for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - A.x, m.y - A.y) < A.r + m.r) hitMob(m, A.mult, A.dtype, A.el, { noCrit: 1, col: A.colTxt, skill: A.skill, slow: A.mslow, noKnock: 1 }); /* área não empurra o monstro para fora dela */
     }
     if (A.t >= A.life) { A.g.destroy(); G.areas.splice(i, 1); }
   }
@@ -213,7 +213,8 @@ const mDmg = id => 1 + .05 * (mastery(id).l - 1), mCd = id => 1 - .025 * (master
 const mArea = id => 1 + .04 * (mastery(id).l - 1);
 const mTier = id => { const l = mastery(id).l; return l >= 10 ? 3 : l >= 7 ? 2 : l >= 4 ? 1 : 0; };
 const mVis = id => [1, 1.15, 1.3, 1.45][mTier(id)];
-const M_TIER = ['', 'Aprimorada', 'Avançada', 'Mestra'];
+const M_TIER = ['', 'Aprimorado', 'Avançado', 'Mestre']; // "visual Aprimorado"
+const M_AREA = new Set(['giro', 'sismo', 'fogo', 'gelo', 'raio', 'meteoro', 'chuva', 'inferno', 'multi', 'perfura', 'arcana']); // habilidades cuja área/acerto cresce com a maestria
 function mFlair(id, x, y, r, col) { const t = mTier(id); if (t >= 1) burst(x, y, col, 3 + 3 * t, 40, 30, .5, 2); if (t >= 2) ringFx(x, y, r * 1.12, col, .45); if (t >= 3) { ringFx(x, y, r * 1.25, 0xffd75e, .6); burst(x, y - 4, 0xffd75e, 8, 55, 45, .7, 2); } }
 function skillCost(id) { return Math.round(SK[id].cost * (1 - .02 * (mastery(id).l - 1))); }
 const CAST = {
@@ -268,7 +269,7 @@ const CAST = {
     P.atkAnim = .4; P.atkKind = 'cast'; sfx('cast'); return true;
   },
   multi(r) { const t = nearestMob(180 * P.st.range); if (t) faceTo(t.x, t.y - 4); const n = SK.multi.n(r), sp = .9, mult = SK.multi.mult(r) * mDmg('multi'); for (let i = 0; i < n; i++) { const a = P.face - sp / 2 + sp * i / (n - 1); shoot({ x: P.x, y: P.y - 8, a, speed: 290, range: 170 * P.st.range, owner: 'p', fx: 'p_arrow', mult, dtype: 'fis', opts: { arrow: 1, skill: 'multi' }, onHit: 'arrow' }); } P.atkAnim = .3; P.atkKind = 'cast'; sfx('bow'); return true; },
-  rolar(r) { let d = moveVec(); let a = d.m > .1 ? Math.atan2(d.y, d.x) : P.face + Math.PI; P.dash = { t: .28, a, speed: 260, roll: 1 }; P.inv = .38; P.nextCrit = 4; P.critBonus = SK.rolar.bonus(r); fxPlay('smoke', P.x, P.y - 6, { scale: .7 }); sfx('dash'); return true; },
+  rolar(r) { let d = moveVec(); let a = d.m > .1 ? Math.atan2(d.y, d.x) : P.face + Math.PI; P.dash = { t: .28, a, speed: 260, roll: 1 }; P.inv = .38; P.nextCrit = 4; P.critBonus = SK.rolar.bonus(r); fxPlay('smoke', P.x, P.y - 6, { scale: .7 * mVis('rolar') }); mFlair('rolar', P.x, P.y, 18, 0x9be15d); sfx('dash'); return true; },
   perfura(r) { const t = nearestMob(260 * P.st.range); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 420, range: 300, owner: 'p', fx: 'p_arrow', scale: 1.5, mult: SK.perfura.mult(r) * mDmg('perfura'), dtype: 'fis', pierce: 1, r: 8, opts: { arrow: 1, heavy: 1, skill: 'perfura' }, tint: 0xfff09a, trail: 0xfff09a }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true; },
   chuva(r) {
     const t = nearestMob(190); const cx = t ? t.x : P.x + Math.cos(P.face) * 80, cy = t ? t.y : P.y + Math.sin(P.face) * 80; faceTo(cx, cy);
@@ -276,11 +277,11 @@ const CAST = {
     tele('circle', { x: cx, y: cy, r: 44 * A, life: 3.1, color: mTier('chuva') >= 3 ? 0xffd75e : 0xfff0a0, tick: (T, dt) => { T.acc = (T.acc || 0) + dt; if (T.acc > .5) { T.acc = 0; k++; for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 44 * A + m.r) hitMob(m, mult, 'fis', null, { arrow: 1, skill: 'chuva', noKnock: 1 }); for (let i = 0; i < 5 + mTier('chuva'); i++) fallArrow(cx + rand(-38, 38) * A, cy + rand(-28, 28) * A); sfx('arrowRain'); } } }); mFlair('chuva', cx, cy, 44 * A, 0xfff0a0);
     P.atkAnim = .3; P.atkKind = 'cast'; return true;
   },
-  egide(r) { P.sbuff.egide = 3 + .5 * r; P.sbuff.egideRef = .15 + .05 * r; fxPlay('shieldfx', P.x, P.y - 8, { scale: 1.6, follow: P, dy: -8, fps: 12 }); sfx('shield'); return true; },
-  furia(r) { P.sbuff.furia = 8; P.sbuff.furiaAtk = .3 + .05 * r; fxPlay('aura', P.x, P.y - 8, { scale: 1.5, follow: P, dy: -8, tint: 0xff6a6a }); sfx('shout'); return true; },
+  egide(r) { P.sbuff.egide = 3 + .5 * r; P.sbuff.egideRef = .15 + .05 * r; fxPlay('shieldfx', P.x, P.y - 8, { scale: 1.6, follow: P, dy: -8, fps: 12 }); sfx('shield'); mFlair('egide', P.x, P.y, 22, 0x9fd0ff); return true; },
+  furia(r) { P.sbuff.furia = 8; P.sbuff.furiaAtk = .3 + .05 * r; fxPlay('aura', P.x, P.y - 8, { scale: 1.5 * mVis('furia'), follow: P, dy: -8, tint: 0xff6a6a }); mFlair('furia', P.x, P.y, 24, 0xff6a6a); sfx('shout'); return true; },
   inferno(r) { const t = nearestMob(140); const cx = t ? t.x : P.x, cy = t ? t.y : P.y; mFlair('inferno', cx, cy, 48 * mArea('inferno'), 0xff6a2a); area({ x: cx, y: cy, r: 48 * mArea('inferno'), life: 5, color: 0xff6a2a, owner: 'p', mult: SK.inferno.mult(r) * mDmg('inferno'), dtype: 'mag', el: 'fogo', skill: 'inferno', colTxt: 0xff8a3a, flames: 1 }); G.fires.push({ x: cx, y: cy, t: 5, inferno: 1 }); sfx('fire'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
   prisao(r) { const t = nearestMob(150); if (!t) { G.toast('Nenhum inimigo ao alcance'); return false; } faceTo(t.x, t.y); hitMob(t, SK.prisao.mult(r) * mDmg('prisao'), 'mag', 'gelo', { freeze: 2.5 + .2 * r, skill: 'prisao', col: 0x9fe2ff }); fxPlay('ice', t.x, t.y - 10, { scale: 1.4 * mVis('prisao') }); mFlair('prisao', t.x, t.y, 16, 0x9fe2ff); sfx('ice'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
-  armadilha(r) { const f = fwd(); const tr = { x: P.x + f.x * 14, y: P.y + f.y * 14, mult: SK.armadilha.mult(r) * mDmg('armadilha'), t: 30, spr: G.scene.add.sprite(P.x + f.x * 14, P.y + f.y * 14, 'atlas', fr('ND:16')).setDepth(2).setScale(.8) }; G.traps.push(tr); sfx('trap'); return true; },
+  armadilha(r) { const f = fwd(); const tr = { x: P.x + f.x * 14, y: P.y + f.y * 14, mult: SK.armadilha.mult(r) * mDmg('armadilha'), t: 30, spr: G.scene.add.sprite(P.x + f.x * 14, P.y + f.y * 14, 'atlas', fr('ND:16')).setDepth(2).setScale(.8 * mVis('armadilha')) }; G.traps.push(tr); mFlair('armadilha', tr.x, tr.y, 14, 0xe8d6a8); sfx('trap'); return true; },
   arcana(r) { const t = nearestMob(240); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 380, range: 260, owner: 'p', fx: 'p_arrow', scale: 1.5, mult: SK.arcana.mult(r) * mDmg('arcana'), dtype: 'mista', el: 'arcano', pierce: 1, r: 8, glow: 1, tint: 0xc8b8ff, trail: 0xc8b8ff, opts: { skill: 'arcana' } }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true; }
 };
 /* recurso por golpe: Vigor (guerreiro) e Foco (arqueiro) vêm de acertar, não do tempo */
@@ -290,7 +291,7 @@ function fallArrow(x, y) {
   G.fx.push({ g: s, upd: dt => { t += dt; s.x = lerp(x + 10, x, t / .2); s.y = lerp(y - 60, y, t / .2); if (t >= .2) burst(x, y, 0xe8d6a8, 2, 15, 10, .25, 1); return t < .2; } });
 }
 function slashFx() {
-  const a = P.face, s = fxPlay('slash', P.x + Math.cos(a) * 12, P.y - 7 + Math.sin(a) * 9, { rot: a, scale: .9, fps: 22 });
+  const a = P.face, t = mTier('basic'), s = fxPlay('slash', P.x + Math.cos(a) * 12, P.y - 7 + Math.sin(a) * 9, { rot: a, scale: .9 * mVis('basic'), fps: 22, tint: t >= 3 ? 0xffe9a0 : t >= 2 ? 0xfff6d8 : undefined }); /* maestria: golpe maior e mais claro */
   if (s && Math.cos(a) < 0) s.setFlipY(true);
 }
 function boltFx(x0, y0, x1, y1) {

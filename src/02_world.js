@@ -208,8 +208,8 @@ function borderForest(m, B, seed) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = idx(m, x, y); if (m.solid[i] && !m.water[i] && !m.props[i] && !m.over[i]) setProp(m, x, y, hash2(x, y, 9) < .5 ? 'NN:241' : 'NN:240', 1); }
 }
 function scatterDecor(m, biome, rnd) { // flores, tufos e juncos que não bloqueiam
-  const pool = { campina: ['NN:264', 'NN:265', 'NN:266', 'NN:244', 'NN:245', 'NN:249', 'NN:270'], bosque: ['NN:244', 'NN:245', 'NN:249', 'NN:276', 'NN:277', 'NN:300'],
-    pantano: ['NN:247', 'NN:250', 'NN:245', 'NN:301'], ruinas: ['NN:244', 'NN:447', 'NN:448', 'NN:245'], vila: ['NN:264', 'NN:266', 'NN:267', 'NN:244', 'NN:270'] }[biome];
+  const pool = { campina: ['NN:265', 'NN:266', 'NN:244', 'NN:245', 'NN:249', 'NN:270'], bosque: ['NN:244', 'NN:245', 'NN:249', 'NN:276', 'NN:277', 'NN:300'],
+    pantano: ['NN:247', 'NN:250', 'NN:245', 'NN:301'], ruinas: ['NN:244', 'NN:447', 'NN:448', 'NN:245'], vila: ['NN:265', 'NN:266', 'NN:267', 'NN:244', 'NN:270'] }[biome]; /* NN:264 (flor amarela) é só da Erva-doce */
   if (!pool) return;
   const n = Math.round(m.w * m.h * .035);
   for (let k = 0; k < n; k++) {
@@ -315,13 +315,13 @@ function genVillage() {
   house(22, 5, 12, 4); house(26, 5, 4, 4); house(5, 5, 0, 4); house(40, 4, 16, 3); house(44, 9, 26, 3);
   house(5, 30, 8, 4); house(31, 31, 23, 3); house(15, 4, 19, 4);
   // estações
-  const station = (key, x, y, f, f2) => { setProp(m, x, y, f); if (f2) setProp(m, x + 1, y, f2); m.stations.push({ key, x, y }); };
+  const station = (key, x, y, f, f2, f3) => { setProp(m, x, y, f); if (f2) setProp(m, x + 1, y, f2); if (f3) setProp(m, x + 2, y, f3); m.stations.push({ key, x, y }); };
   station('forja', 9, 11, 'i_Anvil', 'fogueira'); m.lights.push({ x: 10, y: 11, r: 50, flick: 1 });
   station('fornalha', 9, 14, 'ND:38'); m.lights.push({ x: 9, y: 14, r: 40, flick: 1 });
   station('serraria', 6, 24, 'NH:293', 'NH:294'); /* mesa inteira com machado (antes meia mesa + placa) */
   station('cozinha', 39, 10, 'NH:361', 'NH:359'); m.lights.push({ x: 39, y: 10, r: 36, flick: 1 });
   station('alquimia', 42, 26, 'ND:28', 'NH:450');
-  station('tear', 30, 27, 'NH:609', 'NH:610'); /* pano + bastidor (antes pano + meia mesa) */
+  station('tear', 30, 27, 'NH:609', 'NH:326', 'NH:327'); /* pano + mesa inteira (antes pano + meia mesa) */
   station('curtume', 33, 27, 'NH:514', 'NH:516');
   station('bancada', 18, 27, 'NH:526', 'NH:527'); /* mesa inteira com ferramentas (antes meia mesa + placa) */
   station('joalheria', 27, 24, 'ND:29', 'NN:385'); /* orbe + bloco de cristal (antes um furo escuro) */ m.lights.push({ x: 27, y: 24, r: 28 });

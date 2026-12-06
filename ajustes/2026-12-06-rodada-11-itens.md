@@ -28,7 +28,7 @@ Legenda: *fato* = lido no código ou medido no jogo; *inferência* = dedução m
 - Pedra de Proteção vale em qualquer nível (hoje só do +6 em diante, porque antes não falhava).
 - Ouro: dobrar a base (nível × 24 × (tier+1), ×1,8 do +6 em diante). Ex.: Cajado de Aprendiz +1 = 24 ouro (era 12); +10 = 432 (era 192). Custo **médio** total até +10 contando falhas: arma tier 0 ≈ 6.800 ouro (era ≈ 1.900) — ver D2. Material continua igual.
 - Bônus: cada + passa a dar **+12%** dos atributos base (era 8%) em todas as peças; **armas** ganham também um valor fixo de ATK/ATKM por nível: 2, 2, 3, 4, 5, 6 conforme o tier da arma.
-  Ex.: Cajado de Aprendiz +5 = **+16 ATKM** (hoje +1,6); Cetro do Lich +10 = +205 ATKM (hoje +119).
+  Ex.: Cajado de Aprendiz +5 = **+12,4 ATKM** de aumento, 16,4 no total (hoje +1,6) — corrigido após a auditoria; Cetro do Lich +10 = +205 ATKM (hoje +119).
 - Texto do painel Forja › Aprimorar atualizado com as novas regras.
 **Suposições:** "todos os aprimoramentos" = armas, armaduras e acessórios.
 **Riscos e como evitar:** itens que já estão +N em saves antigos ficam mais fortes automaticamente (o bônus é calculado na hora) — aceitável, é o que foi pedido. Ouro: ouro só vem de missões; vou medir com `tests/audit/econ.js` quanto ouro uma hora de missões rende para ver se +5 numa arma é alcançável.
@@ -205,3 +205,15 @@ Legenda: *fato* = lido no código ou medido no jogo; *inferência* = dedução m
 ## Respostas do dono (6/12/2026)
 D1 **b** (a partir do +7, falha cai 1 nível) · D2 a · D3 a · D4 **c** (sem recarga rápida fora de combate, nem na vila) · D5 a · D6 a · D7 a · D8 a · D9 a.
 Todos os 11 itens aprovados.
+
+## Implementação e auditoria (6/12/2026)
+- Implementado no commit fa05a34 e seguintes. Testes de regressão (mapas nas 3 classes, itens, save em arquivo, nuvem) sem erros.
+- Auditoria independente: itens 1, 2, 3, 4, 6, 7, 11 cumpridos; 5, 8, 9, 10 parciais → corrigidos:
+  - C1: vender minério rendia 19–43 mil de ouro/h (já existia; o item 5 aumentou). **Correção provisória:** o mercador compra até 100 + 20×nível de ouro por dia real (nível 20 = 500/dia). Confirmar com o dono.
+  - A1: Nevasca/Inferno empurravam os monstros para fora da área → áreas do jogador não empurram (8/8/8 acertos).
+  - M4: erva-doce agora usa a flor amarela `NN:264` (tirada da decoração); pé colhido `NN:242`.
+  - M5: tear com mesa inteira; folha de contato salva em `tests/audit/folha_icones.js`.
+  - M6: aviso de maestria só fala de área nas habilidades com área; Égide, Fúria, Rolamento, Armadilha e Golpe ganharam mudança visual.
+  - B1–B4, B8: bônus inativos riscados no cartão; aviso "se falhar, cai para +N"; textos ("Volte para", "visual Aprimorado", vírgula decimal); raio da Nevasca na descrição acompanha a maestria; Ferreiro 1 não soma bônus.
+- Para o dono decidir: custo real do +10 com D1 b (≈70 mil de ouro numa arma tier 0, ≈390 mil na tier 5, sem Pedra); bate-e-foge em mini-chefe (consequência da D7 a); Nevasca 432% no nível 5 (o texto da especificação dizia 336% por erro de conta); Guerreiro no Pesadelo ainda cai muito; mago ficou mais lento no Normal.
+- Scripts do auditor: `tests/audit/auditoria_2026-12-06/`.
