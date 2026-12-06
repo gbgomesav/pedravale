@@ -387,7 +387,7 @@ function pStation() {
   if (key === 'joalheria') { $('pBody').innerHTML = pJewel(); return; }
   if (key === 'forja' || key === 'bancada') { const o = qualityOdds('forja'); h += `<div class="forgebar"><b>Ferreiro nível ${prof('forja').l}</b><span>${QUALITY.map((q, i) => `<i class="${q[2]}">${q[0]} ${Math.round(o[i] * 100)}%</i>`).join(' ')}</span></div>`; }
   if (t === 'up') {
-    h += `<p class="note">Cada + soma 12% aos atributos (armas: também ATK/ATKM fixo). Falhar gasta material e ouro; do +7 em diante o item cai 1 nível. Pedra de Proteção garante. Ferreiro aumenta a chance. Armas: bônus à escolha em +3, +6 e +9. Você tem ${P.bag.pedra_protecao || 0} Pedra(s) de Proteção.</p><div class="cards">`;
+    h += `<p class="note">Cada + soma 12% aos atributos (armas: também ATK/ATKM fixo). Falhar gasta material e ouro; do +8 em diante o item cai 1 nível. Pedra de Proteção garante. Ferreiro aumenta a chance. Armas: bônus à escolha em +3, +6 e +9. Você tem ${P.bag.pedra_protecao || 0} Pedra(s) de Proteção.</p><div class="cards">`;
     for (const it of P.gear.filter(o => !GEAR[o.key].cls || GEAR[o.key].cls === P.cls)) {
       const u = upgradeCost(it), ok = hasMats(u.cost) && P.gold >= u.gold, lvl = it.plus || 0;
       let act;

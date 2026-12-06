@@ -217,3 +217,11 @@ Todos os 11 itens aprovados.
   - B1–B4, B8: bônus inativos riscados no cartão; aviso "se falhar, cai para +N"; textos ("Volte para", "visual Aprimorado", vírgula decimal); raio da Nevasca na descrição acompanha a maestria; Ferreiro 1 não soma bônus.
 - Para o dono decidir: custo real do +10 com D1 b (≈70 mil de ouro numa arma tier 0, ≈390 mil na tier 5, sem Pedra); bate-e-foge em mini-chefe (consequência da D7 a); Nevasca 432% no nível 5 (o texto da especificação dizia 336% por erro de conta); Guerreiro no Pesadelo ainda cai muito; mago ficou mais lento no Normal.
 - Scripts do auditor: `tests/audit/auditoria_2026-12-06/`.
+
+## Respostas do dono após a entrega
+
+1. Limite diário da loja (100 + 20 × nível): **mantido**.
+2. Aprimoramento: falha só derruba nível **a partir do +8** (`UP_DROP = 8`).
+3. Mini-chefe **nunca para de perseguir** (só comuns e elites desistem além de 20 tiles).
+4. Nevasca: "o mais balanceado" → mantida em 432% no nível 5. Por segundo de recarga, no nível 5: Bola de Fogo 0,80 (alvo único), Raio 0,48 por alvo, Meteoro 0,42 (área), **Nevasca 0,48 (área + lentidão)**, Chuva de Flechas 0,54. Fica entre as outras magias de área, e o Mago já é a classe de menor XP/min no Normal.
+5. Guerreiro no Pesadelo e Mago no Normal: registrados como pendências em `HISTORICO.md`.

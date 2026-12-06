@@ -739,8 +739,9 @@ function updateMob(m, dt) {
     const safe = P.dead || G.map.id === 'vila';
     const dh = Math.hypot(m.x - m.home.x, m.y - m.home.y);
     const leash = m.def.boss && Math.hypot(P.x - m.home.x, P.y - m.home.y) > 15 * 16; // chefe só reinicia se o herói sair da arena
-    /* comuns, elites e mini-chefes: sem limite de distância e sem cura (ajuste 6/12/2026, item 6). Se o herói fugir para além de 20 tiles, o monstro para onde está, com a vida que tem, e passa a vagar ali */
-    if (!m.def.boss && m.state === 'chase' && !safe && m.dp > 20 * 16) { m.state = 'idle'; m.channel = 0; m.home = { x: m.x, y: m.y }; m.wp = null; m.wt = rand(2, 5); }
+    /* comuns e elites: sem limite de distância e sem cura (ajuste 6/12/2026, item 6). Se o herói fugir para além de 20 tiles, o monstro para onde está, com a vida que tem, e passa a vagar ali.
+       Mini-chefe nunca desiste da perseguição (decisão do dono, 6/12/2026) */
+    if (!m.def.boss && !m.def.mini && m.state === 'chase' && !safe && m.dp > 20 * 16) { m.state = 'idle'; m.channel = 0; m.home = { x: m.x, y: m.y }; m.wp = null; m.wt = rand(2, 5); }
     if (m.state === 'idle') {
       m.wt -= dt; if (m.wt <= 0) { m.wp = { x: m.home.x + rand(-30, 30), y: m.home.y + rand(-24, 24) }; m.wt = rand(2, 5); }
       if (m.wp && !m.def.static && moveMob(m, m.wp.x, m.wp.y, mobSpd(m) * .35, dt, 2)) m.wp = null;

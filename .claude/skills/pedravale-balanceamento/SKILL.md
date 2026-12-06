@@ -25,7 +25,7 @@ Sempre medir antes e depois com `tests/audit/grind.js` (e `bossfight.js` para ch
 | Mini-chefes | 1 por região (`MINIS`), voltam 5 min reais após derrotados | `01c_loot.js`, `updateSpawns` |
 | Ouro | monstros 0; loja paga 25% (`SELL`), item que vale 0 não vende | `gearValue`, `pShop` |
 | Contratos | estrelas 1–5 (máx. por reputação), recompensa ×1/1,6/2,4/3,5/5, "sem cair" ×1,2; calculada na entrega | `genContract`, `contractPay` |
-| Aprimoramento | 95/90/85/75/65/55/45/35/25/18% (+0,5%/nível de Ferreiro); ouro n·24·(tier+1)·(1,8 do +6); +12% base/nível + fixo em armas (`UP_FLAT`); falha do +7 em diante cai 1 nível; Pedra garante; bônus +3/+6/+9 só ativos no nível | `UP_CHANCE`, `upgradeCost`, `gearStats` |
+| Aprimoramento | 95/90/85/75/65/55/45/35/25/18% (+0,5%/nível de Ferreiro); ouro n·24·(tier+1)·(1,8 do +6); +12% base/nível + fixo em armas (`UP_FLAT`); falha do +8 em diante cai 1 nível; Pedra garante; bônus +3/+6/+9 só ativos no nível | `UP_CHANCE`, `upgradeCost`, `gearStats` |
 | Conjuração | fogo 0,6 · gelo 0,8 · raio 0,3 · meteoro 1,6 · inferno 1,2 · prisão 0,8 · arcana 0,5 · sismo 0,5 · chuva 0,6 · multi 0,25 · perfura 0,4 s; −1%/DES (até −45%); mago −15%; golpe comum atrasa, golpe >12% da vida pode interromper (50%) | `CAST_T`, `castTime`, `hurtPlayer` |
 
 Resultados de referência estão em `HISTORICO.md`. Pendência: remedir o Pesadelo depois do ajuste 1,9/1,75.

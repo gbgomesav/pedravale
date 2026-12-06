@@ -202,7 +202,7 @@ function upgradeCost(it) {
   const q = g.unique ? Math.ceil(n / 2) : ITEMS[mat] && ITEMS[mat].value > 100 ? Math.ceil(n / 3) : n * 2;
   return { cost: { [mat]: q }, gold: Math.round(n * 24 * (g.tier + 1) * (n > 5 ? 1.8 : 1)), chance: Math.min(1, (UP_CHANCE[n - 1] || 0) + .005 * (prof('forja').l - 1)) }; /* Ferreiro: +0,5% por nível acima do 1 */
 }
-/* toda tentativa pode falhar (gasta material e ouro); do +7 em diante a falha derruba 1 nível. Pedra de Proteção garante. */
+/* toda tentativa pode falhar (gasta material e ouro); do +8 em diante a falha derruba 1 nível. Pedra de Proteção garante. */
 function upgrade(uid, protect) {
   const it = itemByUid(uid); if (!it || (it.plus || 0) >= UP_MAX) return;
   if (it.perkPending) return G.toast('Escolha antes o bônus deste marco.');

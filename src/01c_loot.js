@@ -12,7 +12,7 @@ const GEM_TIER = ['Lascado', '', 'Perfeito'];
 const gemId = (type, t) => `gema_${type}_${t}`;
 for (const [k, g] of Object.entries(GEMS)) for (let t = 0; t < 3; t++)
   itm(gemId(k, t), `${g.name}${GEM_TIER[t] ? ' ' + (t === 0 ? (k === 'esmeralda' || k === 'safira' || k === 'ametista' ? 'Lascada' : 'Lascado') : (k === 'esmeralda' || k === 'safira' || k === 'ametista' ? 'Perfeita' : 'Perfeito')) : ''}`, g.icon, 'gem', [30, 90, 260][t], { gem: k, gt: t, desc: 'Encaixe numa arma ou armadura na Joalheria.' });
-itm('pedra_protecao', 'Pedra de Proteção', 'i_Rock', 'mat', 120, { desc: 'Garante o sucesso de um aprimoramento (e evita perder nível do +7 em diante).' });
+itm('pedra_protecao', 'Pedra de Proteção', 'i_Rock', 'mat', 120, { desc: 'Garante o sucesso de um aprimoramento (e evita perder nível do +8 em diante).' });
 itm('fragmento_reliquia', 'Fragmento de Relíquia', 'essencia_antiga', 'mat', 60, { desc: 'Caído de chefes. Aprimora equipamentos únicos.' });
 /* encaixes: arma 1 a 3 pela qualidade; armadura de corpo/cabeça/pés 1; acessórios nenhum */
 function socketCount(it) { const g = GEAR[it.key]; if (g.slot === 'arma') return g.unique ? 2 : [1, 1, 2, 3][it.q || 0]; if (['cabeca', 'corpo', 'pes'].includes(g.slot)) return 1; return 0; }
@@ -21,7 +21,7 @@ function gemStats(it) { const out = {}, isW = GEAR[it.key].slot === 'arma'; for 
 /* ---------- aprimoramento: +1 a +10; escolhas de bônus em +3, +6 e +9 (armas) ---------- */
 const UP_MAX = 10, UP_CHANCE = [.95, .9, .85, .75, .65, .55, .45, .35, .25, .18]; // chance de ir para +n (índice n-1); ajuste 6/12/2026
 const UP_FLAT = [2, 2, 3, 4, 5, 6]; // armas: ATK/ATKM fixo a mais por nível de aprimoramento, pelo tier
-const UP_DROP = 7; // falhar ao tentar +7 ou mais faz o item cair 1 nível
+const UP_DROP = 8; // falhar ao tentar +8 ou mais faz o item cair 1 nível
 const PERKS = {
   fogo: { name: 'Lâmina Ardente', desc: '+8% de chance de queimar o alvo', st: { burn: .08 } },
   vamp: { name: 'Sede', desc: '+3% de roubo de vida', st: { ls: .03 } },

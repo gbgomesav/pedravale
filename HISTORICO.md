@@ -21,6 +21,12 @@ Leia isto em vez de reconstruir a conversa. Datas: novembro–dezembro de 2026.
 10. **Rodada de 11 ajustes (6/12/2026)** — `ajustes/2026-12-06-rodada-11-itens.md`: Espadachim → Guerreiro; aprimoramento mais difícil/caro e com bônus maior; energia 1/s (+0,25 por 10 de INT), sem recarga fora de combate; missões em botão recolhível (tecla L); profissões com bônus e marcos; monstros sem volta/cura; passivas de classe; erva-doce com desenho próprio; estações completas; Nevasca; maestria muda área e visual.
 11. **Pendente:** instalação offline no iPhone (Pages já no ar).
 
+## Pendências para resolver depois
+
+- [ ] **Guerreiro no Pesadelo morre demais** (robô 6/12: 8 mortes em 5 min na Campina, nível 1; auditor mediu 13). Ver vida, DEF, Vigor de Batalha ou dano dos monstros no Pesadelo.
+- [ ] **Mago rende menos XP que o Arqueiro no Normal** (robô 6/12: Mago 346 XP/min × Arqueiro 485). Ver dano das magias iniciais, custo de energia ou recargas.
+- [ ] Ícones repetidos: gemas de níveis diferentes e alguns arcos usam o mesmo ícone.
+
 ## Decisões do dono (não reabrir)
 
 - Chefe: equipamento único com **25% de chance em toda vitória** (sempre dá Fragmentos de Relíquia).
@@ -28,7 +34,10 @@ Leia isto em vez de reconstruir a conversa. Datas: novembro–dezembro de 2026.
 - Visual do herói: **cores por peça + conjunto lendário troca o personagem** (aprovado; peças trocáveis exigiriam arte LPC, com licença restritiva).
 - Som: o problema era "nem música nem efeitos" no iPhone; música foi para `<audio>`; há botão Menu > Testar som.
 - Celular do dono: **iPhone** → não há instalador nativo viável; caminho é PWA via https (GitHub Pages).
-- Aprimoramento (6/12): falha do **+7 em diante derruba 1 nível** (escolha do dono, D1 b); +10 virou meta de fim de jogo.
+- Aprimoramento (6/12): falha do **+8 em diante derruba 1 nível** (D1 b, depois afrouxado de +7 para +8 pelo dono); +10 virou meta de fim de jogo.
+- Loja (6/12): **limite diário de venda 100 + 20 × nível** (confirmado pelo dono) contra farm de minério.
+- Mini-chefe (6/12): **nunca para de perseguir** o herói depois de acordado (fora da vila). Comuns e elites param sem cura; chefe mantém a arena.
+- Nevasca (6/12): mantida em 0,30 + 0,06 por nível a cada 0,5 s (432% no nível 5); por segundo de recarga fica entre Meteoro e Chuva de Flechas (dono pediu "o mais balanceado").
 - Energia (6/12): **sem recarga rápida fora de combate, nem na vila** (D4 c); 1/s no mago, 0,5/s nos outros, +0,25/s a cada 10 de INT.
 - Monstros (6/12): **não voltam para casa nem curam** ao se afastar; chefes mantêm a regra da arena.
 - Classe `esp` se chama **Guerreiro** (código interno mantido).
