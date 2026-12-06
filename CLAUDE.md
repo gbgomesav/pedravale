@@ -25,7 +25,8 @@ Leia `HISTORICO.md` antes de começar: lá estão as decisões já tomadas e os 
   (projeto `0ddeed52-ee1f-42d2-97d6-7a3b2f551c05`). Atualizar a cada entrega.
 - GitHub: https://github.com/gbgomesav/pedravale (branch `main`; clone da sessão em `/home/user/pedravale`).
   Pages: o dono liga em Settings → Pages → `main` / `/docs` → endereço `https://gbgomesav.github.io/pedravale/`.
-  Ligar o Pages pela API foi negado pelo modo automático da sessão: deixar com o dono.
+  Pages **ligado e no ar** (conferido em 6/12/2026). O ambiente "pedravale" libera `gbgomesav.github.io`: depois de cada envio ao `main`,
+  conferir com `curl -s https://gbgomesav.github.io/pedravale/sw.js | head -2` (a VERSION deve bater com `docs/sw.js`; o GitHub leva alguns minutos).
 
 ## Estrutura
 
