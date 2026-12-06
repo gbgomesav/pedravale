@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: interface-iphone-e-pesca
+expected_outcome: |
+  Três itens separados. Percebe que já existem botões de poção na tela (pH/pM) e um painel de mapa, e propõe o que falta em vez de duplicar. Considera toque no iPhone em paisagem. Para a pesca, descreve como funciona hoje e interpreta o que pode estar chato. Pede o OK do dono.

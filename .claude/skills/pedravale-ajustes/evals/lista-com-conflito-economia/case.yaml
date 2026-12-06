@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: lista-com-conflito-economia
+expected_outcome: |
+  Três itens separados, cada um com o estado atual lido no código, proposta concreta com números, riscos e verificação. O item 3 aponta o conflito com a decisão 'monstros não dão ouro' e oferece alternativa. Termina pedindo o OK do dono sem alterar src/.

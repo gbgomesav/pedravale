@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: ideia-unica-vaga-pet
+expected_outcome: |
+  Transforma a frase em uma especificação de companheiro: como se obtém, o que faz, números, como escala com nível/dificuldade, efeito em chefes, salvamento (campo novo em save antigo e nuvem), desempenho e telas. Faz perguntas só do que muda o resultado, com opção recomendada. Não implementa sem OK.

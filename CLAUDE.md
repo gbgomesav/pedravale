@@ -60,8 +60,10 @@ cd docs && python3 -m http.server 8790          # servir o PWA para testes
 
 ## Regras de trabalho
 
-- Use as skills do projeto: `pedravale-build-publicar`, `pedravale-testes`, `pedravale-auditoria`,
+- Use as skills do projeto: `pedravale-ajustes`, `pedravale-build-publicar`, `pedravale-testes`, `pedravale-auditoria`,
   `pedravale-arte`, `pedravale-balanceamento`.
+- **Pedido de ajuste do dono** (ideias, melhorias, reclamações, mesmo de uma frase): primeiro a skill `pedravale-ajustes`
+  — especificação item por item em `ajustes/`, resumo no chat e **esperar o OK** antes de mexer em `src/`.
 - Toda rodada de mudanças: implementar → `node --check` → build → testes de regressão → auditoria independente
   (quando o dono pedir ou a mudança for grande) → corrigir → reverificar com os mesmos scripts → publicar → documento → commit.
 - Comentários e textos do jogo em português. Nunca colocar nome de modelo em commits ou arquivos.
