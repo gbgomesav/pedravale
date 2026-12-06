@@ -2,6 +2,13 @@
 
 RPG de ação em pixel art, em visão de cima, para celular e computador. Três classes (Espadachim, Mago e Arqueiro), atributos, árvore de habilidades com maestria por uso, especializações no nível 15, coleta (lenhador, mineração, coleta, pesca, esfolar), forja com qualidade e reforço, culinária com descoberta de receitas, quests com NPCs, contratos e diárias, loja, reputação, horta, bestiário, cinco regiões e cinco chefes com fases. Funciona offline como site instalável.
 
+## Para continuar o desenvolvimento
+
+- `CLAUDE.md`: escopo, estrutura, comandos e regras (o Claude lê sozinho ao abrir a pasta).
+- `HISTORICO.md`: o que já foi feito, decisões do dono e erros que não devem se repetir.
+- `.claude/skills/`: skills do projeto (build e publicação, testes, auditoria, arte, balanceamento).
+- `tests/`: testes Playwright e robô de medição.
+
 ## Pastas
 
 | Caminho | Conteúdo |

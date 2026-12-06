@@ -1,0 +1,31 @@
+// luta contra chefe ou mini-chefe com pontos gastos pelo AUTO; uso: node bossfight.js cls diff region lvl boss|mini [pots]
+const { start } = require('./lib');
+const fs = require('fs');
+const BOT = fs.readFileSync(__dirname + '/bot.js', 'utf8');
+const [cls = 'esp', diff = 'normal', reg = 'campina', L = '6', what = 'boss', pots = '5'] = process.argv.slice(2);
+(async () => {
+  const g = await start(cls, { diff: diff === 'normal' ? null : diff });
+  await g.page.addScriptTag({ content: BOT });
+  await g.ev(([L, pots]) => { for (let l = 1; l < L; l++) { P.lvl++; P.points++; P.free += 3; } AUTO.spend(); P.bag.pocao_vida = pots; P.hp = P.st.hp; P.mp = P.st.mp; }, [+L, +pots]);
+  await g.region(reg, 'way');
+  const info = await g.ev(([what]) => {
+    let tgt;
+    if (what === 'boss') { const A = G.map.arena, ax = A.x * 16 + 8, ay = A.y * 16 + 8; for (const m of G.mobs) if (!m.def.boss && Math.hypot(m.x - ax, m.y - ay) < 400) { m.dead = true; m.sprite.setVisible(false); m.shadow.setVisible(false); } P.x = ax - 110; P.y = ay; if (blocked(P.x, P.y, 5)) P.x = ax - 60; tgt = G.boss; }
+    else { const MI = MINIS[G.map.id]; for (const m of G.mobs) if (Math.hypot(m.x - P.x, m.y - P.y) < 300) { m.dead = true; m.sprite.setVisible(false); m.shadow.setVisible(false); } tgt = makeMob(MI.base, MI.lvl, P.x + 90, P.y, { mini: MI }); tgt.state = 'chase'; }
+    window.TGT = tgt; G.scene.camX = P.x; G.scene.camY = P.y;
+    return { name: tgt.def.name, lvl: tgt.lvl, hp: tgt.maxhp, atk: Math.round(tgt.atk), P: { lvl: P.lvl, hp: P.st.hp, atk: Math.round(P.st.atk), atkm: Math.round(P.st.atkm), def: Math.round(P.st.def), res: Math.round(P.st.res) } };
+  }, [what]);
+  console.log(cls, diff, reg, what, JSON.stringify(info));
+  await g.ev(() => { window.FR = { uniq: [], frag0: P.bag.fragmento_reliquia || 0, g0: P.gear.length }; BOT.start({ radius: 500, focus: m => m === TGT || Math.hypot(m.x - P.x, m.y - P.y) < 45 }); });
+  let res, shots = 0;
+  for (let i = 0; i < 600; i++) {
+    await g.wait(500);
+    const s = await g.ev(() => ({ t: +(G.time - BOT.stats.t0).toFixed(1), bhp: Math.round(TGT.hp), pct: Math.round(100 * TGT.hp / TGT.maxhp), dead: TGT.dead, ph: TGT.phase, deaths: BOT.stats.deaths, hp: Math.round(P.hp), map: G.map.id }));
+    if (i % 20 === 0) console.log(JSON.stringify(s));
+    if ((i === 12 || i === 50) && shots < 2) { await g.shot(`${what}_${cls}_${diff}_${reg}_${i}`); shots++; }
+    if (s.dead || s.deaths > 0 || s.map !== reg || s.t > 300) { res = s; break; }
+  }
+  const st = await g.ev(() => { const s = BOT.stop(); return { dur: +(G.time - s.t0).toFixed(1), dmgTaken: Math.round(s.dmgTaken), hpMinPct: Math.round(100 * s.hpMin / P.st.hp), pots: s.pots, deaths: s.deaths, casts: s.casts, gear: P.gear.slice(FR.g0).map(x => GEAR[x.key].name), frag: (P.bag.fragmento_reliquia || 0) - FR.frag0, err: s.err, errs: G.errReport().map(e => e.m) }; });
+  console.log('RESULT', cls, diff, reg, what, 'L' + L, JSON.stringify(res), JSON.stringify(st));
+  await g.close();
+})().catch(e => { console.error('FAIL', e); process.exit(1); });

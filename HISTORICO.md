@@ -1,0 +1,62 @@
+# Histórico do projeto (resumo para economizar tokens)
+
+Leia isto em vez de reconstruir a conversa. Datas: novembro–dezembro de 2026.
+
+## Linha do tempo
+
+1. **Teste inicial:** simulador de voo 3D em artefato (fora do escopo deste projeto).
+2. **v1 (3D):** "Crônicas de Pedravale" em 3D, depois site instalável offline. Descartada; saves não migraram (decisão do dono).
+3. **Plano v2 (2D):** 7 melhorias pedidas (pixel art, missões, coleta/craft, culinária, ATK×ATKM, mais monstros, mecânicas).
+   Decisões do dono: arte CC0 (Kenney), visão 3/4, atributos primários, horta na fase 7, paisagem, seletor de
+   dificuldade com recompensa maior, começar do zero, documento de acompanhamento.
+4. **v2:** jogo 2D completo (Phaser 3.90), 8 fases, artefato publicado, PWA em `docs/`.
+5. **v2.1:** travamento na troca de mapa corrigido; arte trocada para **Ninja Adventure** (Pixel-boy e AAA, CC0);
+   caminhar e magias corrigidos; regeneração rebalanceada; 1ª auditoria independente (25 achados, todos corrigidos).
+6. **v2.2:** 14 ajustes do dono (aprimoramento +10 e gemas, conjuntos, únicos de chefe, som, XP na cabeça, câmera,
+   visual por roupa, árvores cortáveis, fonte, conjuração, ouro só de missões, estrelas, menos drop, mais difícil);
+   2ª auditoria (C1 contratos acumulando, C2 Pesadelo mais rápido que Normal etc.), todos corrigidos e reverificados.
+7. **v2.3:** salvamento automático na nuvem do Claude (capacidade `db`), imagem do cartão na galeria.
+8. **Pendente:** GitHub Pages (dono precisa criar repo e dar acesso) e instalação offline no iPhone.
+
+## Decisões do dono (não reabrir)
+
+- Chefe: equipamento único com **25% de chance em toda vitória** (sempre dá Fragmentos de Relíquia).
+- Venda na loja a **25%** do valor. Ouro **só** de missões/contratos.
+- Visual do herói: **cores por peça + conjunto lendário troca o personagem** (aprovado; peças trocáveis exigiriam arte LPC, com licença restritiva).
+- Som: o problema era "nem música nem efeitos" no iPhone; música foi para `<audio>`; há botão Menu > Testar som.
+- Celular do dono: **iPhone** → não há instalador nativo viável; caminho é PWA via https (GitHub Pages).
+
+## Erros já cometidos e como evitar
+
+| Erro | Causa | Como evitar |
+|---|---|---|
+| Jogo congelava ao trocar de mapa | `G.scene = null` + `restart()` dentro do update; o resto do quadro lia `G.scene.cameras` e o laço do Phaser parava | Usar `G.changing`; nunca anular a cena; laço e `create()` já são protegidos e há vigia |
+| Comentário `//` engoliu código | Inserir `// ...` no meio de uma linha de uma função de uma linha só | Em linhas compostas use `/* */` |
+| `G.P` inexistente | Luz do herói lia `G.P` em vez de `P` | O jogador é a global `P` |
+| Acentos quebrados ("MissÃµes") | `game.js` sem charset fora do artefato | Build grava com BOM e `<script charset>`; dist tem `<meta charset>` |
+| Exceção a cada quadro no Bambu Vivo | `revealAmbush` zerava `fake` e o nó virou interagível sem ferramenta | Nós `fake` nunca são interagíveis; `interactLabel`/`gather` checam a ferramenta |
+| Telegrafia longe do golpe | Aviso em círculo seguia o monstro | Só cone/linha seguem; círculo fica no ponto mirado |
+| Acerto maior que o aviso | Fórmulas de acerto diferentes do desenho | `inCone`/`inLine`: acerta se os pés tocam a forma desenhada |
+| Chefes morriam em segundos e eram farmados | Vida fixa | Vida ×3,5, presos à arena, volta em 10 min |
+| Atalhos de cura | Voltar à vila sem recarga, renascer cheio, trocar dificuldade, nível curava 100% | Recarga 60 s, renasce 40%, dificuldade só na vila, nível cura 30% |
+| Contratos de chefe acumulavam (3.263 de ouro num abate) | Mesmo alvo em vários contratos + desistir sorteava de graça | 1 contrato de chefe por vez, desistir custa reputação, vaga só no ciclo seguinte |
+| Pesadelo subia de nível mais rápido | XP ×2,2 contra vida ×2,1 | XP de abate por dificuldade (`killXp`: 0,9/1/1,1/1,2) |
+| Lenha dava 3.375 ouro/h | Piso de 1 ouro na venda | `Math.floor`, item que vale 0 não aparece |
+| Mini-chefe farmável saindo do mapa | Timer zerava ao entrar | `P.miniDead[região]` com 5 min reais |
+| Drop contava em dobro em missões | `bus.emit('gain')` duplicado | `addItem` já emite |
+| `rm -rf` com curinga bloqueado | Proteção do ambiente | Apagar arquivos por nome explícito |
+| Agente auditor parou por limite de uso | Limite de 5 h | Retomar o mesmo agente com SendMessage depois do reset |
+| Servidores locais morrem quando o contêiner reinicia | Ambiente efêmero | Subir de novo: `cd docs && python3 -m http.server 8790` |
+| Pacote Ninja: fonte própria tem espaçamento ruim | — | Diálogos usam M PLUS Rounded 700 (OFL) |
+
+## Números atuais de equilíbrio (medidos com o robô, Campina, nível 1)
+
+- Normal: nível 5 em ~229–236 s (Esp/Mago); XP/min 270–500; 3–4 golpes por abate; 0,4 item por abate.
+- Pesadelo (antes do ajuste final de −9%): Espadachim caiu 18× em 5 min. **Ainda não medido após o ajuste.**
+- Chefes (Rei Gosma nv 6): 21–39 s; Bruxa-Mãe e Lich ~4 min para Espadachim com equipamento inicial.
+
+## Ambiente de nuvem usado
+
+- Ambiente "pedravale" com rede liberada para kenney.nl, itch.io, pixel-boy.itch.io e o espelho R2 do itch.
+- Download do Ninja Adventure: página → csrf → POST `/file/<upload_id>?source=view_game&as_props=1&after_download_lightbox=true` → URL R2.
+- Playwright e Chromium já vêm instalados; não rodar `playwright install`.

@@ -1,0 +1,14 @@
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const p=await (await b.newContext({viewport:{width:844,height:390},deviceScaleFactor:2})).newPage();
+const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message));p.on('requestfailed',r=>errs.push('RF '+r.url()));
+await p.route('**/phaser.min.js',r=>r.fulfill({body:fs.readFileSync(''+require("path").resolve(__dirname,"..")+'/tools/phaser.min.js'),contentType:'application/javascript'}));
+await p.goto('http://localhost:8772/');await p.waitForTimeout(5000);
+await p.screenshot({path:'final_title.png'});
+await p.click('[data-new="0"]');await p.click('[data-cls="esp"]');await p.click('[data-start]');await p.waitForTimeout(2500);
+await p.screenshot({path:'final_vila.png'});
+await p.evaluate(()=>window.__pv.G.gotoRegion('bosque','way'));await p.waitForTimeout(2500);
+await p.evaluate(()=>{const G=window.__pv.G;G.keys.KeyW=true;});await p.waitForTimeout(1200);await p.evaluate(()=>{window.__pv.G.keys.KeyW=false;});
+await p.screenshot({path:'final_bosque.png'});
+console.log('zoom',await p.evaluate(()=>window.__pv.G.zoom),'errors',errs, await p.evaluate(()=>JSON.stringify(window.__pv.G.errReport())));
+await b.close()})();

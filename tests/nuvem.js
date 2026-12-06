@@ -1,0 +1,23 @@
+const {chromium}=require('playwright');
+const MOCK=`(()=>{const store=window.__cloudStore=window.__cloudStore||{};const db={doc:p=>({get:async()=>({exists:p in store,data:()=>store[p]&&JSON.parse(store[p])}),set:async d=>{store[p]=JSON.stringify(d)},delete:async()=>{delete store[p]}})};
+window.claude={use:async n=>{await new Promise(r=>setTimeout(r,50));return n==='db'?db:n==='user'?{id:async()=>'u123'}:null}};})();`;
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const ctx=await b.newContext({viewport:{width:844,height:390}});
+let cloud={};
+await ctx.addInitScript(({MOCK})=>{eval(MOCK);},{MOCK});
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const ev=(f,a)=>p.evaluate(f,a),W=ms=>p.waitForTimeout(ms);
+await p.goto('http://localhost:8790/');await W(3500);
+console.log('title status:',await ev(()=>document.getElementById('cloudSt')&&document.getElementById('cloudSt').textContent));
+await p.click('[data-new="0"]');await p.click('[data-cls="arq"]');await p.click('[data-start]');await W(2000);
+await ev(()=>{window.__pv.gainXP(3000);window.__pv.G.save();});await W(300);
+cloud=await ev(()=>window.__cloudStore);console.log('cloud keys',Object.keys(cloud),'lvl in cloud',JSON.parse(JSON.parse(cloud['data/users/u123/save0']).json).lvl);
+// simulate wiped browser: new context with same cloud
+const ctx2=await b.newContext({viewport:{width:844,height:390}});
+await ctx2.addInitScript(({MOCK,cloud})=>{window.__cloudStore=cloud;eval(MOCK);},{MOCK,cloud});
+const p2=await ctx2.newPage();p2.on('pageerror',e=>errs.push(e.message));
+await p2.goto('http://localhost:8790/');await p2.waitForTimeout(4000);
+const slot=await p2.evaluate(()=>{const s=localStorage.getItem('pedravale2_slot_0');return s?JSON.parse(s).lvl:null});
+const txt=await p2.evaluate(()=>document.querySelector('.sc')&&document.querySelector('.sc').textContent.slice(0,80));
+console.log('restored lvl on new browser:',slot,'|',txt);
+console.log('errors',errs);await b.close()})();
