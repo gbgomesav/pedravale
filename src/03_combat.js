@@ -40,13 +40,18 @@ function updateAreas(dt) {
     const A = G.areas[i]; A.t += dt; A.tt -= dt;
     A.g.clear(); A.g.fillStyle(A.color, .28 * (1 - A.t / A.life) + .1); A.g.fillCircle(A.x, A.y, A.r);
     A.g.fillStyle(A.color, .18); A.g.fillCircle(A.x + Math.sin(A.t * 3) * 2, A.y, A.r * .6);
+    if (A.snow) { /* Nevasca: flocos caindo e rajadas (quantidade limitada por causa do iPhone) */
+      A.sacc = (A.sacc || 0) + dt * (14 + 6 * A.snow);
+      while (A.sacc >= 1) { A.sacc--; const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * A.r; burst(A.x + Math.cos(a) * d, A.y + Math.sin(a) * d * .8 - 26, A.snow >= 4 ? 0xfff3c0 : 0xffffff, 1, 18, 0, .45, A.snow >= 3 ? 2 : 1); }
+      A.g.lineStyle(1, 0xffffff, .35); A.g.strokeCircle(A.x, A.y, A.r); if (A.snow >= 3) { A.g.lineStyle(1, 0xd8f4ff, .5); A.g.strokeCircle(A.x, A.y, A.r * (.7 + .1 * Math.sin(A.t * 5))); }
+    }
     if (A.tt <= 0) {
       A.tt = A.tick;
       if (A.owner === 'm' && !P.dead && Math.hypot(P.x - A.x, P.y - A.y) < A.r + PR) {
         if (A.dmg) hurtPlayer(null, A.dmg, A.dtype || 'mag', { el: A.el, noFlinch: 1 });
         if (A.slow) applyP('slow', A.slow); if (A.poison) applyP('poison', 3, A.poison); if (A.root) applyP('root', A.root);
       }
-      if (A.owner === 'p') for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - A.x, m.y - A.y) < A.r + m.r) hitMob(m, A.mult, A.dtype, A.el, { noCrit: 1, col: A.colTxt, skill: A.skill });
+      if (A.owner === 'p') for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - A.x, m.y - A.y) < A.r + m.r) hitMob(m, A.mult, A.dtype, A.el, { noCrit: 1, col: A.colTxt, skill: A.skill, slow: A.mslow });
     }
     if (A.t >= A.life) { A.g.destroy(); G.areas.splice(i, 1); }
   }
@@ -117,6 +122,7 @@ function hitMob(m, mult, type, el, o = {}) {
   else d *= 100 / (100 + (m.defv + m.res) / 2);
   if (el) { if (m.def.weak && m.def.weak.includes(el)) d *= 1.5; if (P.spec === 'piromante' && el === 'fogo') d *= 1.2; if (P.spec === 'criomante' && el === 'gelo') d *= 1.2; }
   if (P.spec === 'cacador' && (m.elite || m.def.boss || m.def.rare)) d *= 1.15;
+  if (P.cls === 'arq' && m.dp > 96) d *= 1.1; /* passiva Olho de Caçador: +10% a mais de 6 m */
   if (o.skill && o.skill !== 'basic') d *= 1 + P.st.skill;
   // mecânicas defensivas
   let note = '';
@@ -131,7 +137,7 @@ function hitMob(m, mult, type, el, o = {}) {
     if (m.posture > 0) { d *= type === 'mag' ? .7 : .35; m.posture -= (o.heavy ? 14 * o.heavy : 5) + (type === 'mag' ? 4 : 0); if (m.posture <= 0) { m.posture = 0; m.broken = m.def.boss ? 4 : 3; m.stun = m.broken; note = 'Postura quebrada!'; sfx('break'); G.shake = .3; } }
     else if (m.broken > 0) d *= m.def.boss ? 2 : 1.6;
   }
-  if (m.def.boss) { if (type === 'mag') d *= .85; else if (P.cls === 'esp') d *= 1.25; } // chefes: mago menos dominante, espadachim mais
+  if (m.def.boss) { if (type === 'mag') d *= .85; else if (P.cls === 'esp') d *= 1.25; } // chefes: mago menos dominante, guerreiro mais
   if (m.def.boss || m.def.mini) d *= 1 + (P.st.bossP || 0);
   if (P.st.uq.u_maldicao && (m.slow > 0 || m.root > 0 || m.freeze > 0)) d *= 1.25;
   d = Math.max(1, Math.round(d)); m.hp -= d; m.flash = .08; m.lastHit = 0; P.combatT = 0;
@@ -186,12 +192,14 @@ function shoot(o) {
   if (o.fx) { const k = 'fx_' + o.fx; spr = sc.add.sprite(o.x, o.y, k, 0).setScale(o.scale || 1).setDepth(4e5); if (NAJ.actors[k].n > 1) spr.play(k + '_loop'); o.rot = 1; o.rotOff = PFX[o.fx] || 0; }
   else spr = sc.add.sprite(o.x, o.y, 'atlas', fr(o.icon)).setScale(o.scale || .7).setDepth(4e5);
   const pr = Object.assign({ sprite: spr, dist: 0, hit: new Set(), r: 5 }, o); pr.vx = Math.cos(o.a); pr.vy = Math.sin(o.a);
+  const mid = o.owner === 'p' && (o.skill || (o.opts && o.opts.skill)); // maestria: projétil maior (visual) e, nas habilidades, acerto e explosão maiores
+  if (mid) { const t = mTier(mid); pr.mid = mid; spr.setScale(spr.scaleX * mVis(mid)); if (mid !== 'basic') { pr.r *= mArea(mid); if (pr.aoe) pr.aoe *= mArea(mid); } if (t >= 2 && !pr.trail) pr.trail = o.tint || (o.fx === 'p_fire' ? 0xffb050 : 0xe8f0ff); if (t >= 3) pr.glow = 1; }
   if (o.rot) spr.setRotation(o.a + (o.rotOff || 0)); if (o.tint) spr.setTint(o.tint);
   G.projs.push(pr); return pr;
 }
 function explode(pr) {
   for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - pr.x, m.y - pr.y) < pr.aoe + m.r) hitMob(m, pr.mult, pr.dtype, pr.el, Object.assign({ skill: pr.skill }, pr.opts));
-  ringFx(pr.x, pr.y, pr.aoe, pr.aoeCol || 0xff8a3a); fxPlay('explo', pr.x, pr.y - 8, { scale: pr.aoe / 26 }); G.shake = Math.max(G.shake, .15); sfx('boom');
+  ringFx(pr.x, pr.y, pr.aoe, pr.aoeCol || 0xff8a3a); fxPlay('explo', pr.x, pr.y - 8, { scale: pr.aoe / 26 }); if (pr.mid) mFlair(pr.mid, pr.x, pr.y, pr.aoe, pr.aoeCol || 0xff8a3a); G.shake = Math.max(G.shake, .15); sfx('boom');
 }
 function ringFx(x, y, r, col, life = .35) {
   const g = G.scene.add.graphics().setDepth(4e5); let t = 0;
@@ -201,6 +209,12 @@ G.fx = [];
 function updateFxList(dt) { for (let i = G.fx.length - 1; i >= 0; i--) if (!G.fx[i].upd(dt)) { if (G.fx[i].g) G.fx[i].g.destroy(); G.fx.splice(i, 1); } }
 function mastery(id) { return P.mast[id] || (P.mast[id] = { l: 1, x: 0 }); }
 const mDmg = id => 1 + .05 * (mastery(id).l - 1), mCd = id => 1 - .025 * (mastery(id).l - 1);
+/* maestria também muda área e visual (ajuste 6/12/2026, item 11): área +4% por nível; estágios 4 Aprimorada, 7 Avançada, 10 Mestra */
+const mArea = id => 1 + .04 * (mastery(id).l - 1);
+const mTier = id => { const l = mastery(id).l; return l >= 10 ? 3 : l >= 7 ? 2 : l >= 4 ? 1 : 0; };
+const mVis = id => [1, 1.15, 1.3, 1.45][mTier(id)];
+const M_TIER = ['', 'Aprimorada', 'Avançada', 'Mestra'];
+function mFlair(id, x, y, r, col) { const t = mTier(id); if (t >= 1) burst(x, y, col, 3 + 3 * t, 40, 30, .5, 2); if (t >= 2) ringFx(x, y, r * 1.12, col, .45); if (t >= 3) { ringFx(x, y, r * 1.25, 0xffd75e, .6); burst(x, y - 4, 0xffd75e, 8, 55, 45, .7, 2); } }
 function skillCost(id) { return Math.round(SK[id].cost * (1 - .02 * (mastery(id).l - 1))); }
 const CAST = {
   basic() {
@@ -222,29 +236,35 @@ const CAST = {
     shoot({ x: P.x + Math.cos(P.face) * 6, y: P.y - 8 + Math.sin(P.face) * 4, a: P.face, speed: b.speed, range: rg + 20, owner: 'p', fx: bolt ? 'p_energy' : 'p_arrow', scale: bolt ? .75 : 1, mult, dtype: b.dmg, el: b.el, target: t, homing: t ? 9 : 0, opts: o, glow: bolt, tint: bolt ? 0xd8c8ff : 0, onHit: bolt ? null : 'arrow' });
     P.atkAnim = .25; P.atkKind = 'cast'; sfx(bolt ? 'cast' : 'bow'); return true;
   },
-  investida(r) { const t = nearestMob(110); if (t) faceTo(t.x, t.y); P.dash = { t: .26, a: P.face, speed: 300, hit: new Set(), mult: SK.investida.mult(r) * mDmg('investida'), heavy: 2 }; P.inv = .32; P.atkAnim = .3; P.atkKind = 'swing'; fxPlay('smoke', P.x, P.y - 6, { scale: .7 }); sfx('dash'); return true; },
-  giro(r) { const mult = SK.giro.mult(r) * mDmg('giro'); for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 38 + m.r) hitMob(m, mult, 'fis', null, { skill: 'giro' }); P.spin = .4; fxPlay('circ', P.x, P.y - 7, { scale: 2.4, fps: 16 }); sfx('swing'); return true; },
-  grito(r) { P.sbuff.grito = 8; P.sbuff.gritoAtk = SK.grito.buff(r); P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .15); ringFx(P.x, P.y - 4, 60, 0xfeae34, .6); fxPlay('boost', P.x, P.y - 10, { follow: P, dy: -10, tint: 0xffc070 }); sfx('shout'); return true; },
+  investida(r) { const t = nearestMob(110); if (t) faceTo(t.x, t.y); P.dash = { t: .26, a: P.face, speed: 300, hit: new Set(), mult: SK.investida.mult(r) * mDmg('investida'), heavy: 2 }; P.inv = .32; P.atkAnim = .3; P.atkKind = 'swing'; fxPlay('smoke', P.x, P.y - 6, { scale: .7 * mVis('investida') }); mFlair('investida', P.x, P.y, 20, 0xe8d6a8); sfx('dash'); return true; },
+  giro(r) { const mult = SK.giro.mult(r) * mDmg('giro'), A = mArea('giro'); for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 38 * A + m.r) hitMob(m, mult, 'fis', null, { skill: 'giro' }); P.spin = .4; fxPlay('circ', P.x, P.y - 7, { scale: 2.4 * A, fps: 16, tint: mTier('giro') >= 3 ? 0xffe9a0 : undefined }); mFlair('giro', P.x, P.y, 38 * A, 0xe8d6a8); sfx('swing'); return true; },
+  grito(r) { P.sbuff.grito = 8; P.sbuff.gritoAtk = SK.grito.buff(r); P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .15); ringFx(P.x, P.y - 4, 60 * mVis('grito'), 0xfeae34, .6); mFlair('grito', P.x, P.y, 60, 0xfeae34); fxPlay('boost', P.x, P.y - 10, { follow: P, dy: -10, tint: 0xffc070 }); sfx('shout'); return true; },
   sismo(r) {
-    const t = nearestMob(60); if (t) faceTo(t.x, t.y); const f = fwd(), cx = P.x + f.x * 32, cy = P.y + f.y * 32, mult = SK.sismo.mult(r) * mDmg('sismo');
-    for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 40 + m.r) hitMob(m, mult, 'fis', null, { stun: SK.sismo.stun(r), heavy: 3, skill: 'sismo', col: 0xc9a26a });
-    fxPlay('spike', cx, cy - 18, { scale: 1.3, fps: 22 }); ringFx(cx, cy, 44, 0xc9a26a, .45); G.shake = .45; P.atkAnim = .35; P.atkKind = 'slam'; sfx('boom'); return true;
+    const t = nearestMob(60); if (t) faceTo(t.x, t.y); const f = fwd(), cx = P.x + f.x * 32, cy = P.y + f.y * 32, mult = SK.sismo.mult(r) * mDmg('sismo'), A = mArea('sismo');
+    for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 40 * A + m.r) hitMob(m, mult, 'fis', null, { stun: SK.sismo.stun(r), heavy: 3, skill: 'sismo', col: 0xc9a26a });
+    fxPlay('spike', cx, cy - 18, { scale: 1.3 * A, fps: 22 }); ringFx(cx, cy, 44 * A, 0xc9a26a, .45); mFlair('sismo', cx, cy, 40 * A, 0xc9a26a); G.shake = .45 + .1 * mTier('sismo'); P.atkAnim = .35; P.atkKind = 'slam'; sfx('boom'); return true;
   },
   fogo(r) { const t = nearestMob(170 * P.st.range); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x + Math.cos(P.face) * 6, y: P.y - 8, a: P.face, speed: 170, range: 180, owner: 'p', fx: 'p_fire', scale: 1, mult: SK.fogo.mult(r) * mDmg('fogo'), dtype: 'mag', el: 'fogo', target: t, homing: t ? 6 : 0, aoe: 30, glow: 1, skill: 'fogo', trail: 0xffb050, opts: { dot: { dps: playerAtk('mag') * .25 * (P.spec === 'piromante' ? 1.5 : 1), t: 3, col: '#ff9a4a' } } }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('fire'); return true; },
-  gelo(r) { const mult = SK.gelo.mult(r) * mDmg('gelo'); for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 56 + m.r) { hitMob(m, mult, 'mag', 'gelo', { slow: SK.gelo.slow(r) * (P.spec === 'criomante' ? 1.4 : 1), skill: 'gelo', col: 0x9fe2ff }); fxPlay('ice', m.x, m.y - 10, { scale: .8 }); } fxPlay('ice', P.x, P.y - 8, { scale: 3.4, fps: 20, alpha: .9 }); sfx('ice'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
+  gelo(r) { // Nevasca (ajuste 6/12/2026, item 10): área de 4 s no inimigo mais próximo; dano a cada 0,5 s e lentidão enquanto estiver dentro (+1,5 s)
+    const t = nearestMob(150 * P.st.range), f = fwd(), cx = t ? t.x : P.x + f.x * 48, cy = t ? t.y : P.y + f.y * 48; faceTo(cx, cy);
+    const R = 52 * mArea('gelo'), tier = mTier('gelo');
+    area({ x: cx, y: cy, r: R, life: 4, color: tier >= 3 ? 0xd8f4ff : 0x9fe2ff, owner: 'p', mult: SK.gelo.mult(r) * mDmg('gelo'), dtype: 'mag', el: 'gelo', skill: 'gelo', colTxt: 0x9fe2ff, mslow: SK.gelo.slow(r) * (P.spec === 'criomante' ? 1.4 : 1), snow: 1 + tier, tt: .15 });
+    fxPlay('ice', cx, cy - 8, { scale: 1.6 * mArea('gelo'), fps: 18, alpha: .8 }); mFlair('gelo', cx, cy, R, 0x9fe2ff); sfx('ice'); P.atkAnim = .3; P.atkKind = 'cast'; return true;
+  },
   raio(r) {
     let cur = nearestMob(150 * P.st.range); if (!cur) { G.toast('Nenhum inimigo ao alcance'); return false; }
     faceTo(cur.x, cur.y); const hit = new Set(); let mult = SK.raio.mult(r) * mDmg('raio'), from = { x: P.x, y: P.y - 10 };
-    for (let j = 0; j <= SK.raio.jumps(r) && cur; j++) { hit.add(cur); boltFx(from.x, from.y, cur.x, cur.y - cur.h * .6); fxPlay('thunder', cur.x, cur.y - cur.h * .6 - 6, { scale: 1.2 }); hitMob(cur, mult, 'mag', 'raio', { skill: 'raio', col: 0xffe45c }); from = { x: cur.x, y: cur.y - cur.h * .6 }; mult *= .9; cur = nearestMob(70, cur, hit); }
+    const tier = mTier('raio');
+    for (let j = 0; j <= SK.raio.jumps(r) && cur; j++) { hit.add(cur); boltFx(from.x, from.y, cur.x, cur.y - cur.h * .6); if (tier >= 2) boltFx(from.x, from.y + 2, cur.x, cur.y - cur.h * .6 + 2); fxPlay('thunder', cur.x, cur.y - cur.h * .6 - 6, { scale: 1.2 * mVis('raio') }); if (tier >= 3) burst(cur.x, cur.y - cur.h * .6, 0xffd75e, 4, 40, 30, .4, 2); hitMob(cur, mult, 'mag', 'raio', { skill: 'raio', col: 0xffe45c }); from = { x: cur.x, y: cur.y - cur.h * .6 }; mult *= .9; cur = nearestMob(70 * mArea('raio'), cur, hit); }
     P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true;
   },
   meteoro(r) {
     const t = nearestMob(180); const cx = t ? t.x : P.x + Math.cos(P.face) * 80, cy = t ? t.y : P.y + Math.sin(P.face) * 80; faceTo(cx, cy);
-    const mult = SK.meteoro.mult(r) * mDmg('meteoro');
-    const T = tele('circle', { x: cx, y: cy, r: 46, life: .9, color: 0xff8a3a });
-    const rock = G.scene.add.sprite(cx + 60, cy - 160, 'fx_p_fire', 0).setScale(2.6).setDepth(5e5 + 1).play('fx_p_fire_loop'); rock.setRotation(Math.atan2(160, -60) + Math.PI / 2);
+    const mult = SK.meteoro.mult(r) * mDmg('meteoro'), A = mArea('meteoro');
+    const T = tele('circle', { x: cx, y: cy, r: 46 * A, life: .9, color: 0xff8a3a });
+    const rock = G.scene.add.sprite(cx + 60, cy - 160, 'fx_p_fire', 0).setScale(2.6 * mVis('meteoro')).setDepth(5e5 + 1).play('fx_p_fire_loop'); rock.setRotation(Math.atan2(160, -60) + Math.PI / 2);
     G.fx.push({ g: rock, upd: dt => { rock.x += (cx - rock.x) * dt * 6; rock.y += (cy - rock.y) * dt * 6; if (Math.random() < .6) burst(rock.x, rock.y, 0xffa040, 1, 10, 10, .3, 2); return T.t < .88; } });
-    T.done = () => { for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 46 + m.r) hitMob(m, mult, 'mag', 'fogo', { heavy: 2, skill: 'meteoro', dot: { dps: playerAtk('mag') * .3, t: 3, col: '#ff9a4a' }, col: 0xff6a2a }); fxPlay('explo', cx, cy - 14, { scale: 2.4 }); fxPlay('flam', cx - 18, cy - 6); fxPlay('flam', cx + 16, cy - 4); G.shake = .5; sfx('boom');  if (P.st.uq.brasa) area({ x: cx, y: cy, r: 40, life: 3, color: 0xff6a2a, owner: 'p', mult: .25, dtype: 'mag', el: 'fogo', skill: 'meteoro', colTxt: 0xff8a3a }); };
+    T.done = () => { for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 46 * A + m.r) hitMob(m, mult, 'mag', 'fogo', { heavy: 2, skill: 'meteoro', dot: { dps: playerAtk('mag') * .3, t: 3, col: '#ff9a4a' }, col: 0xff6a2a }); fxPlay('explo', cx, cy - 14, { scale: 2.4 * A }); mFlair('meteoro', cx, cy, 46 * A, 0xff8a3a); fxPlay('flam', cx - 18, cy - 6); fxPlay('flam', cx + 16, cy - 4); G.shake = .5; sfx('boom');  if (P.st.uq.brasa) area({ x: cx, y: cy, r: 40, life: 3, color: 0xff6a2a, owner: 'p', mult: .25, dtype: 'mag', el: 'fogo', skill: 'meteoro', colTxt: 0xff8a3a }); };
     P.atkAnim = .4; P.atkKind = 'cast'; sfx('cast'); return true;
   },
   multi(r) { const t = nearestMob(180 * P.st.range); if (t) faceTo(t.x, t.y - 4); const n = SK.multi.n(r), sp = .9, mult = SK.multi.mult(r) * mDmg('multi'); for (let i = 0; i < n; i++) { const a = P.face - sp / 2 + sp * i / (n - 1); shoot({ x: P.x, y: P.y - 8, a, speed: 290, range: 170 * P.st.range, owner: 'p', fx: 'p_arrow', mult, dtype: 'fis', opts: { arrow: 1, skill: 'multi' }, onHit: 'arrow' }); } P.atkAnim = .3; P.atkKind = 'cast'; sfx('bow'); return true; },
@@ -252,18 +272,18 @@ const CAST = {
   perfura(r) { const t = nearestMob(260 * P.st.range); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 420, range: 300, owner: 'p', fx: 'p_arrow', scale: 1.5, mult: SK.perfura.mult(r) * mDmg('perfura'), dtype: 'fis', pierce: 1, r: 8, opts: { arrow: 1, heavy: 1, skill: 'perfura' }, tint: 0xfff09a, trail: 0xfff09a }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true; },
   chuva(r) {
     const t = nearestMob(190); const cx = t ? t.x : P.x + Math.cos(P.face) * 80, cy = t ? t.y : P.y + Math.sin(P.face) * 80; faceTo(cx, cy);
-    const mult = SK.chuva.mult(r) * mDmg('chuva'); let k = 0;
-    tele('circle', { x: cx, y: cy, r: 44, life: 3.1, color: 0xfff0a0, tick: (T, dt) => { T.acc = (T.acc || 0) + dt; if (T.acc > .5) { T.acc = 0; k++; for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 44 + m.r) hitMob(m, mult, 'fis', null, { arrow: 1, skill: 'chuva', noKnock: 1 }); for (let i = 0; i < 5; i++) fallArrow(cx + rand(-38, 38), cy + rand(-28, 28)); sfx('arrowRain'); } } });
+    const mult = SK.chuva.mult(r) * mDmg('chuva'), A = mArea('chuva'); let k = 0;
+    tele('circle', { x: cx, y: cy, r: 44 * A, life: 3.1, color: mTier('chuva') >= 3 ? 0xffd75e : 0xfff0a0, tick: (T, dt) => { T.acc = (T.acc || 0) + dt; if (T.acc > .5) { T.acc = 0; k++; for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 44 * A + m.r) hitMob(m, mult, 'fis', null, { arrow: 1, skill: 'chuva', noKnock: 1 }); for (let i = 0; i < 5 + mTier('chuva'); i++) fallArrow(cx + rand(-38, 38) * A, cy + rand(-28, 28) * A); sfx('arrowRain'); } } }); mFlair('chuva', cx, cy, 44 * A, 0xfff0a0);
     P.atkAnim = .3; P.atkKind = 'cast'; return true;
   },
   egide(r) { P.sbuff.egide = 3 + .5 * r; P.sbuff.egideRef = .15 + .05 * r; fxPlay('shieldfx', P.x, P.y - 8, { scale: 1.6, follow: P, dy: -8, fps: 12 }); sfx('shield'); return true; },
   furia(r) { P.sbuff.furia = 8; P.sbuff.furiaAtk = .3 + .05 * r; fxPlay('aura', P.x, P.y - 8, { scale: 1.5, follow: P, dy: -8, tint: 0xff6a6a }); sfx('shout'); return true; },
-  inferno(r) { const t = nearestMob(140); const cx = t ? t.x : P.x, cy = t ? t.y : P.y; area({ x: cx, y: cy, r: 48, life: 5, color: 0xff6a2a, owner: 'p', mult: SK.inferno.mult(r) * mDmg('inferno'), dtype: 'mag', el: 'fogo', skill: 'inferno', colTxt: 0xff8a3a, flames: 1 }); G.fires.push({ x: cx, y: cy, t: 5, inferno: 1 }); sfx('fire'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
-  prisao(r) { const t = nearestMob(150); if (!t) { G.toast('Nenhum inimigo ao alcance'); return false; } faceTo(t.x, t.y); hitMob(t, SK.prisao.mult(r) * mDmg('prisao'), 'mag', 'gelo', { freeze: 2.5 + .2 * r, skill: 'prisao', col: 0x9fe2ff }); fxPlay('ice', t.x, t.y - 10, { scale: 1.4 }); sfx('ice'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
+  inferno(r) { const t = nearestMob(140); const cx = t ? t.x : P.x, cy = t ? t.y : P.y; mFlair('inferno', cx, cy, 48 * mArea('inferno'), 0xff6a2a); area({ x: cx, y: cy, r: 48 * mArea('inferno'), life: 5, color: 0xff6a2a, owner: 'p', mult: SK.inferno.mult(r) * mDmg('inferno'), dtype: 'mag', el: 'fogo', skill: 'inferno', colTxt: 0xff8a3a, flames: 1 }); G.fires.push({ x: cx, y: cy, t: 5, inferno: 1 }); sfx('fire'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
+  prisao(r) { const t = nearestMob(150); if (!t) { G.toast('Nenhum inimigo ao alcance'); return false; } faceTo(t.x, t.y); hitMob(t, SK.prisao.mult(r) * mDmg('prisao'), 'mag', 'gelo', { freeze: 2.5 + .2 * r, skill: 'prisao', col: 0x9fe2ff }); fxPlay('ice', t.x, t.y - 10, { scale: 1.4 * mVis('prisao') }); mFlair('prisao', t.x, t.y, 16, 0x9fe2ff); sfx('ice'); P.atkAnim = .3; P.atkKind = 'cast'; return true; },
   armadilha(r) { const f = fwd(); const tr = { x: P.x + f.x * 14, y: P.y + f.y * 14, mult: SK.armadilha.mult(r) * mDmg('armadilha'), t: 30, spr: G.scene.add.sprite(P.x + f.x * 14, P.y + f.y * 14, 'atlas', fr('ND:16')).setDepth(2).setScale(.8) }; G.traps.push(tr); sfx('trap'); return true; },
   arcana(r) { const t = nearestMob(240); if (t) faceTo(t.x, t.y - 4); shoot({ x: P.x, y: P.y - 8, a: P.face, speed: 380, range: 260, owner: 'p', fx: 'p_arrow', scale: 1.5, mult: SK.arcana.mult(r) * mDmg('arcana'), dtype: 'mista', el: 'arcano', pierce: 1, r: 8, glow: 1, tint: 0xc8b8ff, trail: 0xc8b8ff, opts: { skill: 'arcana' } }); P.atkAnim = .3; P.atkKind = 'cast'; sfx('zap'); return true; }
 };
-/* recurso por golpe: Vigor (espadachim) e Foco (arqueiro) vêm de acertar, não do tempo */
+/* recurso por golpe: Vigor (guerreiro) e Foco (arqueiro) vêm de acertar, não do tempo */
 function gainRes(n) { if (P.cls === 'mag') return; P.mp = Math.min(P.st.mp, P.mp + n); }
 function fallArrow(x, y) {
   const s = G.scene.add.sprite(x + 10, y - 60, 'fx_p_arrow', 0).setDepth(4e5).setRotation(Math.atan2(60, -10)); let t = 0;
@@ -337,14 +357,14 @@ function moveVec() {
   if (kx || ky) { const l = Math.hypot(kx, ky); x = kx / l; y = ky / l; }
   const m = Math.min(1, Math.hypot(x, y)); return { x, y, m };
 }
-/* regeneração: nada de vida em combate; energia do mago por tempo, a dos outros por acerto */
+/* regeneração: vida só fora de combate (exceto a passiva do Guerreiro); energia por tempo no ritmo de P.st.mpr
+   (1/s no mago, 0,5/s nos outros, +0,25/s a cada 10 de INT) — sem recarga extra fora de combate, nem na vila (ajuste 6/12/2026) */
 function regenTick(dt) {
-  const fx = P.st.fx || {}, D = DIFFS[P.diff], out = P.combatT > 6, vila = G.map.id === 'vila';
+  const fx = P.st.fx || {}, D = DIFFS[P.diff], vila = G.map.id === 'vila';
   const nearFire = G.fires.some(f => !f.inferno && Math.hypot(f.x - P.x, f.y - P.y) < 34) || G.map.lights.some(l => l.flick && Math.hypot(l.x * 16 + 8 - P.x, l.y * 16 + 8 - P.y) < 36);
-  let mp = P.st.mpr * (P.cls === 'mag' ? 1 : .5);
-  if (out) mp += P.st.mp * (vila ? .08 : .03);
-  P.mp = Math.min(P.st.mp, P.mp + mp * dt);
+  P.mp = Math.min(P.st.mp, P.mp + P.st.mpr * dt);
   let hp = fx.regen || 0;
+  if (P.cls === 'esp') hp += .004; /* passiva Vigor de Batalha: 0,4% da vida por segundo, mesmo em combate */
   if (P.combatT > 8) hp += (vila ? .06 : nearFire ? .035 : .01) * (D.regen || 1);
   P.hp = Math.min(P.st.hp, P.hp + P.st.hp * hp * dt);
 }
@@ -716,8 +736,10 @@ function updateMob(m, dt) {
   if (m.stun > 0) m.stun -= dt; if (m.freeze > 0) m.freeze -= dt;
   if (!disabled) {
     const safe = P.dead || G.map.id === 'vila';
-    const leashR = 12 * 16, dh = Math.hypot(m.x - m.home.x, m.y - m.home.y);
-    const leash = m.def.boss ? Math.hypot(P.x - m.home.x, P.y - m.home.y) > 15 * 16 : dh > leashR; // chefe só reinicia se o herói sair da arena
+    const dh = Math.hypot(m.x - m.home.x, m.y - m.home.y);
+    const leash = m.def.boss && Math.hypot(P.x - m.home.x, P.y - m.home.y) > 15 * 16; // chefe só reinicia se o herói sair da arena
+    /* comuns, elites e mini-chefes: sem limite de distância e sem cura (ajuste 6/12/2026, item 6). Se o herói fugir para além de 20 tiles, o monstro para onde está, com a vida que tem, e passa a vagar ali */
+    if (!m.def.boss && m.state === 'chase' && !safe && m.dp > 20 * 16) { m.state = 'idle'; m.channel = 0; m.home = { x: m.x, y: m.y }; m.wp = null; m.wt = rand(2, 5); }
     if (m.state === 'idle') {
       m.wt -= dt; if (m.wt <= 0) { m.wp = { x: m.home.x + rand(-30, 30), y: m.home.y + rand(-24, 24) }; m.wt = rand(2, 5); }
       if (m.wp && !m.def.static && moveMob(m, m.wp.x, m.wp.y, mobSpd(m) * .35, dt, 2)) m.wp = null;

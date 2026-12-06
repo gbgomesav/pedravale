@@ -7,7 +7,7 @@ async function start(cls = 'esp', o = {}) {
   const logs = [];
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(m.type() + ': ' + m.text()); });
   page.on('pageerror', e => logs.push('pageerror: ' + e.message));
-  await page.goto('http://localhost:8790/index.html');
+  await page.goto(`http://localhost:${process.env.PV_PORT || 8790}/index.html`);
   await page.waitForFunction(() => window.__pv && window.G && G.mode === 'title', null, { timeout: 60000 });
   await page.evaluate(() => { try { localStorage.removeItem('pedravale2_err'); } catch (e) { } });
   await page.click('[data-new="0"]');

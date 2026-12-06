@@ -1,6 +1,6 @@
 # Ajustes de 6/12/2026 — rodada de 11 itens
 
-Estado: **aguardando OK do dono** (nada foi mexido em `src/`).
+Estado: **aprovado pelo dono em 6/12/2026** (D1 b, D4 c; demais recomendadas).
 Legenda: *fato* = lido no código ou medido no jogo; *inferência* = dedução minha; *opinião* = recomendação.
 
 ---
@@ -202,5 +202,6 @@ Legenda: *fato* = lido no código ou medido no jogo; *inferência* = dedução m
 - D8 (item 6) Chefes: (a) mantém a regra da arena — **recomendado**; (b) também sem reinício.
 - D9 (item 7) Passiva do arqueiro: (a) +10% de dano a mais de 6 m — **recomendado**; (b) +8% de velocidade de movimento; (c) recupera Foco ao esquivar.
 
-## Respostas do dono
-(preencher após o OK)
+## Respostas do dono (6/12/2026)
+D1 **b** (a partir do +7, falha cai 1 nível) · D2 a · D3 a · D4 **c** (sem recarga rápida fora de combate, nem na vila) · D5 a · D6 a · D7 a · D8 a · D9 a.
+Todos os 11 itens aprovados.

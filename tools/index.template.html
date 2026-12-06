@@ -46,8 +46,14 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .bf .ico{width:20px;height:20px}
 .bf i{position:absolute;bottom:-6px;right:-4px;font-style:normal;font-size:13px;color:var(--yellow);text-shadow:1px 1px 0 var(--ink)}
 .bf.bad{border-color:var(--red)}
-#tracker{position:absolute;top:calc(env(safe-area-inset-top,0px) + 74px);left:max(10px,env(safe-area-inset-left,0px));max-width:min(300px,40vw);display:grid;gap:4px}
-.tq{background:rgba(29,19,32,.62);padding:3px 7px;border-left:3px solid var(--gold);font-size:16px}
+#tracker{position:absolute;top:calc(env(safe-area-inset-top,0px) + 74px);left:max(10px,env(safe-area-inset-left,0px));max-width:min(240px,30vw);display:grid;gap:3px;justify-items:start}
+#trBtn{display:flex;align-items:center;gap:5px;min-height:40px;padding:2px 9px 2px 5px;background:rgba(29,19,32,.62);border:2px solid var(--gold);color:var(--gold);font:inherit;font-size:16px}
+#trBtn .ico{width:24px;height:24px}#trBtn.ready{border-color:var(--mint);color:var(--mint)}#trBtn[hidden]{display:none}
+#trList{display:grid;gap:3px}#trList[hidden],#trFlash[hidden]{display:none}
+#trFlash{background:rgba(29,19,32,.55);padding:2px 7px;border-left:3px solid var(--gold);font-size:14px;color:var(--white);animation:trf 3s forwards}
+#trFlash.ok{border-color:var(--mint);color:var(--mint)}
+@keyframes trf{0%{opacity:0}8%{opacity:1}80%{opacity:1}100%{opacity:0}}
+.tq{background:rgba(29,19,32,.5);padding:2px 7px;border-left:3px solid var(--gold);font-size:13px}
 .tq b{display:block;color:var(--gold);font-weight:normal}
 .tq span{display:block;color:var(--white)}
 .tq.ok{border-color:var(--mint)}.tq.ok b{color:var(--mint)}
@@ -150,6 +156,7 @@ body.pop #toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
 .cb{min-width:0;flex:1;display:grid;gap:3px}
 .card h4{margin:0;font-weight:normal;font-size:20px;line-height:1.05}
 .meta{font-size:15px;color:#6a5058}
+.meta.ms-ok{color:#2e7d3a}
 .sts{font-size:16px;color:var(--ink)}.sts.small{font-size:14px}
 .up{color:#2f8a3a}.dn{color:#c0302a}
 .q0{color:var(--q0)}.q1{color:var(--q1)}.q2{color:var(--q2)}.q3{color:var(--q3)}
@@ -221,6 +228,7 @@ textarea{min-height:90px;resize:vertical;font-size:13px}
 .cls.on{background:#fff3d6;box-shadow:inset 0 0 0 3px var(--c),0 0 0 4px var(--c)}
 .cls h3{margin:0;font-family:var(--fh);font-weight:normal;font-size:34px;color:var(--c);text-shadow:2px 2px 0 var(--ink)}
 .cls p{margin:0;font-size:17px}.cls small{font-size:15px;color:#6a5058}
+.cls p.pas{font-size:15px;color:#5a3f48}.cls p.pas b{font-weight:normal;color:var(--c);text-shadow:1px 1px 0 var(--ink)}
 .dif{display:grid;gap:3px;text-align:left;background:var(--paper2);color:var(--ink);border:3px solid var(--ink);padding:8px}
 .dif.on{background:var(--gold)}.dif b{font-weight:normal;font-size:22px}.dif small{font-size:15px}.dif i{font-style:normal;font-size:14px;color:var(--wood)}
 #title input{max-width:360px}
@@ -246,7 +254,7 @@ textarea{min-height:90px;resize:vertical;font-size:13px}
 <div id="joy" hidden><div id="knob"></div></div>
 <div id="hud" hidden>
   <div id="pframe"><div id="pcrest"></div><div class="bars"><div class="bar hp"><i id="hpF"></i><span id="hpT"></span></div><div class="bar mp"><i id="mpF"></i><span id="mpT"></span></div><div class="bar xp"><i id="xpF"></i></div><div id="buffs"></div></div></div>
-  <div id="tracker"></div>
+  <div id="tracker"><button id="trBtn" type="button" aria-label="Missões em andamento"><img class="ico" data-ic="T:83" alt=""><span id="trN">Missões</span></button><div id="trList" hidden></div><div id="trFlash" hidden></div></div>
   <div id="feed"></div>
   <div id="streak" hidden></div>
   <div id="topbtns">

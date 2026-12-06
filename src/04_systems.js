@@ -37,11 +37,12 @@ function attrTotal() {
   return A;
 }
 function gearStats(it) {
-  const out = {}, k = 1 + .08 * (it.plus || 0), add = (s, v) => { out[s] = (out[s] || 0) + v; };
+  const g = GEAR[it.key], pl = it.plus || 0, k = 1 + .12 * pl, out = {}, add = (s, v) => { out[s] = (out[s] || 0) + v; };
   for (const [s, v] of Object.entries(it.st)) add(s, v * k);
+  if (g.slot === 'arma' && pl) add(it.st.atkm ? 'atkm' : 'atk', UP_FLAT[Math.min(5, g.tier || 0)] * pl); /* armas: valor fixo por nível (ajuste 6/12/2026) */
   for (const a of it.aff || []) add(a.k, a.v);
   for (const [s, v] of Object.entries(gemStats(it))) add(s, v);
-  for (const p of it.perks || []) for (const [s, v] of Object.entries(PERKS[p].st)) add(s, v);
+  (it.perks || []).forEach((p, i) => { if (pl >= 3 * (i + 1)) for (const [s, v] of Object.entries(PERKS[p].st)) add(s, v); }); /* bônus do +3/+6/+9 só vale enquanto o item tiver esse nível */
   return out;
 }
 function calcStats() {
@@ -58,13 +59,13 @@ function calcStats() {
     hp: 60 + A.VIT * 12 + (L - 1) * 8 + (g.hp || 0), mp: 30 + A.INT * 4 + A.ESP * 3 + (L - 1) * 3 + (g.mp || 0),
     atk: Object.entries(c.atkW).reduce((s, [k, w]) => s + A[k] * w, 0) + (g.atk || 0), atkm: A.INT * 2.2 + A.ESP * .6 + (g.atkm || 0),
     def: A.VIT * .8 + A.FOR * .2 + (g.def || 0), res: A.ESP * 1.2 + A.INT * .2 + (g.res || 0),
-    crit: .05 + A.DES * .004 + (g.crit || 0), critDmg: 1.5, aspd: 1 + A.DES * .006, spd: 72 * (1 + (g.spd || 0)), mpr: .6 + A.ESP * .07 + (g.mpr || 0),
+    crit: .05 + A.DES * .004 + (g.crit || 0), critDmg: 1.5, aspd: 1 + A.DES * .006, spd: 72 * (1 + (g.spd || 0)), mpr: (P.cls === 'mag' ? 1 : .5) + .25 * Math.floor(A.INT / 10) + (g.mpr || 0),
     dodge: A.DES * .002 + (g.dodge || 0), range: 1, ls: g.ls || 0, shield: 0, skill: g.skill || 0, poisonR: 0, cdr: g.cdr || 0, bossP: g.bossP || 0, uq, A, fx
   };
   st.aspd += g.aspd || 0; st.critDmg += g.critDmg || 0; if (g.burn) fx.burn = (fx.burn || 0) + g.burn;
   st.def *= 1 + (g.defP || 0); st.hp *= 1 + (g.hpP || 0); st.mp *= 1 + (g.mpP || 0); st.atkm *= 1 + (g.atkmP || 0); st.spd *= 1 + (g.spdP || 0);
   st.hp *= 1 + .08 * R('ferro'); st.def += 3 * R('ferro'); st.ls += .02 * R('sangue'); st.crit += .03 * R('afiada'); st.critDmg += .1 * R('afiada');
-  st.mpr *= 1 + .25 * R('mente'); st.mp += 10 * R('mente'); st.skill += .06 * R('foco'); st.shield = .08 * R('escudo');
+  st.mpr *= 1 + .25 * R('mente'); if (P.cls === 'mag') st.mpr *= 1.3; /* passiva Fluxo Arcano */ st.mp += 10 * R('mente'); st.skill += .06 * R('foco'); st.shield = .08 * R('escudo');
   st.crit += .04 * R('aguia'); st.range += .08 * R('aguia'); st.spd *= 1 + .05 * R('leve'); st.dodge += .03 * R('leve'); st.poisonR = R('veneno');
   if (P.spec === 'cavaleiro') { st.def *= 1.15; st.hp *= 1.1; } if (P.spec === 'berserker') { st.crit += .1; st.ls += .03; } if (P.spec === 'patrulheiro') st.spd *= 1.1;
   st.atk *= 1 + (fx.atkP || 0); st.atkm *= 1 + (fx.atkmP || 0); st.def *= 1 + (fx.defP || 0); st.res *= 1 + (fx.resP || 0); st.hp *= 1 + (fx.hpP || 0); st.spd *= 1 + (fx.spdP || 0); st.mpr *= 1 + (fx.mprP || 0); st.crit += fx.crit || 0;
@@ -84,11 +85,20 @@ function gainXP(n, src) {
   }
   if (P.lvl >= MAXL) P.xp = 0;
 }
-function gainMastery(id, n) { const m = mastery(id); if (m.l >= 10) return; m.x += n; while (m.l < 10 && m.x >= mNeed(m.l)) { m.x -= mNeed(m.l); m.l++; G.toast(`${id === 'basic' ? CLASSES[P.cls].basic.name : SK[id].name}: Maestria ${m.l}`); sfx('mastery'); bus.emit('mastery', m.l); } }
+function gainMastery(id, n) { const m = mastery(id); if (m.l >= 10) return; m.x += n; while (m.l < 10 && m.x >= mNeed(m.l)) { m.x -= mNeed(m.l); m.l++; const nm = id === 'basic' ? CLASSES[P.cls].basic.name : SK[id].name; if ([4, 7, 10].includes(m.l)) G.banner(`${nm}: ${M_TIER[mTier(id)]}!`, `Maestria ${m.l}: visual novo${id === 'basic' ? '' : ' e área maior'}`); else G.toast(`${nm}: Maestria ${m.l}`); sfx('mastery'); bus.emit('mastery', m.l); } }
 function prof(k) { return P.prof[k] || (P.prof[k] = { l: 1, x: 0 }); }
 function gainProf(k, n) {
   const p = prof(k); if (p.l >= PROF_MAX) return; const fx = P.st.fx || {}; p.x += n * (1 + (fx.profX || 0));
-  while (p.l < PROF_MAX && p.x >= pNeed(p.l)) { p.x -= pNeed(p.l); p.l++; G.toast(`${PROFS[k]} subiu para o nível ${p.l}`); sfx('mastery'); }
+  while (p.l < PROF_MAX && p.x >= pNeed(p.l)) { p.x -= pNeed(p.l); p.l++; const ms = (PROF_MS[k] || {})[p.l]; if (ms) G.banner(`${PROFS[k]} ${p.l}`, `Novo bônus: ${ms}`); else G.toast(`${PROFS[k]} subiu para o nível ${p.l}: ${profBonusTxt(k)}`); sfx('mastery'); }
+}
+/* resumo do bônus contínuo de cada profissão (aparece no aviso e no painel) */
+function profBonusTxt(k) {
+  const l = prof(k).l;
+  if (['lenhador', 'mineracao', 'coleta', 'pesca'].includes(k)) return `velocidade +${4 * (l - 1)}%, chance de item extra ${Math.min(100, 3 * l)}%`;
+  if (k === 'esfolar') return `chance de material extra ${5 + 2 * l}%`;
+  if (k === 'forja') return `qualidade melhor e +${(.5 * l).toFixed(1).replace('.', ',')}% de chance de aprimoramento`;
+  if (k === 'culinaria') return `qualidade melhor e pratos duram +${3 * l}%`;
+  return '';
 }
 
 /* ---------- canalização (coletar, voltar à vila etc.) ---------- */
@@ -132,7 +142,7 @@ function gather(n) {
   if (!T || n.fake || N.fake) return;
   if ((P.tools[N.tool] || 0) < N.tier) { G.toast(P.tools[N.tool] ? `Precisa de ${T.name} ${T.tiers[N.tier - 1]} para ${N.name}` : `Você precisa de uma ${T.name}. ${N.tool === 'vara' ? 'Fale com o Pescador Zé na vila.' : ''}`); sfx('error'); return; }
   const p = prof(N.prof), fx = P.st.fx || {};
-  const dur = (N.water ? 2.6 : N.prof === 'coleta' ? 1.1 : 1.6) / (1 + .03 * (p.l - 1) + (fx.gatherS || 0) + .15 * (P.tools[N.tool] - N.tier));
+  const dur = (N.water ? 2.6 : N.prof === 'coleta' ? 1.1 : 1.6) / (1 + .04 * (p.l - 1) + (N.prof === 'pesca' && p.l >= 5 ? .15 : 0) + (fx.gatherS || 0) + .15 * (P.tools[N.tool] - N.tier));
   faceTo(n.x * 16 + (n.w ? 16 : 8), n.y * 16 + 8);
   startChannel({ dur, label: N.name, icon: T.icon, done: () => finishGather(n) });
   sfx(N.prof === 'lenhador' ? 'chop' : N.prof === 'mineracao' ? 'mine' : N.water ? 'splash' : 'pluck');
@@ -140,15 +150,27 @@ function gather(n) {
 function finishGather(n) {
   if (n.depleted) return;
   const N = NODES[n.type], p = prof(N.prof), fx = P.st.fx || {};
-  let q = randi(N.n[0], N.n[1]); if (Math.random() < .02 * p.l + (fx.gatherX || 0)) q++;
+  let q = randi(N.n[0], N.n[1]); if (Math.random() < .03 * p.l + (fx.gatherX || 0)) q++;
+  if (p.l >= 20) q++; /* marco 20: +1 sempre */
   addItem(N.item, q); bus.emit('gather', { id: N.item, n: q });
-  if (N.rare && Math.random() < N.rare[1] * (1 + .05 * p.l)) { if (GEAR[N.rare[0]]) giveGear(N.rare[0], 0); else addItem(N.rare[0], 1); G.toast('Achado raro!'); sfx('rare'); }
+  const rareM = (p.l >= 5 && N.prof !== 'pesca' ? 1.25 : 1) * (N.prof === 'pesca' && p.l >= 15 ? 2 : 1);
+  if (N.rare && Math.random() < N.rare[1] * (1 + .05 * p.l) * rareM) { if (GEAR[N.rare[0]]) giveGear(N.rare[0], 0); else addItem(N.rare[0], 1); G.toast('Achado raro!'); sfx('rare'); }
   gainProf(N.prof, 2 + N.tier);
-  if (N.prof === 'mineracao' && Math.random() < .015 + .01 * N.tier) { const gm = randomGem(0); addItem(gm, 1); G.toast(`Gema encontrada: ${ITEMS[gm].name}!`); sfx('rare'); }
+  if (N.prof === 'mineracao' && Math.random() < (.015 + .01 * N.tier) * (p.l >= 10 ? 1.5 : 1)) { const gm = randomGem(0); addItem(gm, 1); G.toast(`Gema encontrada: ${ITEMS[gm].name}!`); sfx('rare'); }
   burst(n.x * 16 + (n.w ? 16 : 8), n.y * 16 + 6, N.prof === 'lenhador' ? 0x8a5a30 : N.prof === 'mineracao' ? 0x8b9bb4 : N.water ? 0x9fe2ff : 0x65a556, 8, 40, 40, .5);
-  n.hits--;
-  if (n.hits <= 0) { n.depleted = 1; n.regrow = G.time + N.regrow * (G.map.id === 'vila' ? .4 : 1); setNodeTile(n); }
+  if (!(N.prof === 'lenhador' && p.l >= 15 && Math.random() < .1)) n.hits--; /* lenhador 15: 10% de não gastar o corte */
+  const bonusHit = (N.prof === 'lenhador' && p.l >= 10) || (N.prof === 'mineracao' && p.l >= 15) || (N.prof === 'pesca' && p.l >= 10);
+  if (n.hits <= 0 && bonusHit && !n.bonus) { n.hits = 1; n.bonus = 1; } /* marco: o nó aguenta +1 */
+  if (n.hits <= 0) { n.depleted = 1; n.bonus = 0; n.regrow = G.time + N.regrow * (G.map.id === 'vila' ? .4 : 1) * (N.prof === 'coleta' && p.l >= 15 ? .75 : 1); setNodeTile(n); }
   sfx('pop');
+}
+/* brilho leve nas plantas de coleta perto do herói, para diferenciar de decoração (ajuste 6/12/2026, item 8) */
+function glintNodes() {
+  for (const n of G.map.nodes) {
+    const N = NODES[n.type]; if (!N || N.prof !== 'coleta' || n.depleted || n.fake) continue;
+    const x = n.x * 16 + 8, y = n.y * 16 + 6; if (Math.abs(x - P.x) > 220 || Math.abs(y - P.y) > 130 || Math.random() > .45) continue;
+    burst(x + rand(-4, 4), y - 4, 0xfff6b0, 2, 8, 14, .7, 1);
+  }
 }
 function updateNodes() { for (const n of G.map.nodes) if (n.depleted && n.regrow && G.time > n.regrow && n.type !== 'toco') { if (Math.hypot(n.x * 16 - P.x, n.y * 16 - P.y) < 20) continue; n.depleted = 0; n.hits = NODES[n.type].hits || 1; n.regrow = 0; setNodeTile(n); } }
 
@@ -178,9 +200,9 @@ function equip(uid) {
 function upgradeCost(it) {
   const g = GEAR[it.key], mat = g.mat || 'lingote_cobre', n = (it.plus || 0) + 1;
   const q = g.unique ? Math.ceil(n / 2) : ITEMS[mat] && ITEMS[mat].value > 100 ? Math.ceil(n / 3) : n * 2;
-  return { cost: { [mat]: q }, gold: Math.round(n * 12 * (g.tier + 1) * (n > 5 ? 1.6 : 1)), chance: UP_CHANCE[n - 1] || 0 };
+  return { cost: { [mat]: q }, gold: Math.round(n * 24 * (g.tier + 1) * (n > 5 ? 1.8 : 1)), chance: Math.min(1, (UP_CHANCE[n - 1] || 0) + .005 * prof('forja').l) }; /* Ferreiro: +0,5% por nível */
 }
-/* +1 a +5 nunca falha; de +6 em diante pode falhar (só gasta material e ouro). Pedra de Proteção garante. */
+/* toda tentativa pode falhar (gasta material e ouro); do +7 em diante a falha derruba 1 nível. Pedra de Proteção garante. */
 function upgrade(uid, protect) {
   const it = itemByUid(uid); if (!it || (it.plus || 0) >= UP_MAX) return;
   if (it.perkPending) return G.toast('Escolha antes o bônus deste marco.');
@@ -188,9 +210,14 @@ function upgrade(uid, protect) {
   if (u.chance >= 1) protect = false;
   if (protect && !takeItem('pedra_protecao')) return G.toast('Sem Pedra de Proteção.');
   payMats(u.cost); P.gold -= u.gold; gainProf('forja', 4);
-  if (!protect && Math.random() > u.chance) { sfx('break'); G.toast(`Falhou! ${GEAR[it.key].name} continua +${it.plus || 0}.`); G.save(true); return; }
+  if (!protect && Math.random() > u.chance) {
+    sfx('break');
+    if ((it.plus || 0) + 1 >= UP_DROP) { it.plus--; calcStats(); G.toast(`Falhou! ${GEAR[it.key].name} caiu para +${it.plus}.`); }
+    else G.toast(`Falhou! ${GEAR[it.key].name} continua +${it.plus || 0}.`);
+    G.save(true); return;
+  }
   it.plus = (it.plus || 0) + 1;
-  if (GEAR[it.key].slot === 'arma' && [3, 6, 9].includes(it.plus)) { it.perkPending = it.plus; G.toast('Marco atingido: escolha um bônus para a arma.'); }
+  if (GEAR[it.key].slot === 'arma' && [3, 6, 9].includes(it.plus) && (it.perks || []).length < it.plus / 3) { it.perkPending = it.plus; G.toast('Marco atingido: escolha um bônus para a arma.'); }
   calcStats(); sfx('anvil'); G.toast(`${GEAR[it.key].name} +${it.plus}`); G.save(true);
 }
 function choosePerk(uid, p) { const it = itemByUid(uid); if (!it || !it.perkPending || !perkChoices(it, it.perkPending).includes(p)) return; (it.perks = it.perks || []).push(p); it.perkPending = 0; calcStats(); sfx('mastery'); G.toast(`${PERKS[p].name}: ${PERKS[p].desc}`); G.save(true); }
@@ -253,7 +280,7 @@ function experiment(types) {
 function eat(key) {
   const d = itemDef(key); if (!d || d.cat !== 'dish') return;
   const D = DISHES[d.dish]; if (!takeItem(key)) return;
-  P.buffs[D.slot] = { id: d.dish, q: d.q, t: D.dur * FOODQ[d.q][2] };
+  P.buffs[D.slot] = { id: d.dish, q: d.q, t: D.dur * FOODQ[d.q][2] * (1 + .03 * prof('culinaria').l) }; /* culinária: +3% de duração por nível */
   calcStats(); G.toast(`${D.name}: ${D.txt}`); sfx('eat'); burst(P.x, P.y - 10, 0xfeae34, 8, 30, 40);
 }
 function updateBuffs(dt) {
@@ -388,7 +415,7 @@ function repLevel() { let l = 0; REP.forEach((r, i) => { if (P.rep >= r[0]) l = 
 function discount() { return [0, .05, .1, .15, .2][repLevel()]; }
 
 /* ---------- horta ---------- */
-function plotState(i) { const p = P.plots[i]; if (!p) return { empty: 1 }; const C = CROPS[p.seed], el = (Date.now() - p.t0) / 1000; return { p, C, f: clamp(el / C.time, 0, 1), left: Math.max(0, C.time - el) }; }
+function plotState(i) { const p = P.plots[i]; if (!p) return { empty: 1 }; const C = CROPS[p.seed], el = (Date.now() - p.t0) / 1000, T = C.time / (profMs('coleta', 10) ? 1.2 : 1); return { p, C, f: clamp(el / T, 0, 1), left: Math.max(0, T - el) }; }
 function plant(i, seed) { if (!takeItem(seed)) return; P.plots[i] = { seed, t0: Date.now() }; sfx('pluck'); G.drawPlots && G.drawPlots(); G.save(true); }
 function harvest(i) {
   const s = plotState(i); if (s.empty || s.f < 1) return;
@@ -411,7 +438,7 @@ bus.on('kill', m => {
   if (!m.minor) for (let r = 0; r < (m.elite || m.def.mini ? 2 : 1); r++) {
     for (const [id, ch] of [...m.def.drops].sort(() => Math.random() - .5)) if (Math.random() < Math.min(.85, ch * .45 * D.drop)) { give(id, 1); break; }
   }
-  if (m.def.beast && !m.minor) { const p = prof('esfolar'); gainProf('esfolar', 2); if (Math.random() < .04 + .01 * p.l) give(m.def.drops[0][0], 1); }
+  if (m.def.beast && !m.minor) { const p = prof('esfolar'), ch = .05 + .02 * p.l, nx = p.l >= 20 ? 2 : 1; gainProf('esfolar', 2); if (Math.random() < ch) give(m.def.drops[0][0], nx); if (p.l >= 10 && m.def.drops[1] && Math.random() < ch) give(m.def.drops[1][0], nx); }
   if (m.elite) { P.stats.elites++; questProgress('elite', null, 1); if (chance(.08 * D.drop)) give(randomGem(0), 1); }
   if (m.def.mini) { // mini-chefe: peça de conjunto da região + gema
     const it = giveGear(setPieceFor(G.map.id), randi(2, 3)); got.push(`<b>${GEAR[it.key].name}</b>`); give(randomGem(chance(.25) ? 1 : 0), 1); if (chance(.25)) give('pedra_protecao', 1);
@@ -421,7 +448,7 @@ bus.on('kill', m => {
     if (chance(.25)) { const k = chance(.7) ? `u_${m.type}_${P.cls}` : `u_${m.type}_acc`; const it = giveGear(k, 3); got.push(`<b>${GEAR[k].name}</b>`); G.banner('Equipamento único!', GEAR[k].name); sfx('rare'); }
     give('fragmento_reliquia', randi(1, 2) + (P.diff === 'pesadelo' ? 1 : 0)); questProgress('cboss', m.type, 1);
   }
-  if (P.cls === 'esp' && !P.dead) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .02); // espadachim: 2% da vida por abate
+  if (P.cls === 'esp' && !P.dead) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .02); // guerreiro: 2% da vida por abate
   if (P.st.uq.u_coroa && !P.dead) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .03); if (P.st.uq.u_almas) P.mp = Math.min(P.st.mp, P.mp + P.st.mp * .06);
   P.stats.kills++; P.best[m.type] = (P.best[m.type] || 0) + 1;
   const bk = P.best[m.type]; if (bk === 10) { gainXP(m.xp * 2); G.toast(`Bestiário: ${m.def.name} (10 abates) +XP`); } if (bk === 30) { gainXP(m.xp * 5); G.toast(`Bestiário: ${m.def.name} completo! +XP`); }

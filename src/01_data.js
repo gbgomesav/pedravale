@@ -1,23 +1,23 @@
 /* ===== Dados do jogo (tudo que é conteúdo fica aqui) ===== */
 const ATTRS = {
   FOR: ['Força', 'Aumenta o ATK (dano físico) e um pouco a DEF.'],
-  INT: ['Inteligência', 'Aumenta o ATKM (dano mágico) e a energia máxima.'],
+  INT: ['Inteligência', 'Aumenta o ATKM (dano mágico), a energia máxima e a regeneração de energia (+0,25/s a cada 10).'],
   DES: ['Destreza', 'Aumenta crítico, velocidade de ataque e esquiva. ATK do Arqueiro.'],
   VIT: ['Vitalidade', 'Aumenta a vida máxima e a DEF.'],
-  ESP: ['Espírito', 'Aumenta a RES (defesa mágica) e a regeneração de energia.']
+  ESP: ['Espírito', 'Aumenta a RES (defesa mágica) e a energia máxima.']
 };
 const EL = { fogo: ['Fogo', '#ff8a3a'], gelo: ['Gelo', '#9fe2ff'], raio: ['Raio', '#ffe45c'], arcano: ['Arcano', '#b9a7ff'], veneno: ['Veneno', '#9be15d'], sombra: ['Sombra', '#b07ad8'] };
 
 const CLASSES = {
-  esp: { name: 'Espadachim', sprite: 'D:96', res: 'Vigor', css: '#e0634c', desc: 'Linha de frente. Muita vida e defesa, golpes em área e investidas. Dano físico.',
+  esp: { name: 'Guerreiro', sprite: 'D:96', res: 'Vigor', css: '#e0634c', passive: ['Vigor de Batalha', 'Recupera 0,4% da vida por segundo, mesmo em combate, e 2% a cada abate. +25% de dano em chefes.', 'vida volta em combate'], desc: 'Linha de frente. Muita vida e defesa, golpes em área e investidas. Dano físico.',
     base: { FOR: 8, INT: 2, DES: 4, VIT: 7, ESP: 3 }, grow: { FOR: 1, VIT: 1 }, atkW: { FOR: 2, DES: .5 }, armor: 'placas',
     basic: { name: 'Golpe', icon: 'D:104', kind: 'melee', range: 22, cd: .5, mult: 1, dmg: 'fis' },
     slots: ['investida', 'giro', 'grito', 'sismo'], specs: ['cavaleiro', 'berserker'] },
-  mag: { name: 'Mago', sprite: 'D:84', res: 'Mana', css: '#8b8cf5', desc: 'Magia à distância com fogo, gelo e raio. Pouca vida, muito controle. Dano mágico (ATKM).',
+  mag: { name: 'Mago', sprite: 'D:84', res: 'Mana', css: '#8b8cf5', passive: ['Fluxo Arcano', '+30% de regeneração de mana. −15% de dano mágico em chefes.', '+30% de regeneração de mana'], desc: 'Magia à distância com fogo, gelo e raio. Pouca vida, muito controle. Dano mágico (ATKM).',
     base: { FOR: 2, INT: 9, DES: 4, VIT: 4, ESP: 6 }, grow: { INT: 1, ESP: 1 }, atkW: { FOR: 1, DES: .3 }, armor: 'tecido',
     basic: { name: 'Projétil Arcano', icon: 'D:130', kind: 'bolt', range: 150, cd: .6, mult: .95, dmg: 'mag', el: 'arcano', speed: 220 },
     slots: ['fogo', 'gelo', 'raio', 'meteoro'], specs: ['piromante', 'criomante'] },
-  arq: { name: 'Arqueiro', sprite: 'D:112', res: 'Foco', css: '#77c25e', desc: 'Ágil e preciso. Críticos altos, chuva de flechas e esquivas. Dano físico.',
+  arq: { name: 'Arqueiro', sprite: 'D:112', res: 'Foco', css: '#77c25e', passive: ['Olho de Caçador', '+10% de dano em alvos a mais de 6 m.', '+10% de dano de longe'], desc: 'Ágil e preciso. Críticos altos, chuva de flechas e esquivas. Dano físico.',
     base: { FOR: 5, INT: 3, DES: 9, VIT: 5, ESP: 3 }, grow: { DES: 1, VIT: 1 }, atkW: { FOR: 1, DES: 2 }, armor: 'couro',
     basic: { name: 'Flecha', icon: 'T:119', kind: 'arrow', range: 175, cd: .45, mult: .85, dmg: 'fis', speed: 300 },
     slots: ['multi', 'rolar', 'perfura', 'chuva'], specs: ['cacador', 'patrulheiro'] }
@@ -32,7 +32,7 @@ const SK = {
   sangue: { name: 'Sede de Sangue', icon: 'D:115', passive: 1, desc: r => `Recupera ${2 * r}% do dano causado como vida.` },
   afiada: { name: 'Lâmina Afiada', icon: 'D:107', passive: 1, desc: r => `+${3 * r}% de crítico e +${10 * r}% de dano crítico.` },
   fogo: { name: 'Bola de Fogo', icon: 'fogueira', cost: 14, cd: 4, dmg: 'mag', el: 'fogo', mult: r => 1.8 + .35 * (r - 1), desc: r => `Explode em área com ${pct(SK.fogo.mult(r))} do ATKM (fogo) e queima por 3 s.` },
-  gelo: { name: 'Nova de Gelo', icon: 'cristal_lodo', cost: 20, cd: 9, dmg: 'mag', el: 'gelo', mult: r => 1.2 + .25 * (r - 1), slow: r => 3 + .4 * r, desc: r => `Onda de gelo ao redor: ${pct(SK.gelo.mult(r))} do ATKM e deixa lento por ${SK.gelo.slow(r).toFixed(1)} s.` },
+  gelo: { name: 'Nevasca', icon: 'cristal_lodo', cost: 20, cd: 9, dmg: 'mag', el: 'gelo', mult: r => .3 + .06 * (r - 1), slow: () => 1.5, desc: r => `Conjura uma nevasca de 3,3 m de raio no inimigo mais próximo por 4 s: ${pct(SK.gelo.mult(r))} do ATKM a cada 0,5 s (${pct(SK.gelo.mult(r) * 8)} no total) e deixa lento (−50%) quem estiver dentro, até 1,5 s depois de sair.` },
   raio: { name: 'Raio em Cadeia', icon: 'D:129', cost: 18, cd: 5, dmg: 'mag', el: 'raio', mult: r => 1.4 + .25 * (r - 1), jumps: r => 3 + Math.floor((r - 1) / 2), desc: r => `Atinge o inimigo mais próximo e salta para mais ${SK.raio.jumps(r)}, com ${pct(SK.raio.mult(r))} do ATKM.` },
   meteoro: { name: 'Meteoro', icon: 'min_runico', cost: 40, cd: 14, dmg: 'mag', el: 'fogo', heavy: 2, mult: r => 3.5 + .6 * (r - 1), desc: r => `Após 0,9 s cai um meteoro no alvo: ${pct(SK.meteoro.mult(r))} do ATKM em área.` },
   mente: { name: 'Mente Clara', icon: 'D:116', passive: 1, desc: r => `+${25 * r}% de regeneração de mana e +${10 * r} de mana máxima.` },
@@ -99,7 +99,7 @@ ITEMS.cristal_mana.icon = 'cristal_lodo';
 [
   ['carne_javali', 'Carne de Javali', 'carne', 5], ['carne_lobo', 'Carne de Lobo', 'carne', 7], ['perna_sapo', 'Perna de Sapo', 'perna_sapo', 8],
   ['peixe', 'Peixe-do-lago', 'peixe', 6], ['bagre', 'Bagre do Brejo', 'peixe_bagre', 12], ['peixe_cego', 'Peixe-cego', 'peixe_cego', 18],
-  ['erva_doce', 'Erva-doce', 'erva_doce', 3], ['cogumelo', 'Cogumelo', 'T:29', 4], ['fruta', 'Frutas Silvestres', 'F:78', 4], ['pimenta', 'Pimenta-do-brejo', 'pimenta', 7],
+  ['erva_doce', 'Erva-doce', 'NN:268', 3], ['cogumelo', 'Cogumelo', 'T:29', 4], ['fruta', 'Frutas Silvestres', 'F:78', 4], ['pimenta', 'Pimenta-do-brejo', 'pimenta', 7],
   ['raiz', 'Raiz-amarga', 'raiz', 7], ['flor_lunar', 'Flor Lunar', 'flor_lunar', 15], ['junco', 'Junco', 'junco', 5], ['mel', 'Mel', 'mel', 6],
   ['ovo', 'Ovo', 'F:125', 3], ['leite', 'Leite', 'F:123', 4], ['farinha', 'Farinha', 'farinha', 3], ['sal', 'Sal', 'sal', 2],
   ['cenoura', 'Cenoura', 'F:8', 3], ['trigo', 'Trigo', 'F:68', 2], ['tomate', 'Tomate', 'F:44', 4], ['repolho', 'Repolho', 'F:56', 4], ['milho', 'Milho', 'F:32', 4], ['nabo', 'Nabo', 'F:20', 3]
@@ -206,6 +206,16 @@ const TOOLS = {
 };
 const TOOL_COST = { 2: { lingote_ferro: 3, tabua: 2 }, 3: { lingote_prata: 3, tabua_carvalho: 2 } };
 const PROFS = { lenhador: 'Lenhador', mineracao: 'Mineração', coleta: 'Coleta', pesca: 'Pesca', esfolar: 'Esfolar', forja: 'Ferreiro', culinaria: 'Culinária' };
+/* marcos das profissões (níveis 5, 10, 15 e 20) — ajuste 6/12/2026, item 5 */
+const PROF_MS = {
+  lenhador: { 5: '+25% de chance de achado raro', 10: 'cada árvore aguenta +1 corte', 15: '10% de chance de cortar sem gastar a árvore', 20: '+1 madeira em toda coleta' },
+  mineracao: { 5: '+25% de chance de achado raro', 10: '+50% de chance de achar gemas', 15: 'cada rocha aguenta +1 golpe', 20: '+1 minério em toda coleta' },
+  coleta: { 5: '+25% de chance de achado raro', 10: 'a horta cresce 20% mais rápido', 15: 'as plantas renascem 25% mais rápido', 20: '+1 item em toda colheita' },
+  pesca: { 5: 'pesca 15% mais rápida', 10: 'cada cardume aguenta +1 peixe', 15: 'chance de tesouro dobrada', 20: '+1 peixe em toda pesca' },
+  esfolar: { 10: 'pode tirar também o segundo material do animal', 20: 'o material extra vem em dobro' },
+  forja: {}, culinaria: {}
+};
+const profMs = (k, l) => (P.prof[k] ? P.prof[k].l : 1) >= l; // marco atingido?
 
 /* ---------- estações e receitas ---------- */
 const STATIONS = {

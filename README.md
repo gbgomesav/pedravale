@@ -1,6 +1,6 @@
 # Crônicas de Pedravale
 
-RPG de ação em pixel art, em visão de cima, para celular e computador. Três classes (Espadachim, Mago e Arqueiro), atributos, árvore de habilidades com maestria por uso, especializações no nível 15, coleta (lenhador, mineração, coleta, pesca, esfolar), forja com qualidade e reforço, culinária com descoberta de receitas, quests com NPCs, contratos e diárias, loja, reputação, horta, bestiário, cinco regiões e cinco chefes com fases. Funciona offline como site instalável.
+RPG de ação em pixel art, em visão de cima, para celular e computador. Três classes (Guerreiro, Mago e Arqueiro), atributos, árvore de habilidades com maestria por uso, especializações no nível 15, coleta (lenhador, mineração, coleta, pesca, esfolar), forja com qualidade e reforço, culinária com descoberta de receitas, quests com NPCs, contratos e diárias, loja, reputação, horta, bestiário, cinco regiões e cinco chefes com fases. Funciona offline como site instalável.
 
 ## Para continuar o desenvolvimento
 

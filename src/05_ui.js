@@ -43,6 +43,7 @@ function setupControls() {
   hold($('bAct'), () => interact(G.inter));
   hold($('pH'), () => usePotion('pocao_vida')); hold($('pM'), () => usePotion('pocao_energia'));
   document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => G.openPanel(b.dataset.open)));
+  $('trBtn').addEventListener('click', () => G.toggleTracker());
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     G.keys[e.code] = true; if (G.mode !== 'play') return;
@@ -55,7 +56,7 @@ function setupControls() {
     if (e.code === 'KeyK' || e.code === 'ShiftLeft') dodge();
     if (e.code === 'KeyE' || e.code === 'KeyF') interact(G.inter);
     if (e.code === 'KeyH') usePotion('pocao_vida'); if (e.code === 'KeyG') usePotion('pocao_energia');
-    if (e.code === 'KeyB' || e.code === 'KeyI') G.openPanel('bag'); if (e.code === 'KeyC' || e.code === 'KeyT') G.openPanel('char'); if (e.code === 'KeyQ') G.openPanel('quests'); if (e.code === 'KeyM') G.openPanel('map');
+    if (e.code === 'KeyB' || e.code === 'KeyI') G.openPanel('bag'); if (e.code === 'KeyC' || e.code === 'KeyT') G.openPanel('char'); if (e.code === 'KeyQ') G.openPanel('quests'); if (e.code === 'KeyM') G.openPanel('map'); if (e.code === 'KeyL') G.toggleTracker();
   });
   addEventListener('keyup', e => { G.keys[e.code] = false; if (e.code === 'Space' || e.code === 'KeyJ') G.atkHeld = false; });
   addEventListener('blur', () => { for (const k in G.keys) G.keys[k] = false; G.atkHeld = false; });
@@ -126,8 +127,21 @@ function renderTracker() {
   }
   for (const c of P.contracts.active) { if (lines.length >= 3) break; lines.push(`<div class="tq${c.prog >= c.n ? ' ok' : ''}"><b>Contrato</b><span>${esc(c.label)} ${c.prog}/${c.n}</span></div>`); }
   if (!lines.length) { const av = QUESTS.find(q => questAvailable(q) && (!q.lvl || q.lvl <= P.lvl)); if (av) lines.push(`<div class="tq"><b>Nova missão</b><span>Fale com ${esc(NPCS[av.giver].name)} na vila</span></div>`); }
-  const h = lines.join(''); if ($('tracker').dataset.h !== h) { $('tracker').dataset.h = h; $('tracker').innerHTML = h; }
+  /* ajuste 6/12/2026 (item 4): lista recolhível atrás do botão "Missões N"; progresso aparece numa linha por 3 s */
+  const n = Object.keys(P.quests.active).length + P.contracts.active.length, ready = Object.keys(P.quests.active).some(id => questDef(id) && questDone(id)) || P.contracts.active.some(c => c.prog >= c.n);
+  const b = $('trBtn'), lbl = n ? `Missões ${n}` : 'Missões'; if ($('trN').textContent !== lbl) $('trN').textContent = lbl; b.classList.toggle('ready', ready);
+  b.hidden = !lines.length; const L = $('trList'); L.hidden = !G.trOpen || !lines.length;
+  const h = lines.join(''); if (L.dataset.h !== h) { L.dataset.h = h; L.innerHTML = h; }
+  // aviso rápido quando algo avança
+  const prog = {};
+  for (const [id, a] of Object.entries(P.quests.active)) { const q = questDef(id); if (!q) continue; q.obj.forEach((o, i) => { prog['q' + id + i] = [a.p[i], o.n, questDone(id) ? `${q.title}: volte a ${NPCS[q.giver].name}` : `${o.label} ${Math.min(a.p[i], o.n)}/${o.n}`, questDone(id)]; }); }
+  P.contracts.active.forEach((c, i) => { prog['c' + c.label + i] = [c.prog, c.n, c.prog >= c.n ? `Contrato pronto: ${c.label}` : `${c.label} ${c.prog}/${c.n}`, c.prog >= c.n]; });
+  const prev = G.trProg; G.trProg = prog;
+  if (prev && !G.trOpen) for (const [k, v] of Object.entries(prog)) if (prev[k] && v[0] > prev[k][0]) {
+    const f = $('trFlash'); f.hidden = false; f.textContent = v[2]; f.classList.toggle('ok', v[3]); f.style.animation = 'none'; void f.offsetWidth; f.style.animation = ''; clearTimeout(G.trFT); G.trFT = setTimeout(() => { f.hidden = true; }, 3000); break;
+  }
 }
+G.toggleTracker = () => { G.trOpen = !G.trOpen; $('trFlash').hidden = true; renderTracker(); };
 
 /* ---------- sobreposição: números, barras, nomes ---------- */
 const ov = () => $('ov');
@@ -274,9 +288,9 @@ function pChar() {
       <div><dt>DEF (física)</dt><dd>${Math.round(S.def)}</dd></div><div><dt>RES (mágica)</dt><dd>${Math.round(S.res)}</dd></div>
       <div><dt>Crítico</dt><dd>${(S.crit * 100).toFixed(1)}%</dd></div><div><dt>Dano crítico</dt><dd>${Math.round(S.critDmg * 100)}%</dd></div>
       <div><dt>Vel. de ataque</dt><dd>${S.aspd.toFixed(2)}×</dd></div><div><dt>Movimento</dt><dd>${(S.spd / 16).toFixed(1)} m/s</dd></div>
-      <div><dt>Esquiva</dt><dd>${(S.dodge * 100).toFixed(1)}%</dd></div><div><dt>${CLASSES[P.cls].res} em combate</dt><dd>${P.cls === 'mag' ? S.mpr.toFixed(1) + '/s' : (S.mpr * .5).toFixed(1) + '/s + por acerto'}</dd></div>
+      <div><dt>Esquiva</dt><dd>${(S.dodge * 100).toFixed(1)}%</dd></div><div><dt>Regeneração de ${CLASSES[P.cls].res.toLowerCase()}</dt><dd>${S.mpr.toFixed(2).replace('.', ',') + '/s' + (P.cls === 'mag' ? '' : ' + por acerto')}</dd></div>
       ${S.ls ? `<div><dt>Roubo de vida</dt><dd>${(S.ls * 100).toFixed(0)}%</dd></div>` : ''}<div><dt>XP</dt><dd>${fmt(P.xp)} / ${fmt(xpNeed(P.lvl))}</dd></div>
-    </dl><p class="note">Dano físico usa ATK e é reduzido pela DEF do alvo. Dano mágico usa ATKM e é reduzido pela RES. ${P.cls === 'mag' ? 'Suas magias usam ATKM.' : 'Seus ataques usam ATK.'}</p></section></div>`;
+    </dl><p class="note">Dano físico usa ATK e é reduzido pela DEF do alvo. Dano mágico usa ATKM e é reduzido pela RES. ${P.cls === 'mag' ? 'Suas magias usam ATKM.' : 'Seus ataques usam ATK.'}</p><p class="note"><b>Passiva de classe — ${esc(CLASSES[P.cls].passive[0])}:</b> ${esc(CLASSES[P.cls].passive[1])}</p></section></div>`;
   } else if (t === 'tree') {
     const tr = TREES[P.cls]; let sel = pTab.node; if (!sel || !SK[sel]) sel = tr[0].id;
     const X = c => 14 + c * 36, Y = r => 46 + r * 116;
@@ -287,7 +301,7 @@ function pChar() {
     h += '</div>';
     const n = tr.find(o => o.id === sel) || { id: sel }, s = SK[sel], r = P.ranks[sel] || 0, can = s.spec ? (P.spec === s.spec && r < MAXR && P.points > 0 ? true : 'Sem pontos.') : canLearn(n);
     h += `<div class="detail"><span class="kind">${s.passive ? 'Passiva' : `Ativa · ${s.cost} ${CLASSES[P.cls].res.toLowerCase()} · recarga ${s.cd} s${CAST_T[sel] ? ` · conjuração ${castTime(sel).toFixed(2).replace('.', ',')} s` : ''}${s.dmg ? ' · ' + (s.dmg === 'mag' ? 'dano mágico' : s.dmg === 'mista' ? 'dano misto' : 'dano físico') : ''}`}</span><h4>${esc(s.name)}</h4><p>${esc(s.desc(Math.max(1, r)))}</p>${r && r < MAXR ? `<p class="nx">Próximo nível: ${esc(s.desc(r + 1))}</p>` : ''}`;
-    if (!s.passive) { const m = mastery(sel); h += `<div class="mbar">Maestria ${m.l}/10 · ${m.l > 1 ? `+${(m.l - 1) * 5}% de dano, −${((m.l - 1) * 2.5).toFixed(1).replace('.', ',')}% de recarga` : 'sem bônus ainda'}<div class="bar"><i style="width:${m.l >= 10 ? 100 : 100 * m.x / mNeed(m.l)}%"></i></div>${m.l < 10 ? `Use mais ${mNeed(m.l) - m.x}× para subir` : 'Maestria máxima'}</div>`; }
+    if (!s.passive) { const m = mastery(sel); h += `<div class="mbar">Maestria ${m.l}/10 · ${m.l > 1 ? `+${(m.l - 1) * 5}% de dano, +${(m.l - 1) * 4}% de área, −${((m.l - 1) * 2.5).toFixed(1).replace('.', ',')}% de recarga` : 'sem bônus ainda'}${mTier(sel) ? ` · visual ${M_TIER[mTier(sel)]}` : ''} (próximo visual: ${m.l < 4 ? 'maestria 4' : m.l < 7 ? 'maestria 7' : m.l < 10 ? 'maestria 10' : 'máximo'})<div class="bar"><i style="width:${m.l >= 10 ? 100 : 100 * m.x / mNeed(m.l)}%"></i></div>${m.l < 10 ? `Use mais ${mNeed(m.l) - m.x}× para subir` : 'Maestria máxima'}</div>`; }
     h += btn(r ? 'Melhorar (1 ponto)' : 'Aprender (1 ponto)', `data-learn="${sel}"`, '', can !== true) + (can !== true ? `<p class="note">${esc(can)}</p>` : '');
     const bm = mastery('basic'); h += `<div class="mbar">${esc(CLASSES[P.cls].basic.name)} (ataque básico) · Maestria ${bm.l}/10<div class="bar"><i style="width:${bm.l >= 10 ? 100 : 100 * bm.x / mNeed(bm.l)}%"></i></div></div></div></div>`;
     // especialização
@@ -297,7 +311,7 @@ function pChar() {
     else h += `<p class="note">${P.lvl < 15 ? 'Chegue ao nível 15' : 'Complete a missão "Caminho do mestre" da Caçadora Vera'} para escolher entre ${CLASSES[P.cls].specs.map(s => SPECS[s].name).join(' e ')}.</p>`;
   } else if (t === 'prof') {
     h += '<div class="cards">';
-    for (const [k, n] of Object.entries(PROFS)) { const p = prof(k); h += `<div class="card"><div class="cb"><h4>${n} · nível ${p.l}/${PROF_MAX}</h4><div class="bar"><i style="width:${p.l >= PROF_MAX ? 100 : 100 * p.x / pNeed(p.l)}%"></i></div><div class="meta">${{ lenhador: 'Corte árvores com o machado.', mineracao: 'Quebre rochas e veios com a picareta.', coleta: 'Colha plantas com a foice e cuide da horta.', pesca: 'Pesque onde a água ondula.', esfolar: 'Sobe ao derrotar animais; dá couro e carne extras.', forja: 'Sobe ao forjar e reforçar; melhora a qualidade dos equipamentos.', culinaria: 'Sobe ao cozinhar; melhora a qualidade dos pratos.' }[k]} ${['lenhador', 'mineracao', 'coleta', 'pesca'].includes(k) ? `Velocidade +${3 * (p.l - 1)}%, chance de extra ${2 * p.l}%.` : ''}</div></div></div>`; }
+    for (const [k, n] of Object.entries(PROFS)) { const p = prof(k); h += `<div class="card"><div class="cb"><h4>${n} · nível ${p.l}/${PROF_MAX}</h4><div class="bar"><i style="width:${p.l >= PROF_MAX ? 100 : 100 * p.x / pNeed(p.l)}%"></i></div><div class="meta">${{ lenhador: 'Corte árvores com o machado.', mineracao: 'Quebre rochas e veios com a picareta.', coleta: 'Colha plantas com a foice e cuide da horta.', pesca: 'Pesque onde a água ondula.', esfolar: 'Sobe ao derrotar animais; dá couro e carne extras.', forja: 'Sobe ao forjar e reforçar; melhora a qualidade dos equipamentos.', culinaria: 'Sobe ao cozinhar; melhora a qualidade dos pratos.' }[k]}</div><div class="meta"><b>Agora:</b> ${profBonusTxt(k)}.</div>${Object.entries(PROF_MS[k] || {}).map(([l, t]) => `<div class="meta${p.l >= +l ? ' ms-ok' : ''}">Nível ${l}: ${esc(t)}${p.l >= +l ? ' (ativo)' : ''}</div>`).join('')}</div></div>`; }
     h += '</div>';
   } else {
     h += '<div class="cards">';
@@ -373,7 +387,7 @@ function pStation() {
   if (key === 'joalheria') { $('pBody').innerHTML = pJewel(); return; }
   if (key === 'forja' || key === 'bancada') { const o = qualityOdds('forja'); h += `<div class="forgebar"><b>Ferreiro nível ${prof('forja').l}</b><span>${QUALITY.map((q, i) => `<i class="${q[2]}">${q[0]} ${Math.round(o[i] * 100)}%</i>`).join(' ')}</span></div>`; }
   if (t === 'up') {
-    h += `<p class="note">Cada aprimoramento soma 8% aos atributos base, até +10. Até +5 nunca falha; depois a chance cai (falhar só gasta o material e o ouro). A Pedra de Proteção garante. Armas ganham um bônus à escolha em +3, +6 e +9. Você tem ${P.bag.pedra_protecao || 0} Pedra(s) de Proteção.</p><div class="cards">`;
+    h += `<p class="note">Cada aprimoramento soma 12% aos atributos base, até +10; armas ganham também ATK/ATKM fixo a cada nível. Qualquer nível pode falhar (gasta o material e o ouro) e, do +7 em diante, a falha faz o item cair 1 nível. A Pedra de Proteção garante. O nível de Ferreiro aumenta a chance. Armas ganham um bônus à escolha em +3, +6 e +9 (vale enquanto tiverem esse nível). Você tem ${P.bag.pedra_protecao || 0} Pedra(s) de Proteção.</p><div class="cards">`;
     for (const it of P.gear.filter(o => !GEAR[o.key].cls || GEAR[o.key].cls === P.cls)) {
       const u = upgradeCost(it), ok = hasMats(u.cost) && P.gold >= u.gold, lvl = it.plus || 0;
       let act;
@@ -615,7 +629,7 @@ function renderNew() {
   const t = $('title');
   let h = `<div class="twrap"><div class="logo"><small>Novo personagem · espaço ${newSel.slot + 1}</small><h1>Escolha sua classe</h1></div><div class="classes">`;
   for (const [k, c] of Object.entries(CLASSES)) {
-    h += `<button type="button" class="cls${newSel.cls === k ? ' on' : ''}" data-cls="${k}" style="--c:${c.css}">${ic(c.sprite, 'huge')}<h3>${c.name}</h3><p>${esc(c.desc)}</p><div class="chips">${c.slots.map(id => `<span class="chip">${ic(SK[id].icon)}${esc(SK[id].name)}</span>`).join('')}</div><small>Recurso: ${c.res} · Armadura de ${c.armor}</small></button>`;
+    h += `<button type="button" class="cls${newSel.cls === k ? ' on' : ''}" data-cls="${k}" style="--c:${c.css}">${ic(c.sprite, 'huge')}<h3>${c.name}</h3><p>${esc(c.desc)}</p><p class="pas"><b>${esc(c.passive[0])}:</b> ${esc(c.passive[2])}</p><div class="chips">${c.slots.map(id => `<span class="chip">${ic(SK[id].icon)}${esc(SK[id].name)}</span>`).join('')}</div><small>Recurso: ${c.res} · Armadura de ${c.armor}</small></button>`;
   }
   h += `</div><h2>Nome</h2><input id="nmIn" maxlength="16" placeholder="${newSel.cls ? CLASSES[newSel.cls].name : 'Seu nome'}" value="${esc(newSel.name || '')}"><h2>Dificuldade</h2><div class="diffs">`;
   for (const [k, d] of Object.entries(DIFFS)) h += `<button type="button" class="dif${newSel.diff === k ? ' on' : ''}" data-dif="${k}"><b>${d.name}</b><small>${esc(d.desc)}</small><i>XP ×${d.xp} · ouro ×${d.gold} · drops ×${d.drop}</i></button>`;

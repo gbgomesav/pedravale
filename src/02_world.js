@@ -318,13 +318,13 @@ function genVillage() {
   const station = (key, x, y, f, f2) => { setProp(m, x, y, f); if (f2) setProp(m, x + 1, y, f2); m.stations.push({ key, x, y }); };
   station('forja', 9, 11, 'i_Anvil', 'fogueira'); m.lights.push({ x: 10, y: 11, r: 50, flick: 1 });
   station('fornalha', 9, 14, 'ND:38'); m.lights.push({ x: 9, y: 14, r: 40, flick: 1 });
-  station('serraria', 6, 24, 'NH:294', 'NN:197');
+  station('serraria', 6, 24, 'NH:293', 'NH:294'); /* mesa inteira com machado (antes meia mesa + placa) */
   station('cozinha', 39, 10, 'NH:361', 'NH:359'); m.lights.push({ x: 39, y: 10, r: 36, flick: 1 });
   station('alquimia', 42, 26, 'ND:28', 'NH:450');
-  station('tear', 30, 27, 'NH:609', 'NH:326');
+  station('tear', 30, 27, 'NH:609', 'NH:610'); /* pano + bastidor (antes pano + meia mesa) */
   station('curtume', 33, 27, 'NH:514', 'NH:516');
-  station('bancada', 18, 27, 'NH:326', 'NH:138');
-  station('joalheria', 27, 24, 'ND:29', 'NH:104'); m.lights.push({ x: 27, y: 24, r: 28 });
+  station('bancada', 18, 27, 'NH:526', 'NH:527'); /* mesa inteira com ferramentas (antes meia mesa + placa) */
+  station('joalheria', 27, 24, 'ND:29', 'NN:385'); /* orbe + bloco de cristal (antes um furo escuro) */ m.lights.push({ x: 27, y: 24, r: 28 });
   // decoração
   setProp(m, 25, 18, 'ND:26'); m.lights.push({ x: 25, y: 18, r: 30 });
   setProp(m, 31, 19, 'NH:102'); m.stations.push({ key: 'quadro', x: 31, y: 19 });

@@ -72,7 +72,7 @@ manifest = {"id": "./", "name": "Crônicas de Pedravale", "short_name": "Pedrava
             "background_color": "#1d1320", "theme_color": "#1d1320", "categories": ["games"],
             "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}, {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}, {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
 json.dump(manifest, open(f'{D}/manifest.webmanifest', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-head = ('<meta name="description" content="RPG de ação em pixel art com Espadachim, Mago e Arqueiro. Funciona offline.">\n<meta name="theme-color" content="#1d1320">\n'
+head = ('<meta name="description" content="RPG de ação em pixel art com Guerreiro, Mago e Arqueiro. Funciona offline.">\n<meta name="theme-color" content="#1d1320">\n'
         '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
         '<meta name="apple-mobile-web-app-title" content="Pedravale">\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="icons/favicon-64.png">\n<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">')
 pwa = r"""<div id="updBar" hidden style="position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:60;background:#f6e2bf;color:#3f2631;border:3px solid #3f2631;padding:4px 6px 4px 12px;display:flex;gap:10px;align-items:center;font-size:18px">Nova versão disponível <button type="button" class="b" id="updGo">Atualizar</button></div>

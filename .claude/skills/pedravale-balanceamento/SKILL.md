@@ -16,8 +16,8 @@ Sempre medir antes e depois com `tests/audit/grind.js` (e `bossfight.js` para ch
 | Regeneração de vida | 0 em combate; 1%/s após 8 s fora (×`D.regen`); fogueira 3,5%/s; vila 6%/s | `regenTick` |
 | Energia | mago `0,6+ESP·0,07`/s; esp/arq metade + por acerto (esp +2, arq +1,5, +3 crítico); fora de combate +3%/s | `regenTick`, `gainRes` |
 | Poções | recarga 12 s; vida 35%, energia 40%, maior 60% | `POT_CD`, `ITEMS` |
-| Espadachim | +0,6% vida por golpe que acerta, +2% por abate, Grito cura 15% | `CAST.basic`, bus `kill` |
-| Chefes | vida ×3,5; presos à arena; voltam em 10 min; mago −15% contra chefes, espadachim +25% | `BOSS_HP`, `hitMob` |
+| Guerreiro | +0,6% vida por golpe que acerta, +2% por abate, Grito cura 15% | `CAST.basic`, bus `kill` |
+| Chefes | vida ×3,5; presos à arena; voltam em 10 min; mago −15% contra chefes, guerreiro +25% | `BOSS_HP`, `hitMob` |
 | Saque | comuns: ≤1 material (chance×0,45); elite 2 sorteios + 8% gema; mini: peça de conjunto + gema; chefe: 25% único + 1–2 fragmentos | bus `kill` |
 | Mini-chefes | 1 por região (`MINIS`), voltam 5 min reais após derrotados | `01c_loot.js`, `updateSpawns` |
 | Ouro | monstros 0; loja paga 25% (`SELL`), item que vale 0 não vende | `gearValue`, `pShop` |
