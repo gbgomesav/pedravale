@@ -11,8 +11,8 @@ const { start } = require('./lib');
         const types = new Set(R.camps.map(c => c[0]).concat(R.camps.map(c => c[5]).filter(Boolean)));
         let best = null;
         for (const t of types) { const s = mobStats(t, R.lv[1], null), e = mobStats(t, R.lv[1], { rapido: 1 }); out.push({ reg: rid, t, lv: R.lv[1], hp: s.maxhp, atk: Math.round(s.atk), eHp: e.maxhp, eAtk: Math.round(e.atk) }); }
-        if (R.rare) { const s = mobStats(R.rare, R.lv[1], null); out.push({ reg: rid, t: R.rare + ' (raro)', lv: R.lv[1], hp: s.maxhp, atk: Math.round(s.atk) }); }
-        if (MINIS[rid]) { const M = MINIS[rid], s = mobStats(M.base, M.lvl, null); out.push({ reg: rid, t: 'MINI ' + M.name, lv: M.lvl, hp: Math.round(s.maxhp * M.hp), atk: Math.round(s.atk * M.atk) }); }
+        if (false && R.rare) { const s = mobStats(R.rare, R.lv[1], null); out.push({ reg: rid, t: R.rare + ' (raro)', lv: R.lv[1], hp: s.maxhp, atk: Math.round(s.atk) }); }
+        if (MINIS[rid]) { const M = MINIS[rid], m = window.__pv.makeMob(M.base, M.lvl, -999, -999, { mini: M }); out.push({ reg: rid, t: 'MINI ' + M.name, lv: M.lvl, hp: m.maxhp, atk: Math.round(m.atk) }); despawnMob(m); }
         out.push({ reg: rid, t: 'CHEFE ' + R.boss, lv, hp: b.maxhp, atk: Math.round(b.atk) });
       }
       return out;

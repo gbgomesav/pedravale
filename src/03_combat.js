@@ -340,7 +340,6 @@ function cancelCast(why) {
 function updateCast(dt, moved) {
   const c = P.casting; if (!c) return;
   if (P.status.stun > 0 || P.status.freeze > 0 || P.status.silence > 0) return cancelCast('Interrompido');
-  if (moved && c.T > .7) return cancelCast('Cancelada'); // magias longas pedem o herói parado
   c.t += dt;
   if (c.t >= c.T) { P.casting = null; if (P.castFx) { P.castFx.destroy(); P.castFx = null; } if (P.mp < c.cost) { floatText(P.x, P.y - 26, 'Sem ' + CLASSES[P.cls].res.toLowerCase(), '#7fb0ff'); return; } fireCast(c.id, c.r, c.cost); }
 }
@@ -391,7 +390,7 @@ function updatePlayer(dt) {
   } else if (!(S.stun > 0) && !(S.freeze > 0) && !(S.root > 0)) {
     const v = moveVec();
     if (v.m > .12) {
-      const spd = P.st.spd * (S.slow > 0 ? .55 : 1) * clamp(.25 + (v.m - .12) * 1.5, .25, 1) * (P.casting ? .4 : 1), l = Math.hypot(v.x, v.y);
+      const spd = P.st.spd * (S.slow > 0 ? .55 : 1) * clamp(.25 + (v.m - .12) * 1.5, .25, 1) * (P.casting ? .7 : 1), l = Math.hypot(v.x, v.y);
       moveEnt(P, v.x / l * spd * dt, v.y / l * spd * dt, PR, false, true);
       if (P.faceT <= 0) P.face = Math.atan2(v.y, v.x); moving = true;
       if (G.channel) G.cancelChannel('move');
@@ -426,12 +425,19 @@ function updatePlayer(dt) {
 }
 /* ---------- monstros ---------- */
 const BOSS_RESPAWN = 600000, BOSS_HP = 3.5; // chefe volta em 10 min (antes 4); vida ×3,5 (morriam em segundos)
+/* hierarquia de força (ajuste 6/12/2026, item 10): comum < elite < mini-chefe < chefe.
+   Antes o ataque do chefe não crescia com o nível (Lich 36 contra esqueleto comum 75) e o mini-chefe das Ruínas tinha 3,3× a vida do Lich. */
+const BOSS_LVL = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25 };
+const commonAtk = (t, lvl) => { const k = lvl - 1; return MOBS[t].atk * (1 + .22 * k) * (1 + .3 * clamp((6 - k) / 6, 0, 1)); };
+/* ataque do monstro comum mais forte da região, no nível dado */
+function refAtk(reg, lvl) { const R = REGIONS[reg]; let a = 0; for (const c of R.camps) for (const t of [c[0], c[5]]) if (t && !MOBS[t].static) a = Math.max(a, commonAtk(t, lvl)); return a; }
+const bossRegion = t => Object.keys(REGIONS).find(k => REGIONS[k].boss === t);
 function mobStats(type, lvl, elite) {
   const d = MOBS[type], D = DIFFS[P.diff], k = lvl - 1;
   const boss = d.boss;
   return {
     maxhp: Math.round((boss ? d.hp * BOSS_HP : d.hp * (1.5 + .9 * clamp((8 - k) / 8, 0, 1)) * (1 + .4 * k)) * D.hp * (elite ? 2.6 : 1) * (d.rare ? 1 + .25 * k : 1)),
-    atk: (boss ? d.atk : d.atk * (1 + .22 * k) * (1 + .3 * clamp((6 - k) / 6, 0, 1))) * (elite ? 1.35 : 1), // começo menos indulgente
+    atk: (boss ? Math.max(d.atk, 1.25 * refAtk(bossRegion(type), BOSS_LVL[type] || lvl)) : commonAtk(type, lvl)) * (elite ? 1.15 : 1), // chefe: 1,25× o comum mais forte da região; elite ×1,15 (era 1,35)
     defv: (boss ? d.def : d.def * (1 + .15 * k)) * (elite && elite.blindado ? 1.6 : 1),
     res: (boss ? d.res : d.res * (1 + .15 * k)) * (elite && elite.blindado ? 1.6 : 1),
     xp: Math.round((6 + 3 * lvl) * d.xp * (elite ? 3 : 1)),
@@ -446,7 +452,9 @@ function makeMob(type, lvl, x, y, o = {}) {
     const keys = Object.keys(AFFIX); elite = {}; elite[pick(keys)] = 1; if (P.diff === 'pesadelo' || chance(.3)) elite[pick(keys)] = 1;
   }
   const s = mobStats(type, lvl, elite), mdiff = P.diff;
-  if (o.mini) { s.maxhp = Math.round(s.maxhp * o.mini.hp); s.atk *= o.mini.atk; s.xp *= 5; }
+  if (o.mini) { // mini-chefe: no máximo 40% da vida do chefe da região; ataque 1,2× o comum mais forte
+    const reg = Object.keys(MINIS).find(k => MINIS[k] === o.mini), B = REGIONS[reg].boss;
+    s.maxhp = Math.round(Math.min(s.maxhp * o.mini.hp, .4 * mobStats(B, BOSS_LVL[B], null).maxhp)); s.atk = 1.2 * refAtk(reg, lvl); s.xp *= 5; }
   const scale = (def.scale || 1) * (elite ? 1.3 : 1) * (o.scale || 1);
   const m = Object.assign({ type, def, lvl, x, y, home: { x, y }, state: def.ai === 'ambush' ? 'hidden' : def.static ? 'chase' : 'idle', t: 0, cd: rand(0, 1), wt: rand(.5, 3), face: 0, slow: 0, stun: 0, root: 0, freeze: 0, dots: [], dotT: .5, flash: 0, kx: 0, ky: 0,
     r: 6 * scale, h: 14 * scale, scale, elite, affix: elite, camp: o.camp, minion: o.minion, buff: 0, lastHit: 99, guard: def.ai === 'shield', guardBroken: 0, postureMax: def.posture ? def.posture * (def.boss ? 1 : 1 + .1 * (lvl - 1)) : 0, phase: 0, anim: rand(0, 6) }, s);
@@ -470,6 +478,13 @@ function aggroMob(m) {
   if (m.camp) for (const o of G.mobs) if (o !== m && !o.dead && o.camp === m.camp && o.state === 'idle' && Math.hypot(o.x - m.x, o.y - m.y) < 80) o.state = 'chase';
 }
 function revealAmbush(m) { m.state = 'chase'; m.untargetable = 0; m.sprite.setTexture(m.akey, 0); m.sprite.amode = ''; m.shadow.setVisible(true); fxPlay('plant', m.x, m.y - 10); m.cd = .4; floatText(m.x, m.y - 20, 'Emboscada!', '#ffb547'); sfx('roar'); if (m.node) G.map.solid[m.node.y * G.map.w + m.node.x] = 0; } // antes zerava 'fake' e o nó virava interagível sem ferramenta (exceção a cada quadro)
+/* chefe que reseta recomeça a luta do zero: fase 1, sem proteção, sem filactérios nem invocações */
+function resetBossFight(m) {
+  m.phase = 0; m.invuln = 0; m.phylDone = 0; m.phyl = null; m.enraged = 0; m.sumT = undefined; m.ringT = undefined;
+  for (const o of G.mobs) if (!o.dead && o.minion && o !== m) despawnMob(o);
+}
+/* some sem dar recompensa (invocações e filactérios de uma luta que reiniciou) */
+function despawnMob(o) { o.dead = true; o.hp = 0; o.sprite.destroy(); o.shadow.destroy(); if (o.crown) o.crown.destroy(); if (o.bar) o.bar.destroy(); if (o.camp) o.camp.alive = o.camp.alive.filter(q => q !== o); }
 function killMob(m) {
   if (m.dead) return;
   m.dead = true; m.hp = 0;
@@ -709,7 +724,6 @@ Object.assign(AI, {
   boss_lich(m, dt) {
     const ph = bossPhase(m);
     if (!m.onPhase) m.onPhase = p => { if (p === 1 && !m.phylDone) { m.invuln = 1; m.phyl = []; for (let k = 0; k < 2; k++) { const a = k * Math.PI + .6, x = m.home.x + Math.cos(a) * 80, y = m.home.y + Math.sin(a) * 50; const f = makeMob('ninho', 22, x, y, { minion: 1 }); f.def = Object.assign({}, MOBS.ninho, { name: 'Filactério', spr: 'filacterio', ai: 'static_x', drops: [] }); f.sprite.setFrame(fr('filacterio')); f.sscale = 1.6; f.maxhp = f.hp = Math.round(500 * DIFFS[P.diff].hp); f.phylOf = m; m.phyl.push(f); } G.toast('O Lich está protegido! Destrua os dois filactérios.'); } };
-    if (m.phyl && m.invuln && m.phyl.every(f => f.dead)) { m.invuln = 0; m.phylDone = 1; m.enraged = 1; G.toast('O Lich está vulnerável!'); G.shake = .5; }
     m.sumT = (m.sumT === undefined ? 7 : m.sumT) - dt;
     if (m.sumT <= 0) { m.sumT = ph ? 12 : 16; for (let i = 0; i < 3; i++) { const s = makeMob(pick(['esq_escudo', 'esq_arco']), 22, m.x + rand(-50, 50), m.y + rand(-30, 30), { minion: 1 }); s.state = 'chase'; s.xp = Math.round(s.xp * .3); } floatText(m.x, m.y - m.h, 'Levantem-se!', '#d176d0'); }
     if (ph === 2) { m.ringT = (m.ringT === undefined ? 3 : m.ringT) - dt; if (m.ringT <= 0) { m.ringT = 6; const x = m.x, y = m.y; let hit = 0; tele('ring', { x, y, r0: 10, r1: 200, w: 10, life: 2.4, color: 0x9b4ca3, tick: T => { if (!hit && T.cur && Math.abs(Math.hypot(P.x - x, P.y - y) - T.cur) < 8 && P.inv <= 0) { hit = 1; hurtPlayer(m, 1.4, 'mag'); applyP('silence', 2); } } }); } }
@@ -729,6 +743,8 @@ function updateMob(m, dt) {
   m.anim += dt; m.moving = false; m.flash -= dt; m.lastHit += dt; m.cd -= dt; if (m.buff > 0) m.buff -= dt;
   if (m.dots.length) { m.dotT -= dt; if (m.dotT <= 0) { m.dotT = .5; let tot = 0, col = '#ff9a4a'; for (const d of m.dots) { tot += d.dps * .5; d.t -= .5; col = d.col; } m.dots = m.dots.filter(d => d.t > 0); tot = Math.max(1, Math.round(tot)); m.hp -= tot; floatText(m.x, m.y - m.h * .8, tot, col, .8); if (m.hp <= 0) { killMob(m); return; } } }
   if (m.affix && m.affix.regenerante && m.lastHit > 3) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .02 * dt);
+  /* proteção do Lich: conferida a cada quadro, em qualquer estado (antes só dentro da IA, e o chefe podia ficar "Imune" para sempre) */
+  if (m.invuln && (!m.phyl || m.phyl.every(f => f.dead))) { m.invuln = 0; m.phylDone = 1; m.enraged = 1; G.toast(`${m.def.name}: vulnerável!`); G.shake = .5; }
   if (m.def.enrage && !m.enraged && m.hp < m.maxhp * .3) { m.enraged = 1; floatText(m.x, m.y - m.h - 6, 'Fúria!', '#ff6a5a', .9); }
   if (m.kx || m.ky) { moveEnt(m, m.kx * dt, m.ky * dt, Math.min(m.r, 6), m.def.fly); m.kx *= Math.pow(.02, dt); m.ky *= Math.pow(.02, dt); if (Math.abs(m.kx) + Math.abs(m.ky) < 3) m.kx = m.ky = 0; }
   if (m.slow > 0) m.slow -= dt; if (m.root > 0) m.root -= dt; if (m.guardBroken > 0 && m.def.ai !== 'shield') m.guardBroken -= dt;
@@ -748,7 +764,10 @@ function updateMob(m, dt) {
       if (!safe && m.dp < m.def.aggro * (m.elite ? 1.3 : 1) && (m.def.boss || m.dp < 40 || los(m.x, m.y - 4, P.x, P.y - 4))) aggroMob(m);
     } else if (m.state === 'return') {
       m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .4 * dt); m.dots = [];
-      if (moveMob(m, m.home.x, m.home.y, mobSpd(m) * 1.4, dt, 3) || m.def.fly && dh < 4) { m.state = 'idle'; m.hp = m.maxhp; m.posture = m.postureMax; }
+      /* preso na volta (parede ou decoração no caminho) por 3 s: vai direto para casa */
+      if (!(dh < (m.retBest || 1e9) - 2)) m.retT = (m.retT || 0) + dt; else { m.retBest = dh; m.retT = 0; }
+      if (m.retT > 3) { m.x = m.home.x; m.y = m.home.y; }
+      if (m.retT > 3 || moveMob(m, m.home.x, m.home.y, mobSpd(m) * 1.4, dt, 3) || m.def.fly && dh < 4) { m.state = 'idle'; m.hp = m.maxhp; m.posture = m.postureMax; m.retT = 0; m.retBest = 0; if (m.def.boss) resetBossFight(m); }
     } else if (m.state !== 'hidden' && (safe || (leash && m.state === 'chase'))) { m.state = 'return'; m.channel = 0; }
     else if (!(m.root > 0) || m.def.static) (AI[m.def.ai] || AI.melee)(m, dt);
     if (m.def.boss && G.map.arena && m.state !== 'return') { const R = (G.map.arena.r + .5) * 16, ax = m.x - m.home.x, ay = m.y - m.home.y, ad = Math.hypot(ax, ay); if (ad > R) { m.x = m.home.x + ax / ad * R; m.y = m.home.y + ay / ad * R; } }
@@ -838,7 +857,7 @@ function setupSpawns() {
   for (const n of m.nodes) if (n.type === 'toco' && !n.depleted) makeAmbush(n);
   const R = REGIONS[m.id];
   if (R.boss && m.arena && !(G.bossDead[R.boss] && Date.now() - G.bossDead[R.boss] < BOSS_RESPAWN)) {
-    const lvl = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25 }[R.boss];
+    const lvl = BOSS_LVL[R.boss];
     G.boss = makeMob(R.boss, lvl, m.arena.x * 16 + 8, m.arena.y * 16 + 8);
   }
   G.rareT = rand(60, 180);
@@ -877,7 +896,7 @@ function updateSpawns(dt) {
     }
   }
   if (R.boss && !G.boss && m.arena && G.bossDead[R.boss] && Date.now() - G.bossDead[R.boss] > BOSS_RESPAWN) {
-    const ax = m.arena.x * 16, ay = m.arena.y * 16; if (offscreen(ax, ay)) { const lvl = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25 }[R.boss]; G.boss = makeMob(R.boss, lvl, ax + 8, ay + 8); }
+    const ax = m.arena.x * 16, ay = m.arena.y * 16; if (offscreen(ax, ay)) { const lvl = BOSS_LVL[R.boss]; G.boss = makeMob(R.boss, lvl, ax + 8, ay + 8); }
   }
   if (G.boss && G.boss.dead) G.boss = null;
   if (G.mobs.length > 160) G.mobs = G.mobs.filter(o => !o.dead);

@@ -54,3 +54,6 @@ function iconURL(name, scale = 3) {
   return (iconCache[k] = c.toDataURL());
 }
 const ic = (name, cls = '') => `<img class="ico ${cls}" src="${iconURL(name)}" alt="">`;
+
+/* a fonte pixelada junta "fi"/"fl" num glifo errado ("undeAned"); no canvas separamos com um caractere invisível (ZWNJ) */
+const noLig = t => String(t).replace(/f(?=[ilf])/g, 'f\u200c');

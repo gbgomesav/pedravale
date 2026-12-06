@@ -16,7 +16,7 @@
 }
 [hidden]{display:none!important}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;overflow:hidden;background:var(--ink2);color:var(--white);font-family:var(--f);font-size:16px;line-height:1.2;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none}
+html,body{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0;height:100%;margin:0;overflow:hidden;background:var(--ink2);color:var(--white);font-family:var(--f);font-size:16px;line-height:1.2;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none}
 #game{position:fixed;inset:0}
 #game canvas{display:block;image-rendering:pixelated}
 #ov{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
@@ -160,7 +160,7 @@ body.pop #toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
 .sts{font-size:16px;color:var(--ink)}.sts.small{font-size:14px}
 .up{color:#2f8a3a}.dn{color:#c0302a}
 .q0{color:var(--q0)}.q1{color:var(--q1)}.q2{color:var(--q2)}.q3{color:var(--q3)}
-.tag{font-size:14px;background:var(--ink);color:var(--gold);padding:0 4px}
+.tag{font-size:14px;background:var(--ink);color:var(--gold);padding:0 4px}.tag.ok{background:#2c6e3f;color:#d9ffe0}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
 .chip{display:inline-flex;align-items:center;gap:3px;padding:1px 6px 1px 2px;background:#fbecd2;border:2px solid var(--ink);font-size:15px;color:var(--ink)}
 .chip .ico{width:20px;height:20px}
