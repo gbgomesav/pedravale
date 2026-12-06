@@ -45,7 +45,7 @@ Leia isto em vez de reconstruir a conversa. Datas: novembro–dezembro de 2026.
 - Elementos (6/12, D1–D3 a): 6 tipos de monstro; fogo/gelo/raio ×1,5 ou ×0,5, arcano ×1,25 em Sombra; físico sempre neutro. Encharcado (Nevasca/Prisão na maestria 10) faz o monstro contar como Água por 4 s.
 - Árvore (6/12, D4–D6 a): **3 ramos × 4 nós** (níveis 1/4/8/15), **só 1 habilidade-chave** (nível 15) por personagem, especializações removidas, 5 botões escolhidos pelo jogador; redefinir grátis na 1ª vez, depois 60 × nível em ouro; saves antigos recebem os pontos de volta uma vez (`treeV: 2`).
 - Esfolar (6/12, D7 a): couro/pele/escama **só esfolando o corpo** (sem ferramenta); a profissão só sobe esfolando.
-- Chefes (6/12, D8 a): ATK do chefe = 1,25 × o comum mais forte da região no nível do chefe; mini-chefe = 1,2 × e vida até 40% da do chefe da região.
+- Chefes (6/12, D8 a): ATK do chefe = 1,25 × o comum mais forte da região no nível do chefe; mini-chefe = 1,2 × e vida até 40% da do chefe da região. **Dono confirmou (6/12): manter o Lich assim** (ataque 94; robô com equipamento comum: Mago venceu 1 em 4 no Normal, Pesadelo mata as 3 classes). Mini fica em 1,2 × (não 1,15) para não ficar abaixo do elite.
 
 ## Erros já cometidos e como evitar
 
