@@ -9,7 +9,7 @@ const ATTRS = {
 const EL = { fogo: ['Fogo', '#ff8a3a'], gelo: ['Gelo (água)', '#9fe2ff'], raio: ['Raio', '#ffe45c'], arcano: ['Arcano', '#b9a7ff'], veneno: ['Veneno', '#9be15d'], sombra: ['Sombra', '#b07ad8'] };
 
 const CLASSES = {
-  esp: { name: 'Guerreiro', sprite: 'D:96', res: 'Vigor', css: '#e0634c', passive: ['Vigor de Batalha', 'Recupera 0,4% da vida por segundo, mesmo em combate, e 2% a cada abate. Recebe 15% menos dano. +25% de dano em chefes.', 'vida volta em combate'], desc: 'Linha de frente. Muita vida e defesa, golpes em área e investidas. Dano físico.',
+  esp: { name: 'Guerreiro', sprite: 'D:96', res: 'Vigor', css: '#e0634c', passive: ['Vigor de Batalha', '+20% de vida. Recupera 0,6% da vida por segundo, mesmo em combate, e 2% a cada abate. Recebe 15% menos dano, e mais 6% para cada inimigo colado além do primeiro (até 18%). +25% de dano em chefes.', 'vida volta em combate'], desc: 'Linha de frente. Muita vida e defesa, golpes em área e investidas. Dano físico.',
     base: { FOR: 8, INT: 2, DES: 4, VIT: 7, ESP: 3 }, grow: { FOR: 1, VIT: 1 }, atkW: { FOR: 2, DES: .5 }, armor: 'placas',
     basic: { name: 'Golpe', icon: 'D:104', kind: 'melee', range: 22, cd: .5, mult: 1, dmg: 'fis' },
     slots: ['investida', 'giro', 'grito', 'sismo'], cp: 'vigor', branches: ['Cavaleiro', 'Berserker', 'Comandante'] },
@@ -46,7 +46,7 @@ const SK = {
   leve: { name: 'Pés Leves', icon: 'botas_lobo', passive: 1, desc: r => `+${5 * r}% de velocidade, +${3 * r}% de esquiva e esquiva recarrega ${5 * r}% mais rápido.` },
   veneno: { name: 'Pontas Envenenadas', icon: 'veneno', passive: 1, desc: r => `${20 + 6 * r}% de chance de envenenar: ${pct(.12 * r)} do ATK por segundo durante 4 s.` },
   // passivas de classe (ajuste 6/12/2026, item 5): começam no nível 1 de graça e sobem com pontos
-  vigor: { name: 'Vigor de Batalha', icon: 'coracao_golem', passive: 1, cp: 1, desc: r => `Recupera ${(.4 + .1 * (r - 1)).toFixed(1).replace('.', ',')}% da vida por segundo, mesmo em combate, e 2% a cada abate. +25% de dano em chefes.` },
+  vigor: { name: 'Vigor de Batalha', icon: 'coracao_golem', passive: 1, cp: 1, desc: r => `+20% de vida. Recupera ${(.6 + .1 * (r - 1)).toFixed(1).replace('.', ',')}% da vida por segundo, mesmo em combate, e 2% a cada abate. Recebe 15% menos dano, e mais 6% para cada inimigo colado além do primeiro (até 18%). +25% de dano em chefes.` },
   fluxo: { name: 'Fluxo Arcano', icon: 'pocao_energia', passive: 1, cp: 1, desc: r => `+${30 + 5 * (r - 1)}% de regeneração de mana. −15% de dano mágico em chefes.` },
   olho: { name: 'Olho de Caçador', icon: 'ferrao', passive: 1, cp: 1, desc: r => `+${10 + 3 * (r - 1)}% de dano em alvos a mais de 6 m.` },
   // novas (ajuste 6/12/2026, item 4): três ramos por classe

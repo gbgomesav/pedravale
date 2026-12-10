@@ -67,7 +67,7 @@ function calcStats() {
   st.hp *= 1 + .08 * R('ferro'); st.def += 3 * R('ferro'); st.ls += .02 * R('sangue'); st.crit += .03 * R('afiada'); st.critDmg += .1 * R('afiada');
   st.mpr *= 1 + .25 * R('mente'); if (P.cls === 'mag') st.mpr *= 1.3 + .05 * Math.max(0, R('fluxo') - 1); /* passiva Fluxo Arcano (sobe com pontos) */ st.mp += 10 * R('mente'); st.skill += .06 * R('foco'); st.shield = .08 * R('escudo');
   st.crit += .04 * R('aguia'); st.range += .08 * R('aguia'); st.spd *= 1 + .05 * R('leve'); st.dodge += .03 * R('leve'); st.poisonR = R('veneno');
-  st.spd *= 1 + .03 * R('vento'); st.hp *= 1 + .03 * R('inabalavel'); /* ramos (ajuste 6/12/2026): as antigas especializações viraram nós da árvore */
+  st.spd *= 1 + .03 * R('vento'); st.hp *= 1 + .03 * R('inabalavel'); if (P.cls === 'esp') st.hp *= 1.2; /* Guerreiro: +20% de vida (ajuste 10/12/2026) */ /* ramos (ajuste 6/12/2026): as antigas especializações viraram nós da árvore */
   st.atk *= 1 + (fx.atkP || 0); st.atkm *= 1 + (fx.atkmP || 0); st.def *= 1 + (fx.defP || 0); st.res *= 1 + (fx.resP || 0); st.hp *= 1 + (fx.hpP || 0); st.spd *= 1 + (fx.spdP || 0); st.mpr *= 1 + (fx.mprP || 0); st.crit += fx.crit || 0;
   st.hp = Math.round(st.hp); st.mp = Math.round(st.mp);
   P.st = st;

@@ -86,7 +86,10 @@ function hurtPlayer(m, mult, type, o = {}) {
   const atk = m ? m.atk * (m.buff > 0 ? 1.3 : 1) * (m.def.night && isNight() ? 1.3 : 1) * (m.weakT > 0 ? .8 : 1) * (rankOf('presenca') && Math.hypot(m.x - P.x, m.y - P.y) < 64 ? 1 - .03 * rankOf('presenca') : 1) : 1;
   let d = (m ? atk * mult : mult) * D.dmg * rand(.9, 1.1);
   d *= type === 'mag' ? 100 / (100 + P.st.res) : 100 / (100 + P.st.def * (P.sbuff.grito > 0 ? 1.3 : 1)); // Grito: +30% de DEF (o texto prometia e não existia)
-  if (P.cls === 'esp') d *= .85; // Guerreiro: linha de frente recebe 15% menos dano (robô 10/12: 7 quedas em 5 min no Pesadelo contra 0–2 das outras classes)
+  if (P.cls === 'esp') { // Guerreiro: linha de frente recebe 15% menos dano; Firmeza: −6% por inimigo colado além do primeiro (até −18%)
+    let n = 0; for (const o2 of G.mobs) if (!o2.dead && o2.state !== 'hidden' && Math.hypot(o2.x - P.x, o2.y - P.y) < 40 + o2.r) n++;
+    d *= .85 * (1 - .06 * Math.min(3, Math.max(0, n - 1)));
+  }
   if (P.sbuff.egide > 0) { P.egideAbs = (P.egideAbs || 0) + d * .6; d *= .4; if (m && !m.dead) hitMob(m, 0, 'fis', null, { flat: d * P.sbuff.egideRef, noCrit: 1 }); }
   if (P.st.shield > 0) { const ab = Math.min(P.mp, d * P.st.shield); P.mp -= ab; d -= ab; }
   d = Math.max(1, Math.round(d));
@@ -397,7 +400,7 @@ function regenTick(dt) {
   const nearFire = G.fires.some(f => !f.inferno && Math.hypot(f.x - P.x, f.y - P.y) < 34) || G.map.lights.some(l => l.flick && Math.hypot(l.x * 16 + 8 - P.x, l.y * 16 + 8 - P.y) < 36);
   P.mp = Math.min(P.st.mp, P.mp + P.st.mpr * dt);
   let hp = fx.regen || 0;
-  if (P.cls === 'esp') hp += .004 + .001 * Math.max(0, rankOf('vigor') - 1); /* passiva Vigor de Batalha: 0,4% (+0,1% por nível) da vida por segundo, mesmo em combate */
+  if (P.cls === 'esp') hp += .006 + .001 * Math.max(0, rankOf('vigor') - 1); /* passiva Vigor de Batalha: 0,6% (+0,1% por nível) da vida por segundo, mesmo em combate */
   if (inFlag()) hp += .01; /* Bandeira de Batalha */
   if (P.combatT > 8) hp += (vila ? .06 : nearFire ? .035 : .01) * (D.regen || 1);
   P.hp = Math.min(P.st.hp, P.hp + P.st.hp * hp * dt);
