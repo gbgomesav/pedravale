@@ -23,6 +23,23 @@ const { start } = require('./lib');
   R.texto = await g.ev(() => { const t = CLASSES.esp.passive[1] + ' | ' + SK.vigor.desc(1); return { t, ok: /\+20% de vida/.test(t) && /0,6%/.test(t) && /até 18%/.test(t) }; });
   R.erros = await g.ev(() => G.errReport ? G.errReport() : null);
   await g.close();
+  // Mago: Barreira Arcana
+  const m = await start('mag');
+  await m.region('campina');
+  R.barreira = await m.ev(() => {
+    const r0 = Math.random; Math.random = () => .5; const keep = G.mobs; P.st.dodge = 0; P.st.uq = {}; P.sbuff = {}; P.st.shield = 0;
+    const mob = { x: P.x + 10, y: P.y, r: 6, dead: false, atk: 100, def: {}, diff: 'normal' }; G.mobs = [mob];
+    P.barT = 0; P.barr = 0; regenTick(5.1); const cheia = Math.round(P.barr), esperado = Math.round(P.st.hp * .25);
+    P.hp = P.st.hp; P.inv = 0; const h0 = P.hp; const d1 = hurtPlayer(mob, .2, 'fis', { noFlinch: 1 }); const perdeu1 = h0 - P.hp, sobra1 = Math.round(P.barr);
+    P.inv = 0; const d2 = hurtPlayer(mob, 1, 'fis', { noFlinch: 1 }); const sobra2 = Math.round(P.barr);
+    regenTick(3); const naoVoltou = P.barr === 0; regenTick(2.1); const voltou = Math.round(P.barr);
+    G.mobs = keep; Math.random = r0; P.hp = P.st.hp; calcStats();
+    return { cheia, esperado, golpePequenoTiraVida: perdeu1, sobra1, golpeGrande: d2, sobra2, naoVoltouEm3s: naoVoltou, voltouApos5s: voltou,
+      ok: cheia === esperado && perdeu1 === 0 && sobra1 < cheia && d2 > 0 && sobra2 === 0 && naoVoltou && voltou === esperado };
+  });
+  R.hud = await m.ev(() => { P.barr = P.st.hp * .25; updateHUD(); const w = document.getElementById('hpB').style.width; return { largura: w, ok: Math.abs(parseFloat(w) - 25) < 1 }; });
+  R.erros_mago = await m.ev(() => G.errReport ? G.errReport() : null);
+  await m.close();
   console.log(JSON.stringify(R, null, 1));
   console.log('FALHAS:', Object.entries(R).filter(([k, v]) => v && v.ok === false).map(([k]) => k).join(', ') || 'nenhuma');
 })();

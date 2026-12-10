@@ -13,7 +13,7 @@ const CLASSES = {
     base: { FOR: 8, INT: 2, DES: 4, VIT: 7, ESP: 3 }, grow: { FOR: 1, VIT: 1 }, atkW: { FOR: 2, DES: .5 }, armor: 'placas',
     basic: { name: 'Golpe', icon: 'D:104', kind: 'melee', range: 22, cd: .5, mult: 1, dmg: 'fis' },
     slots: ['investida', 'giro', 'grito', 'sismo'], cp: 'vigor', branches: ['Cavaleiro', 'Berserker', 'Comandante'] },
-  mag: { name: 'Mago', sprite: 'D:84', res: 'Mana', css: '#8b8cf5', passive: ['Fluxo Arcano', '+30% de regeneração de mana. −15% de dano mágico em chefes.', '+30% de regeneração de mana'], desc: 'Magia à distância com fogo, gelo e raio. Pouca vida, muito controle. Dano mágico (ATKM).',
+  mag: { name: 'Mago', sprite: 'D:84', res: 'Mana', css: '#8b8cf5', passive: ['Fluxo Arcano', '+30% de regeneração de mana. Barreira Arcana: absorve dano igual a 25% da vida e volta cheia após 5 s sem levar golpe. −15% de dano mágico em chefes.', '+30% de mana e barreira arcana'], desc: 'Magia à distância com fogo, gelo e raio. Pouca vida, muito controle. Dano mágico (ATKM).',
     base: { FOR: 2, INT: 9, DES: 4, VIT: 4, ESP: 6 }, grow: { INT: 1, ESP: 1 }, atkW: { FOR: 1, DES: .3 }, armor: 'tecido',
     basic: { name: 'Projétil Arcano', icon: 'D:130', kind: 'bolt', range: 150, cd: .6, mult: .95, dmg: 'mag', el: 'arcano', speed: 220 },
     slots: ['fogo', 'gelo', 'raio', 'meteoro'], cp: 'fluxo', branches: ['Piromante', 'Criomante', 'Arcanista'] },
@@ -47,7 +47,7 @@ const SK = {
   veneno: { name: 'Pontas Envenenadas', icon: 'veneno', passive: 1, desc: r => `${20 + 6 * r}% de chance de envenenar: ${pct(.12 * r)} do ATK por segundo durante 4 s.` },
   // passivas de classe (ajuste 6/12/2026, item 5): começam no nível 1 de graça e sobem com pontos
   vigor: { name: 'Vigor de Batalha', icon: 'coracao_golem', passive: 1, cp: 1, desc: r => `+20% de vida. Recupera ${(.6 + .1 * (r - 1)).toFixed(1).replace('.', ',')}% da vida por segundo, mesmo em combate, e 2% a cada abate. Recebe 15% menos dano, e mais 6% para cada inimigo colado além do primeiro (até 18%). +25% de dano em chefes.` },
-  fluxo: { name: 'Fluxo Arcano', icon: 'pocao_energia', passive: 1, cp: 1, desc: r => `+${30 + 5 * (r - 1)}% de regeneração de mana. −15% de dano mágico em chefes.` },
+  fluxo: { name: 'Fluxo Arcano', icon: 'pocao_energia', passive: 1, cp: 1, desc: r => `+${30 + 5 * (r - 1)}% de regeneração de mana. Barreira Arcana: absorve dano igual a 25% da vida e volta cheia após 5 s sem levar golpe (faixa azul na barra de vida). −15% de dano mágico em chefes.` },
   olho: { name: 'Olho de Caçador', icon: 'ferrao', passive: 1, cp: 1, desc: r => `+${10 + 3 * (r - 1)}% de dano em alvos a mais de 6 m.` },
   // novas (ajuste 6/12/2026, item 4): três ramos por classe
   brasa: { name: 'Brasa Viva', icon: 'kit_fogueira', passive: 1, desc: r => `Suas queimaduras causam +${15 * r}% de dano e duram +${(.5 * r).toFixed(1).replace('.', ',')} s.` },

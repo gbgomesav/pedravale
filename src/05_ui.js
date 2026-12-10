@@ -80,10 +80,10 @@ function renderActions() {
 }
 let hudKey = '';
 function updateHUD() {
-  const k = [Math.ceil(P.hp), Math.floor(P.mp), P.xp, P.lvl, P.points, P.free, P.st.hp, P.st.mp].join();
+  const k = [Math.ceil(P.hp), Math.floor(P.mp), P.xp, P.lvl, P.points, P.free, P.st.hp, P.st.mp, Math.round(P.barr || 0)].join();
   if (k !== hudKey) {
     hudKey = k;
-    $('hpF').style.width = (100 * P.hp / P.st.hp) + '%'; $('hpT').textContent = `${Math.ceil(P.hp)} / ${P.st.hp}`;
+    $('hpF').style.width = (100 * P.hp / P.st.hp) + '%'; $('hpT').textContent = `${Math.ceil(P.hp)} / ${P.st.hp}`; $('hpB').style.width = (P.cls === 'mag' ? Math.min(100, 100 * (P.barr || 0) / P.st.hp) : 0) + '%';
     $('mpF').style.width = (100 * P.mp / P.st.mp) + '%'; $('mpT').textContent = `${Math.floor(P.mp)} / ${P.st.mp}`;
     $('xpF').style.width = (P.lvl >= MAXL ? 100 : 100 * P.xp / xpNeed(P.lvl)) + '%'; $('lvB').textContent = P.lvl;
     const pts = P.points + P.free; const d = $('dotChar'); d.hidden = !pts; d.textContent = pts;

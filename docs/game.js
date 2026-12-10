@@ -3,7 +3,7 @@ const ATLAS = {"cols":64,"tile":16,"count":3680,"offsets":{"T":0,"D":132,"F":264
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = 'd6728222';
+const BUILD = '49f6d6d7';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -79,7 +79,7 @@ const CLASSES = {
     base: { FOR: 8, INT: 2, DES: 4, VIT: 7, ESP: 3 }, grow: { FOR: 1, VIT: 1 }, atkW: { FOR: 2, DES: .5 }, armor: 'placas',
     basic: { name: 'Golpe', icon: 'D:104', kind: 'melee', range: 22, cd: .5, mult: 1, dmg: 'fis' },
     slots: ['investida', 'giro', 'grito', 'sismo'], cp: 'vigor', branches: ['Cavaleiro', 'Berserker', 'Comandante'] },
-  mag: { name: 'Mago', sprite: 'D:84', res: 'Mana', css: '#8b8cf5', passive: ['Fluxo Arcano', '+30% de regeneração de mana. −15% de dano mágico em chefes.', '+30% de regeneração de mana'], desc: 'Magia à distância com fogo, gelo e raio. Pouca vida, muito controle. Dano mágico (ATKM).',
+  mag: { name: 'Mago', sprite: 'D:84', res: 'Mana', css: '#8b8cf5', passive: ['Fluxo Arcano', '+30% de regeneração de mana. Barreira Arcana: absorve dano igual a 25% da vida e volta cheia após 5 s sem levar golpe. −15% de dano mágico em chefes.', '+30% de mana e barreira arcana'], desc: 'Magia à distância com fogo, gelo e raio. Pouca vida, muito controle. Dano mágico (ATKM).',
     base: { FOR: 2, INT: 9, DES: 4, VIT: 4, ESP: 6 }, grow: { INT: 1, ESP: 1 }, atkW: { FOR: 1, DES: .3 }, armor: 'tecido',
     basic: { name: 'Projétil Arcano', icon: 'D:130', kind: 'bolt', range: 150, cd: .6, mult: .95, dmg: 'mag', el: 'arcano', speed: 220 },
     slots: ['fogo', 'gelo', 'raio', 'meteoro'], cp: 'fluxo', branches: ['Piromante', 'Criomante', 'Arcanista'] },
@@ -113,7 +113,7 @@ const SK = {
   veneno: { name: 'Pontas Envenenadas', icon: 'veneno', passive: 1, desc: r => `${20 + 6 * r}% de chance de envenenar: ${pct(.12 * r)} do ATK por segundo durante 4 s.` },
   // passivas de classe (ajuste 6/12/2026, item 5): começam no nível 1 de graça e sobem com pontos
   vigor: { name: 'Vigor de Batalha', icon: 'coracao_golem', passive: 1, cp: 1, desc: r => `+20% de vida. Recupera ${(.6 + .1 * (r - 1)).toFixed(1).replace('.', ',')}% da vida por segundo, mesmo em combate, e 2% a cada abate. Recebe 15% menos dano, e mais 6% para cada inimigo colado além do primeiro (até 18%). +25% de dano em chefes.` },
-  fluxo: { name: 'Fluxo Arcano', icon: 'pocao_energia', passive: 1, cp: 1, desc: r => `+${30 + 5 * (r - 1)}% de regeneração de mana. −15% de dano mágico em chefes.` },
+  fluxo: { name: 'Fluxo Arcano', icon: 'pocao_energia', passive: 1, cp: 1, desc: r => `+${30 + 5 * (r - 1)}% de regeneração de mana. Barreira Arcana: absorve dano igual a 25% da vida e volta cheia após 5 s sem levar golpe (faixa azul na barra de vida). −15% de dano mágico em chefes.` },
   olho: { name: 'Olho de Caçador', icon: 'ferrao', passive: 1, cp: 1, desc: r => `+${10 + 3 * (r - 1)}% de dano em alvos a mais de 6 m.` },
   // novas (ajuste 6/12/2026, item 4): três ramos por classe
   brasa: { name: 'Brasa Viva', icon: 'kit_fogueira', passive: 1, desc: r => `Suas queimaduras causam +${15 * r}% de dano e duram +${(.5 * r).toFixed(1).replace('.', ',')} s.` },
@@ -1406,6 +1406,10 @@ function hurtPlayer(m, mult, type, o = {}) {
   }
   if (P.sbuff.egide > 0) { P.egideAbs = (P.egideAbs || 0) + d * .6; d *= .4; if (m && !m.dead) hitMob(m, 0, 'fis', null, { flat: d * P.sbuff.egideRef, noCrit: 1 }); }
   if (P.st.shield > 0) { const ab = Math.min(P.mp, d * P.st.shield); P.mp -= ab; d -= ab; }
+  if (P.cls === 'mag') { // Barreira Arcana: absorve até 25% da vida; volta cheia após 5 s sem levar golpe (ajuste 10/12/2026)
+    P.barT = 0; const ab = Math.min(P.barr || 0, d); if (ab > 0) { P.barr -= ab; d -= ab; floatText(P.x + 10, P.y - 30, '(' + Math.round(ab) + ')', '#9fe2ff', .9); }
+    if (d < .5) { P.combatT = 0; if (!P.barr) fxPlay('shieldfx', P.x, P.y - 8, { follow: P, dy: -8 }); return 0; }
+  }
   d = Math.max(1, Math.round(d));
   P.hp -= d; P.combatT = 0; G.cancelChannel && G.cancelChannel();
   if (P.casting && !o.noFlinch) { const c = P.casting; if (d > P.st.hp * .12 && Math.random() < (P.sbuff.egide > 0 ? .15 : .5)) cancelCast('Interrompido'); else if (c.push < c.T * .5) { const pb = Math.min(.2, c.T * .5 - (c.push || 0)); c.T += pb; c.push = (c.push || 0) + pb; } } // golpe comum atrasa; golpe pesado pode interromper
@@ -1715,6 +1719,7 @@ function regenTick(dt) {
   P.mp = Math.min(P.st.mp, P.mp + P.st.mpr * dt);
   let hp = fx.regen || 0;
   if (P.cls === 'esp') hp += .006 + .001 * Math.max(0, rankOf('vigor') - 1); /* passiva Vigor de Batalha: 0,6% (+0,1% por nível) da vida por segundo, mesmo em combate */
+  if (P.cls === 'mag') { P.barT = (P.barT || 0) + dt; if (P.barT >= 5) P.barr = P.st.hp * .25; } /* Barreira Arcana volta cheia após 5 s sem levar golpe */
   if (inFlag()) hp += .01; /* Bandeira de Batalha */
   if (P.combatT > 8) hp += (vila ? .06 : nearFire ? .035 : .01) * (D.regen || 1);
   P.hp = Math.min(P.st.hp, P.hp + P.st.hp * hp * dt);
@@ -2800,7 +2805,7 @@ bus.on('discover', () => questProgress('discover', null, 1));
 
 /* ---------- save ---------- */
 const SKEY = s => 'pedravale2_slot_' + s;
-const RUNTIME = ['cdMax', 'dodgeMax', '_bak', 'casting', 'castFx', 'quakeN', 'buf', 'heartT', 'fenixT', 'x', 'y', 'hp', 'mp', 'st', 'cds', 'dash', 'inv', 'status', 'sbuff', 'sprite', 'wpn', 'shadow', 'face', 'faceT', 'atkAnim', 'atkKind', 'spin', 'walk', 'dead', 'deadT', 'nextCrit', 'critBonus', 'combatT', 'dodgeCd', 'pull', 'flashT', 'stepT', 'hitWall', 'lostGold'];
+const RUNTIME = ['barr', 'barT', 'cdMax', 'dodgeMax', '_bak', 'casting', 'castFx', 'quakeN', 'buf', 'heartT', 'fenixT', 'x', 'y', 'hp', 'mp', 'st', 'cds', 'dash', 'inv', 'status', 'sbuff', 'sprite', 'wpn', 'shadow', 'face', 'faceT', 'atkAnim', 'atkKind', 'spin', 'walk', 'dead', 'deadT', 'nextCrit', 'critBonus', 'combatT', 'dodgeCd', 'pull', 'flashT', 'stepT', 'hitWall', 'lostGold'];
 function serialize() { const o = {}; for (const [k, v] of Object.entries(P)) if (!RUNTIME.includes(k)) o[k] = v; o.pos = [Math.round(P.x), Math.round(P.y)]; o.region = G.map ? G.map.id : P.region; o.clock = G.clock; o.bossDead = G.bossDead; o.savedAt = Date.now(); return o; }
 G.save = function (silent) {
   if (!P || G.mode !== 'play') return;
@@ -2988,10 +2993,10 @@ function renderActions() {
 }
 let hudKey = '';
 function updateHUD() {
-  const k = [Math.ceil(P.hp), Math.floor(P.mp), P.xp, P.lvl, P.points, P.free, P.st.hp, P.st.mp].join();
+  const k = [Math.ceil(P.hp), Math.floor(P.mp), P.xp, P.lvl, P.points, P.free, P.st.hp, P.st.mp, Math.round(P.barr || 0)].join();
   if (k !== hudKey) {
     hudKey = k;
-    $('hpF').style.width = (100 * P.hp / P.st.hp) + '%'; $('hpT').textContent = `${Math.ceil(P.hp)} / ${P.st.hp}`;
+    $('hpF').style.width = (100 * P.hp / P.st.hp) + '%'; $('hpT').textContent = `${Math.ceil(P.hp)} / ${P.st.hp}`; $('hpB').style.width = (P.cls === 'mag' ? Math.min(100, 100 * (P.barr || 0) / P.st.hp) : 0) + '%';
     $('mpF').style.width = (100 * P.mp / P.st.mp) + '%'; $('mpT').textContent = `${Math.floor(P.mp)} / ${P.st.mp}`;
     $('xpF').style.width = (P.lvl >= MAXL ? 100 : 100 * P.xp / xpNeed(P.lvl)) + '%'; $('lvB').textContent = P.lvl;
     const pts = P.points + P.free; const d = $('dotChar'); d.hidden = !pts; d.textContent = pts;

@@ -92,6 +92,10 @@ function hurtPlayer(m, mult, type, o = {}) {
   }
   if (P.sbuff.egide > 0) { P.egideAbs = (P.egideAbs || 0) + d * .6; d *= .4; if (m && !m.dead) hitMob(m, 0, 'fis', null, { flat: d * P.sbuff.egideRef, noCrit: 1 }); }
   if (P.st.shield > 0) { const ab = Math.min(P.mp, d * P.st.shield); P.mp -= ab; d -= ab; }
+  if (P.cls === 'mag') { // Barreira Arcana: absorve até 25% da vida; volta cheia após 5 s sem levar golpe (ajuste 10/12/2026)
+    P.barT = 0; const ab = Math.min(P.barr || 0, d); if (ab > 0) { P.barr -= ab; d -= ab; floatText(P.x + 10, P.y - 30, '(' + Math.round(ab) + ')', '#9fe2ff', .9); }
+    if (d < .5) { P.combatT = 0; if (!P.barr) fxPlay('shieldfx', P.x, P.y - 8, { follow: P, dy: -8 }); return 0; }
+  }
   d = Math.max(1, Math.round(d));
   P.hp -= d; P.combatT = 0; G.cancelChannel && G.cancelChannel();
   if (P.casting && !o.noFlinch) { const c = P.casting; if (d > P.st.hp * .12 && Math.random() < (P.sbuff.egide > 0 ? .15 : .5)) cancelCast('Interrompido'); else if (c.push < c.T * .5) { const pb = Math.min(.2, c.T * .5 - (c.push || 0)); c.T += pb; c.push = (c.push || 0) + pb; } } // golpe comum atrasa; golpe pesado pode interromper
@@ -401,6 +405,7 @@ function regenTick(dt) {
   P.mp = Math.min(P.st.mp, P.mp + P.st.mpr * dt);
   let hp = fx.regen || 0;
   if (P.cls === 'esp') hp += .006 + .001 * Math.max(0, rankOf('vigor') - 1); /* passiva Vigor de Batalha: 0,6% (+0,1% por nível) da vida por segundo, mesmo em combate */
+  if (P.cls === 'mag') { P.barT = (P.barT || 0) + dt; if (P.barT >= 5) P.barr = P.st.hp * .25; } /* Barreira Arcana volta cheia após 5 s sem levar golpe */
   if (inFlag()) hp += .01; /* Bandeira de Batalha */
   if (P.combatT > 8) hp += (vila ? .06 : nearFire ? .035 : .01) * (D.regen || 1);
   P.hp = Math.min(P.st.hp, P.hp + P.st.hp * hp * dt);

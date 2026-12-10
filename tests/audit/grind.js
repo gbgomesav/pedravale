@@ -13,11 +13,11 @@ const [cls = 'esp', diff = 'normal', reg = 'campina', secs = '300', L0 = '1', TL
     AUTO.spend(); P.hp = P.st.hp; P.mp = P.st.mp;
     window.REC = { lv: [], kills: 0, killXp: 0, otherXp: 0, items: 0, gear: 0, hitsPerKill: [], hitsBasic: [], dmgIn: [], deaths: 0, byType: {}, goldStart: P.gold, xpLostDeath: 0, ttk: [] };
     bus.on('level', l => { REC.lv.push([l, +(G.time - REC.t0).toFixed(1), REC.kills]); AUTO.spend(); });
-    bus.on('death', () => { REC.deaths++; REC.xpLostDeath += P.lostXp || 0; });
+    bus.on('death', () => { (REC.deathLog = REC.deathLog || []).push(REC.lastHits || []); REC.lastHits = []; REC.deaths++; REC.xpLostDeath += P.lostXp || 0; });
     const oHit = hitMob; hitMob = function (m, mult, type, el, o = {}) { if (m && !m.dead) { m._h = (m._h || 0) + 1; if (o.skill === 'basic') m._hb = (m._hb || 0) + 1; if (!m._t0) m._t0 = G.time; } return oHit.apply(this, arguments); };
     const oKill = killMob; killMob = function (m) { if (m.dead) return; const bs = () => Object.values(P.bag).reduce((a, b) => a + b, 0); const b0 = bs(), g0 = P.gear.length, x0 = P.xp, l0 = P.lvl; REC._inKill = 1; oKill.apply(this, arguments); REC._inKill = 0; if (!m.minion) { REC.kills++; REC.items += bs() - b0; REC.gear += P.gear.length - g0; REC.hitsPerKill.push(m._h || 0); REC.hitsBasic.push(m._hb || 0); REC.ttk.push(+(G.time - (m._t0 || G.time)).toFixed(2)); REC.byType[m.type] = (REC.byType[m.type] || 0) + 1; } };
     const oX = gainXP; gainXP = function (n, src) { if (src) REC.killXp += n; else REC.otherXp += n; return oX.apply(this, arguments); };
-    const oH = hurtPlayer; hurtPlayer = function () { const d = oH.apply(this, arguments); if (d) { REC.dmgIn.push(d); const n = G.mobs.filter(m => !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 40 + m.r).length; REC.crowd = REC.crowd || {}; REC.crowd[n] = (REC.crowd[n] || 0) + d; } return d; };
+    const oH = hurtPlayer; hurtPlayer = function () { const d = oH.apply(this, arguments); if (d) { REC.dmgIn.push(d); const mm = arguments[0]; REC.lastHits = (REC.lastHits || []).concat([[+(G.time - (REC.t0 || 0)).toFixed(1), mm && mm.type || '?', d, Math.round(P.hp), mm ? Math.round(Math.hypot(mm.x - P.x, mm.y - P.y)) : -1]]).slice(-6); const n = G.mobs.filter(m => !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 40 + m.r).length; REC.crowd = REC.crowd || {}; REC.crowd[n] = (REC.crowd[n] || 0) + d; } return d; };
   }, [+L0, +pots]);
   await g.region(reg, 'way');
   await g.ev(() => { REC.t0 = G.time; REC.hp = P.st.hp; BOT.start({ radius: 2500, focus: m => !m.def.boss && !m.def.mini }); });
@@ -34,7 +34,7 @@ const [cls = 'esp', diff = 'normal', reg = 'campina', secs = '300', L0 = '1', TL
     return { gameSec: +(G.time - REC.t0).toFixed(0), lvl: P.lvl, xpInLvl: P.xp + '/' + xpNeed(P.lvl), lvTimes: REC.lv, kills: REC.kills, killsPerMin: +(REC.kills / ((G.time - REC.t0) / 60)).toFixed(1), killXp: REC.killXp, otherXp: REC.otherXp, xpPerMin: Math.round(REC.killXp / ((G.time - REC.t0) / 60)),
       hitsPerKillAvg: avg(REC.hitsPerKill), hitsPerKillMed: med(REC.hitsPerKill), basicHitsMed: med(REC.hitsBasic), ttkMed: med(REC.ttk), itemsPerKill: +(REC.items / Math.max(1, REC.kills)).toFixed(2), gearDrops: REC.gear,
       dmgTaken: Math.round(s.dmgTaken), hitsIn: REC.dmgIn.length, avgHitIn: avg(REC.dmgIn), maxHitIn: Math.max(0, ...REC.dmgIn), hpMax: P.st.hp, deaths: REC.deaths, xpLostDeath: REC.xpLostDeath, pots: s.pots, potsLeft: P.bag.pocao_vida || 0, gold: P.gold - REC.goldStart,
-      crowdDmg: REC.crowd || {}, casts: s.casts, noRes: s.noRes, byType: REC.byType, err: s.err, errs: G.errReport().map(e => e.m) };
+      crowdDmg: REC.crowd || {}, deathLog: REC.deathLog || [], casts: s.casts, noRes: s.noRes, byType: REC.byType, err: s.err, errs: G.errReport().map(e => e.m) };
   });
   console.log('RESULT', cls, diff, reg, 'L' + L0, JSON.stringify(r));
   await g.close();
