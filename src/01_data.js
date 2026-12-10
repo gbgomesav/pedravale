@@ -105,12 +105,12 @@ function itm(id, name, icon, cat, value, extra) { ITEMS[id] = Object.assign({ id
   ['tabua', 'Tábua', 'tabua', 6], ['tabua_carvalho', 'Tábua de Carvalho', 'tabua_carvalho', 14], ['tabua_escura', 'Tábua Escura', 'tabua_antiga', 24], ['tabua_antiga', 'Tábua Antiga', 'tabua_antiga', 36],
   ['pedra', 'Pedra', 'min_pedra', 1], ['cobre', 'Minério de Cobre', 'min_cobre', 4], ['ferro', 'Minério de Ferro', 'min_ferro', 8], ['prata', 'Minério de Prata', 'min_prata', 14], ['cristal', 'Cristal Bruto', 'min_cristal', 20], ['runico', 'Minério Rúnico', 'min_runico', 30],
   ['lingote_cobre', 'Lingote de Cobre', 'lingote_cobre', 10], ['lingote_ferro', 'Lingote de Ferro', 'lingote_ferro', 20], ['lingote_prata', 'Lingote de Prata', 'lingote_prata', 34], ['lingote_runico', 'Lingote Rúnico', 'lingote_runico', 75],
-  ['algodao', 'Algodão', 'algodao', 3], ['linho', 'Linho', 'linho', 6], ['teia', 'Fio de Teia', 'teia', 8], ['ectoplasma', 'Ectoplasma', 'ectoplasma', 22],
+  ['algodao', 'Algodão', 'algodao', 3], ['linho', 'Linho', 'linho', 6], ['teia', 'Fio de Teia', 'teia', 8],
   ['tecido_algodao', 'Tecido de Algodão', 'tecido_algodao', 11], ['tecido_linho', 'Tecido de Linho', 'tecido_linho', 22], ['tecido_seda', 'Seda de Aranha', 'tecido_seda', 40], ['tecido_sombrio', 'Tecido Sombrio', 'tecido_sombrio', 80],
   ['couro_cru', 'Couro Cru', 'couro_cru', 3], ['pele_lobo', 'Pele de Lobo', 'couro_lobo', 6], ['escama', 'Escama de Crocodilo', 'escama', 12],
   ['couro', 'Couro Curtido', 'couro', 9], ['couro_lobo', 'Couro de Lobo', 'couro_lobo', 18], ['couro_escama', 'Couro de Escama', 'couro_escama', 36], ['couro_sombra', 'Couro Sombrio', 'peito_sombra', 85],
-  ['gel', 'Gel de Gosma', 'gel', 2], ['presa', 'Presa de Javali', 'po_osso', 4], ['ferrao', 'Ferrão de Vespa', 'ferrao', 4], ['cera', 'Favo de Cera', 'cera', 5],
-  ['presa_lobo', 'Presa de Lobo', 'po_osso', 7], ['esporo', 'Esporo Brilhante', 'esporo', 7], ['seiva', 'Seiva Viva', 'seiva', 9], ['asa', 'Asa de Morcego', 'asa', 8],
+  ['gel', 'Gel de Gosma', 'gel', 2], ['presa', 'Presa', 'presa', 5], ['ferrao', 'Ferrão de Vespa', 'ferrao', 4], ['cera', 'Favo de Cera', 'cera', 5],
+  ['esporo', 'Esporo Brilhante', 'esporo', 7], ['seiva', 'Seiva Viva', 'seiva', 9], ['asa', 'Asa de Morcego', 'asa', 8],
   ['nucleo', 'Núcleo de Pedra', 'nucleo', 15], ['cristal_lodo', 'Cristal de Lodo', 'cristal_lodo', 14], ['olho_bruxa', 'Olho de Bruxa', 'olho_bruxa', 20], ['po_osso', 'Pó de Osso', 'po_osso', 8],
   ['essencia_sombria', 'Essência Sombria', 'essencia_sombria', 30], ['cristal_mana', 'Cristal de Mana', 'gema_azul', 25],
   ['coroa_gosma', 'Coroa da Gosma', 'coroa', 120], ['glandula', 'Glândula da Mãe-Aranha', 'glandula', 150], ['coracao_golem', 'Coração de Golem', 'coracao_golem', 220], ['olho_mae', 'Olho da Bruxa-Mãe', 'olho_bruxa', 260], ['filacterio', 'Filactério', 'filacterio', 400], ['essencia_antiga', 'Essência Antiga', 'essencia_antiga', 300]
@@ -170,13 +170,18 @@ const GEAR = {};
 const TIERLV = [1, 3, 8, 14, 20, 25];
 const WNAMES = {
   esp: ['Espada Velha', 'Espada de Cobre', 'Espada de Ferro', 'Espada de Prata', 'Montante Rúnico', 'Lâmina do Lich'],
-  mag: ['Cajado de Aprendiz', 'Cajado de Gosma', 'Cajado Esporento', 'Cajado de Cristal', 'Cajado Sombrio', 'Cetro do Lich'],
-  arq: ['Arco Simples', 'Arco de Cobre', 'Arco Lupino', 'Arco de Escamas', 'Arco Sombrio', 'Arco do Lich']
+  mag: ['Cajado de Aprendiz', 'Cajado de Cobre', 'Cajado Druídico', 'Cajado de Cristal', 'Cajado Sombrio', 'Cetro do Lich'],
+  arq: ['Arco Simples', 'Arco de Freixo', 'Arco do Caçador', 'Arco de Escamas', 'Arco Sombrio', 'Arco do Lich']
 };
-const WICON = { esp: ['D:104', 'D:104', 'D:105', 'D:106', 'D:107', 'D:107'], mag: ['D:129', 'D:129', 'D:130', 'D:130', 'D:129', 'D:130'], arq: ['T:118', 'T:118', 'T:118', 'T:118', 'T:118', 'T:118'] };
+/* ícones 24x24 do pacote completo, um por tier, com a cor do material (ajuste 10/12/2026, item 6) */
+const WICON = {
+  esp: ['eq:WSword', 'eq:WSword2_cobre', 'eq:WSword2', 'eq:WRapier_prata', 'eq:WBigSword_runico', 'eq:MagicSword_sombrio'],
+  mag: ['eq:WStick', 'eq:WMagicWand_cobre', 'eq:WStick_verde', 'eq:WMagicWand_cristal', 'eq:WMagicWand_sombrio', 'eq:WMagicWand_ouro'],
+  arq: ['eq:WBow', 'eq:WBow2', 'eq:WBow_ferro', 'eq:WBow2_verde', 'eq:WBow2_sombrio', 'eq:WBow2_runico']
+};
 const WCOST = {
-  esp: [null, { lingote_cobre: 3, tabua: 1 }, { lingote_ferro: 4, tabua_carvalho: 1, couro: 1 }, { lingote_prata: 4, tabua_carvalho: 2, presa_lobo: 3 }, { lingote_runico: 4, tabua_escura: 2, nucleo: 3 }, { lingote_runico: 6, essencia_antiga: 2, filacterio: 1 }],
-  mag: [null, { tabua: 2, gel: 6 }, { tabua_carvalho: 2, esporo: 5, lingote_cobre: 1 }, { tabua_carvalho: 2, cristal_lodo: 4, lingote_prata: 1 }, { tabua_escura: 2, essencia_sombria: 3, cristal: 3 }, { tabua_antiga: 3, essencia_antiga: 2, filacterio: 1 }],
+  esp: [null, { lingote_cobre: 3, tabua: 1 }, { lingote_ferro: 4, tabua_carvalho: 1, couro: 1 }, { lingote_prata: 4, tabua_carvalho: 2, presa: 3 }, { lingote_runico: 4, tabua_escura: 2, nucleo: 3 }, { lingote_runico: 6, essencia_antiga: 2, filacterio: 1 }],
+  mag: [null, { tabua: 2, lingote_cobre: 1, gel: 4 }, { tabua_carvalho: 2, esporo: 5, lingote_cobre: 1 }, { tabua_carvalho: 2, cristal_lodo: 4, lingote_prata: 1 }, { tabua_escura: 2, essencia_sombria: 3, cristal: 3 }, { tabua_antiga: 3, essencia_antiga: 2, filacterio: 1 }],
   arq: [null, { tabua: 2, couro: 1, algodao: 3 }, { tabua_carvalho: 2, couro_lobo: 1, teia: 3 }, { tabua_carvalho: 3, couro_escama: 2, lingote_ferro: 1 }, { tabua_escura: 3, couro_escama: 2, lingote_prata: 2 }, { tabua_antiga: 3, essencia_antiga: 2, filacterio: 1 }]
 };
 const WGOLD = [0, 15, 60, 150, 320, 600];
@@ -198,6 +203,12 @@ const ARMOR = {
     mats: [null, 'tecido_algodao', 'tecido_linho', 'tecido_seda', 'tecido_sombrio', 'olho_mae'], names: ['', 'de Algodão', 'de Linho', 'de Seda', 'Sombrio', 'Lendário'], icon: ['', 'algodao', 'linho', 'seda', 'sombrio', 'sombrio'],
     pieces: { cabeca: ['Chapéu', 'chapeu_', .3], corpo: ['Túnica', 'tunica_', .5], pes: ['Sapatos', 'botas_', .2] }, station: 'bancada', extra: 'linho' }
 };
+/* ícone por família, peça e tier: cada tier com desenho ou cor própria */
+const ARMOR_ICON = {
+  placas: { cabeca: ['', 'HelmetKnightCopper', 'HelmetKnightIron', 'HelmetSolidIron', 'HelmetHornDark', 'HelmetHornGold'], corpo: ['', 'ArmorCopper', 'ArmorIron', 'ArmorSamuraiIron', 'ArmorDark', 'ArmorGold'], pes: ['', 'ShoesCopper', 'ShoesIron', 'BootsIron', 'ShoesBlack', 'ShoesGold'] },
+  couro: { cabeca: ['', 'HoodLeather', 'HoodShinobiBrown', 'HoodShinobiGreen', 'HoodShinobiDark', 'HoodNinjaYellow'], corpo: ['', 'ArmorNinja', 'ArmorNinjaCopper', 'ArmorNinjaIron', 'ArmorNinjaDark', 'ArmorNinjaGold'], pes: ['', 'BootsLeather', 'ShoesNinjaLeather', 'ShoesNinjaGreen', 'ShoesNinja', 'BootsWinged'] },
+  tecido: { cabeca: ['', 'HatBrown', 'HatWitch', 'HatWitchBlue', 'HatDark', 'HatWitchRed'], corpo: ['', 'KimonoWhite', 'KimonoYellow', 'KimonoBlue', 'KimonoDark', 'KimonoPurple'], pes: ['', 'GetaWood', 'GetaWoodClear', 'ShoesNinjaBlue', 'GetaDark', 'GetaWood_ouro'] }
+};
 for (const [ak, A] of Object.entries(ARMOR)) {
   for (let t = 1; t <= 5; t++) {
     for (const [slot, [pn, ipre, w]] of Object.entries(A.pieces)) {
@@ -205,20 +216,20 @@ for (const [ak, A] of Object.entries(ARMOR)) {
       const main = A.mats[t], n = slot === 'corpo' ? 5 : slot === 'cabeca' ? 3 : 2;
       const cost = t === 5 ? { [main]: 1, lingote_runico: n, essencia_antiga: 1 } : { [main]: n };
       if (t < 5 && slot !== 'cabeca') cost[A.extra] = slot === 'corpo' ? 2 : 1;
-      const icon = ipre + (ak === 'placas' ? A.icon[t] : ak === 'couro' ? A.icon[t] : A.icon[t]);
+      const icon = 'eq:' + ARMOR_ICON[ak][slot][t];
       GEAR[`${ak}_${slot}_${t}`] = { name: `${pn} ${A.names[t]}`, icon, slot, cls: A.cls, tier: t, lvl: TIERLV[t], st, cost, gold: Math.round(WGOLD[t] * w * 1.4), station: A.station, mat: main };
     }
   }
 }
 [
-  ['anel_gosma', 'Anel de Gosma', 'anel_verde', 'anel', 1, { hp: 15, mpr: .3 }, { gel: 6, lingote_cobre: 1 }, 15],
-  ['amu_javali', 'Amuleto do Javali', 'amuleto_rubi', 'amuleto', 4, { atk: 4, crit: .02 }, { presa: 4, lingote_cobre: 1 }, 30],
-  ['anel_esporo', 'Anel de Esporo', 'anel_roxo', 'anel', 8, { atkm: 6, mp: 20 }, { esporo: 5, lingote_ferro: 1 }, 60],
-  ['amu_lupino', 'Amuleto Lupino', 'amuleto_azul', 'amuleto', 10, { atk: 8, crit: .03, spd: .03 }, { presa_lobo: 5, lingote_ferro: 2 }, 90],
-  ['anel_cristal', 'Anel de Cristal', 'anel_azul', 'anel', 14, { res: 10, atkm: 10 }, { cristal: 3, lingote_prata: 2 }, 150],
-  ['amu_brejo', 'Amuleto do Brejo', 'amuleto_verde', 'amuleto', 18, { hp: 60, res: 8, def: 6 }, { olho_bruxa: 2, lingote_prata: 2 }, 220],
-  ['anel_runico', 'Anel Rúnico', 'anel_ouro', 'anel', 22, { atk: 12, atkm: 12 }, { lingote_runico: 2, essencia_sombria: 2 }, 320],
-  ['amu_antigo', 'Amuleto Antigo', 'amuleto_ouro', 'amuleto', 25, { atk: 10, atkm: 10, hp: 80, crit: .04 }, { essencia_antiga: 2, filacterio: 1, lingote_runico: 2 }, 500]
+  ['anel_gosma', 'Anel do Aprendiz', 'eq:RingPearlCopper', 'anel', 1, { hp: 15, mpr: .3 }, { gel: 6, lingote_cobre: 1 }, 15],
+  ['amu_javali', 'Amuleto do Javali', 'eq:PendantJewelCopper', 'amuleto', 4, { atk: 4, crit: .02 }, { presa: 4, lingote_cobre: 1 }, 30],
+  ['anel_esporo', 'Anel de Esporo', 'eq:RingSpikeBramble', 'anel', 8, { atkm: 6, mp: 20 }, { esporo: 5, lingote_ferro: 1 }, 60],
+  ['amu_lupino', 'Amuleto Lupino', 'eq:PendantJewelIron', 'amuleto', 10, { atk: 8, crit: .03, spd: .03 }, { presa: 5, lingote_ferro: 2 }, 90],
+  ['anel_cristal', 'Anel de Cristal', 'eq:RingSpikeIron_cristal', 'anel', 14, { res: 10, atkm: 10 }, { cristal: 3, lingote_prata: 2 }, 150],
+  ['amu_brejo', 'Amuleto do Brejo', 'eq:PendantWater', 'amuleto', 18, { hp: 60, res: 8, def: 6 }, { olho_bruxa: 2, lingote_prata: 2 }, 220],
+  ['anel_runico', 'Anel Rúnico', 'eq:RingJewelPurple', 'anel', 22, { atk: 12, atkm: 12 }, { lingote_runico: 2, essencia_sombria: 2 }, 320],
+  ['amu_antigo', 'Amuleto Antigo', 'eq:PendantJewelGold', 'amuleto', 25, { atk: 10, atkm: 10, hp: 80, crit: .04 }, { essencia_antiga: 2, filacterio: 1, lingote_runico: 2 }, 500]
 ].forEach(([k, name, icon, slot, lvl, st, cost, gold]) => { GEAR[k] = { name, icon, slot, tier: Math.min(5, Math.ceil(lvl / 5)), lvl, st, cost, gold, station: 'forja', mat: Object.keys(cost)[0] }; });
 
 /* ---------- ferramentas ---------- */
@@ -230,7 +241,7 @@ const TOOLS = {
 };
 const TOOL_COST = { 2: { lingote_ferro: 3, tabua: 2 }, 3: { lingote_prata: 3, tabua_carvalho: 2 } };
 /* Esfolar no corpo (ajuste 6/12/2026, item 8): couro principal e o extra do nível 10 */
-const HIDE = { rato: ['couro_cru'], javali: ['couro_cru', 'presa'], toupeira: ['couro_cru'], lobo: ['pele_lobo', 'presa_lobo'], lobo_alfa: ['pele_lobo', 'presa_lobo'], croc: ['escama'] };
+const HIDE = { rato: ['couro_cru'], javali: ['couro_cru', 'presa'], toupeira: ['couro_cru'], lobo: ['pele_lobo', 'presa'], lobo_alfa: ['pele_lobo', 'presa'], croc: ['escama'] };
 const PROFS = { lenhador: 'Lenhador', mineracao: 'Mineração', coleta: 'Coleta', pesca: 'Pesca', esfolar: 'Esfolar', forja: 'Ferreiro', culinaria: 'Culinária' };
 /* marcos das profissões (níveis 5, 10, 15 e 20) — ajuste 6/12/2026, item 5 */
 const PROF_MS = {
@@ -262,7 +273,7 @@ rec('tabua_escura', 'serraria', 'tabua_escura', { madeira_escura: 2 }, { lvl: 12
 rec('lingote_cobre', 'fornalha', 'lingote_cobre', { cobre: 2 }); rec('lingote_ferro', 'fornalha', 'lingote_ferro', { ferro: 2, pedra: 1 }, { lvl: 6 });
 rec('lingote_prata', 'fornalha', 'lingote_prata', { prata: 2 }, { lvl: 10 }); rec('lingote_runico', 'fornalha', 'lingote_runico', { runico: 2, cristal: 1 }, { lvl: 18 });
 rec('tecido_algodao', 'tear', 'tecido_algodao', { algodao: 3 }); rec('tecido_linho', 'tear', 'tecido_linho', { linho: 3 }, { lvl: 5 });
-rec('tecido_seda', 'tear', 'tecido_seda', { teia: 4 }, { lvl: 9 }); rec('tecido_sombrio', 'tear', 'tecido_sombrio', { ectoplasma: 2, tecido_seda: 1 }, { lvl: 16 });
+rec('tecido_seda', 'tear', 'tecido_seda', { teia: 4 }, { lvl: 9 }); rec('tecido_sombrio', 'tear', 'tecido_sombrio', { essencia_sombria: 2, tecido_seda: 1 }, { lvl: 16 });
 rec('couro', 'curtume', 'couro', { couro_cru: 2 }); rec('couro_lobo', 'curtume', 'couro_lobo', { pele_lobo: 2 }, { lvl: 5 });
 rec('couro_escama', 'curtume', 'couro_escama', { escama: 2 }, { lvl: 12 }); rec('couro_sombra', 'curtume', 'couro_sombra', { couro_escama: 1, essencia_sombria: 1 }, { lvl: 18 });
 rec('pocao_vida', 'alquimia', 'pocao_vida', { gel: 2, erva_doce: 1 }); rec('pocao_energia', 'alquimia', 'pocao_energia', { gel: 2, fruta: 1 });
@@ -282,8 +293,8 @@ const MOBS = {
   javali: { name: 'Javali', spr: 'javali', hp: 45, atk: 9, def: 3, res: 1, spd: 38, rng: 14, aggro: 90, cd: 1.6, wind: .5, xp: 1.3, gold: 1.2, ai: 'charge', beast: 1, enrage: 1, drops: [['couro_cru', .7, 1, 2], ['presa', .5, 1, 1], ['carne_javali', .6, 1, 2]], tip: 'Investida em linha. Se bater numa árvore ou pedra, fica atordoado.' },
   vespa: { name: 'Vespa-do-campo', spr: 'vespa', hp: 18, atk: 5, def: 1, res: 1, spd: 68, fly: 1, rng: 12, aggro: 100, cd: 1.3, wind: .3, xp: .8, gold: .8, ai: 'swarm', poison: 1, drops: [['ferrao', .6, 1, 1], ['mel', .08, 1, 1]], tip: 'Ferroadas acumulam veneno. Destrua o ninho primeiro.' },
   ninho: { name: 'Ninho de Vespas', spr: 'ninho', hp: 90, atk: 0, def: 4, res: 4, spd: 0, rng: 0, aggro: 0, cd: 6, wind: 0, xp: 2, gold: 2, ai: 'nest', static: 1, drops: [['cera', .9, 1, 2], ['mel', .7, 1, 2]], tip: 'Gera vespas sem parar enquanto existir.' },
-  lobo: { name: 'Lobo Cinzento', spr: 'lobo', hp: 40, atk: 9, def: 3, res: 2, spd: 58, rng: 14, aggro: 110, cd: 1.2, wind: .35, xp: 1.2, gold: 1, ai: 'pack', beast: 1, enrage: 1, drops: [['pele_lobo', .7, 1, 2], ['presa_lobo', .45, 1, 1], ['carne_lobo', .6, 1, 1]], tip: 'Caça em matilha. O Alfa uiva para fortalecer os outros.' },
-  lobo_alfa: { name: 'Lobo Alfa', spr: 'lobo_alfa', scale: 1.25, hp: 80, atk: 12, def: 4, res: 3, spd: 60, rng: 16, aggro: 120, cd: 1.3, wind: .4, xp: 2.2, gold: 2, ai: 'pack', alpha: 1, beast: 1, enrage: 1, drops: [['pele_lobo', .9, 2, 3], ['presa_lobo', .7, 1, 2], ['carne_lobo', .8, 1, 2]], tip: 'Uiva para fortalecer a matilha. Interrompa o uivo com golpes.' },
+  lobo: { name: 'Lobo Cinzento', spr: 'lobo', hp: 40, atk: 9, def: 3, res: 2, spd: 58, rng: 14, aggro: 110, cd: 1.2, wind: .35, xp: 1.2, gold: 1, ai: 'pack', beast: 1, enrage: 1, drops: [['pele_lobo', .7, 1, 2], ['presa', .45, 1, 1], ['carne_lobo', .6, 1, 1]], tip: 'Caça em matilha. O Alfa uiva para fortalecer os outros.' },
+  lobo_alfa: { name: 'Lobo Alfa', spr: 'lobo_alfa', scale: 1.25, hp: 80, atk: 12, def: 4, res: 3, spd: 60, rng: 16, aggro: 120, cd: 1.3, wind: .4, xp: 2.2, gold: 2, ai: 'pack', alpha: 1, beast: 1, enrage: 1, drops: [['pele_lobo', .9, 2, 3], ['presa', .7, 1, 2], ['carne_lobo', .8, 1, 2]], tip: 'Uiva para fortalecer a matilha. Interrompa o uivo com golpes.' },
   cogumelo: { name: 'Cogumelo Esporento', spr: 'cogumelo', hp: 38, atk: 8, dmg: 'mag', def: 2, res: 4, spd: 22, rng: 90, aggro: 120, cd: 2.4, wind: .6, xp: 1.2, gold: 1, ai: 'spore', ranged: 1, weak: ['fogo'], drops: [['esporo', .8, 1, 2], ['cogumelo', .5, 1, 2]], tip: 'Esporos deixam uma nuvem de lentidão. Explode ao morrer.' },
   aranha: { name: 'Aranha do Bosque', spr: 'D:122', hp: 36, atk: 8, def: 2, res: 2, spd: 48, rng: 12, aggro: 110, cd: 1.4, wind: .4, xp: 1.2, gold: 1, ai: 'spider', poison: 1, beast: 1, drops: [['teia', .8, 1, 2]], tip: 'Lança teia que prende. Esquive para escapar.' },
   toco: { name: 'Bambu Vivo', spr: 'toco', hp: 70, atk: 11, def: 6, res: 2, spd: 24, rng: 16, aggro: 24, cd: 2, wind: .8, xp: 1.6, gold: 1.4, ai: 'ambush', weak: ['fogo'], drops: [['seiva', .8, 1, 1], ['carvalho', .6, 1, 2]], tip: 'Disfarça-se de bambu no Bosque. Desconfie de um bambu solto no meio da mata.' },
@@ -295,10 +306,10 @@ const MOBS = {
   sapo: { name: 'Sapo-língua', spr: 'sapo', hp: 45, atk: 10, def: 3, res: 3, spd: 32, rng: 14, aggro: 110, cd: 2.2, wind: .6, xp: 1.4, gold: 1.2, ai: 'pull', beast: 1, drops: [['perna_sapo', .7, 1, 2]], tip: 'Puxa você com a língua para o meio do grupo.' },
   bruxa: { name: 'Bruxa do Brejo', spr: 'bruxa', hp: 50, atk: 10, dmg: 'mag', def: 2, res: 8, spd: 36, rng: 100, aggro: 130, cd: 2.4, wind: .6, xp: 1.8, gold: 1.8, ai: 'healer', ranged: 1, drops: [['olho_bruxa', .5, 1, 1], ['essencia_sombria', .1, 1, 1]], tip: 'Cura os aliados. Interrompa ou derrote primeiro.' },
   croc: { name: 'Crocodilo', spr: 'croc', scale: 1.15, hp: 70, atk: 13, def: 7, res: 2, spd: 34, rng: 16, aggro: 100, cd: 1.8, wind: .5, xp: 1.6, gold: 1.4, ai: 'submerge', beast: 1, drops: [['escama', .7, 1, 2]], tip: 'Submerge (fica invulnerável) e dá o bote.' },
-  wisp: { name: 'Fogo-fátuo', spr: 'wisp', hp: 30, atk: 10, dmg: 'mag', def: 2, res: 10, spd: 50, fly: 1, rng: 100, aggro: 130, cd: 2, wind: .5, xp: 1.4, gold: 1.2, ai: 'wisp', ranged: 1, physRes: .5, weak: ['gelo'], night: 1, drops: [['ectoplasma', .6, 1, 1], ['essencia_sombria', .08, 1, 1]], tip: 'Teleporta e dispara magia. Etéreo: dano físico pela metade. Mais forte à noite.' },
+  wisp: { name: 'Fogo-fátuo', spr: 'wisp', hp: 30, atk: 10, dmg: 'mag', def: 2, res: 10, spd: 50, fly: 1, rng: 100, aggro: 130, cd: 2, wind: .5, xp: 1.4, gold: 1.2, ai: 'wisp', ranged: 1, physRes: .5, weak: ['gelo'], night: 1, drops: [['essencia_sombria', .6, 1, 1]], tip: 'Teleporta e dispara magia. Etéreo: dano físico pela metade. Mais forte à noite.' },
   esq_escudo: { name: 'Esqueleto Escudeiro', spr: 'esq_escudo', hp: 60, atk: 12, def: 10, res: 4, spd: 32, rng: 14, aggro: 110, cd: 1.6, wind: .5, xp: 1.6, gold: 1.4, ai: 'shield', drops: [['po_osso', .7, 1, 2], ['ferro', .3, 1, 1]], tip: 'Bloqueia ataques de frente. Ataque pelas costas ou quebre a guarda.' },
   esq_arco: { name: 'Esqueleto Arqueiro', spr: 'esq_arco', hp: 40, atk: 11, def: 4, res: 3, spd: 38, rng: 120, aggro: 140, cd: 2, wind: .5, xp: 1.4, gold: 1.2, ai: 'archer', ranged: 1, drops: [['po_osso', .7, 1, 1], ['madeira_antiga', .3, 1, 1]], tip: 'Mantém distância e mira antes de atirar.' },
-  espectro: { name: 'Espectro', spr: 'espectro', hp: 45, atk: 11, dmg: 'mag', def: 2, res: 8, spd: 44, fly: 1, rng: 14, aggro: 120, cd: 1.5, wind: .4, xp: 1.6, gold: 1.4, ai: 'phase', drops: [['ectoplasma', .7, 1, 2]], tip: 'Fica intangível de tempos em tempos: só dano mágico o atinge.' },
+  espectro: { name: 'Espectro', spr: 'espectro', hp: 45, atk: 11, dmg: 'mag', def: 2, res: 8, spd: 44, fly: 1, rng: 14, aggro: 120, cd: 1.5, wind: .4, xp: 1.6, gold: 1.4, ai: 'phase', drops: [['essencia_sombria', .7, 1, 2]], tip: 'Fica intangível de tempos em tempos: só dano mágico o atinge.' },
   necro: { name: 'Necromante', spr: 'D:111', hp: 55, atk: 12, dmg: 'mag', def: 3, res: 10, spd: 32, rng: 110, aggro: 140, cd: 2.6, wind: .6, xp: 2, gold: 2, ai: 'necro', ranged: 1, drops: [['essencia_sombria', .5, 1, 1], ['po_osso', .5, 1, 2]], tip: 'Revive esqueletos caídos. Prioridade máxima.' },
   ciclope: { name: 'Ciclope Errante', spr: 'D:109', scale: 1.6, hp: 200, atk: 16, def: 8, res: 4, spd: 34, rng: 18, aggro: 120, cd: 1.8, wind: .7, xp: 8, gold: 10, ai: 'charge', rare: 1, enrage: 1, drops: [['cristal_mana', 1, 1, 2], ['essencia_antiga', .15, 1, 1], ['nucleo', .6, 1, 2]], tip: 'Raro. Investidas poderosas.' },
   demonio: { name: 'Demônio Rubro', spr: 'D:110', scale: 1.5, hp: 260, atk: 20, dmg: 'mag', def: 8, res: 12, spd: 40, rng: 16, aggro: 120, cd: 1.6, wind: .6, xp: 10, gold: 14, ai: 'melee', burnHit: 1, rare: 1, enrage: 1, drops: [['essencia_sombria', 1, 2, 3], ['essencia_antiga', .3, 1, 1]], tip: 'Raro. Golpes que queimam.' },

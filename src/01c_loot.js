@@ -11,7 +11,7 @@ const GEMS = {
 const GEM_TIER = ['Lascado', '', 'Perfeito'];
 const gemId = (type, t) => `gema_${type}_${t}`;
 for (const [k, g] of Object.entries(GEMS)) for (let t = 0; t < 3; t++)
-  itm(gemId(k, t), `${g.name}${GEM_TIER[t] ? ' ' + (t === 0 ? (k === 'esmeralda' || k === 'safira' || k === 'ametista' ? 'Lascada' : 'Lascado') : (k === 'esmeralda' || k === 'safira' || k === 'ametista' ? 'Perfeita' : 'Perfeito')) : ''}`, g.icon, 'gem', [30, 90, 260][t], { gem: k, gt: t, desc: 'Encaixe numa arma ou armadura na Joalheria.' });
+  itm(gemId(k, t), `${g.name}${GEM_TIER[t] ? ' ' + (t === 0 ? (k === 'esmeralda' || k === 'safira' || k === 'ametista' ? 'Lascada' : 'Lascado') : (k === 'esmeralda' || k === 'safira' || k === 'ametista' ? 'Perfeita' : 'Perfeito')) : ''}`, `eq:gem_${k}_${t}`, 'gem', [30, 90, 260][t], { gem: k, gt: t, desc: 'Encaixe numa arma ou armadura na Joalheria.' });
 itm('pedra_protecao', 'Pedra de Proteção', 'i_Rock', 'mat', 120, { desc: 'Garante o sucesso de um aprimoramento (e evita perder nível do +8 em diante).' });
 itm('fragmento_reliquia', 'Fragmento de Relíquia', 'essencia_antiga', 'mat', 60, { desc: 'Caído de chefes. Aprimora equipamentos únicos.' });
 /* encaixes: arma 1 a 3 pela qualidade; armadura de corpo/cabeça/pés 1; acessórios nenhum */
@@ -57,15 +57,16 @@ for (const [k, g] of Object.entries(GEAR)) { const m = /^(placas|couro|tecido)_(
 
 /* ---------- únicos de chefe: 1 arma por classe + 1 acessório, com efeito próprio ---------- */
 const UNIQ = {
-  rei_gosma: { t: 2, w: { esp: 'Lâmina Gelatinosa', mag: 'Cetro do Rei Gosma', arq: 'Arco Elástico' }, acc: ['amuleto', 'Coroa do Rei Gosma', { hp: 40, VIT: 3 }],
-    wfx: ['u_gosma', 'Golpes têm 15% de chance de deixar o alvo lento.'], afx: ['u_coroa', 'Cada abate cura 3% da vida.'] },
-  mae_aranha: { t: 3, w: { esp: 'Presa da Mãe-Aranha', mag: 'Cajado da Teia', arq: 'Arco de Seda Negra' }, acc: ['anel', 'Olho da Mãe-Aranha', { crit: .06, DES: 3 }],
+  rei_gosma: { t: 2, w: { esp: 'Lâmina Corrosiva', mag: 'Cetro do Rei Gosma', arq: 'Arco Corrosivo' }, acc: ['amuleto', 'Coroa do Rei Gosma', { hp: 40, VIT: 3 }],
+    wi: ['WNinjaku_verde', 'WMagicWand_verde', 'WBow_verde', 'TiaraJewelGold'],
+    wfx: ['u_gosma', 'Golpes têm 15% de chance de corroer o alvo, deixando-o lento.'], afx: ['u_coroa', 'Cada abate cura 3% da vida.'] },
+  mae_aranha: { t: 3, w: { esp: 'Presa da Mãe-Aranha', mag: 'Cajado da Teia', arq: 'Arco de Seda Negra' }, acc: ['anel', 'Olho da Mãe-Aranha', { crit: .06, DES: 3 }], wi: ['WSai_sombrio', 'WStick_osso', 'WBow_sombrio', 'RingPearlPurple'],
     wfx: ['u_teia', 'Golpes têm 12% de chance de prender o alvo por 1,2 s.'], afx: ['u_olho', 'Críticos envenenam o alvo.'] },
-  golem_antigo: { t: 4, w: { esp: 'Martelo Ancestral', mag: 'Bastão de Geodo', arq: 'Arco de Basalto' }, acc: ['amuleto', 'Coração do Golem', { def: 18, hp: 80 }],
+  golem_antigo: { t: 4, w: { esp: 'Martelo Ancestral', mag: 'Bastão de Geodo', arq: 'Arco de Basalto' }, acc: ['amuleto', 'Coração do Golem', { def: 18, hp: 80 }], wi: ['WHammer_ouro', 'WStick_areia', 'WBow2_ferro', 'PendantJewelIron_areia'],
     wfx: ['u_sismo', 'A cada 6 golpes, uma onda de choque atinge tudo em volta.'], afx: ['u_coracao', 'Absorve o primeiro golpe a cada 8 s.'] },
-  bruxa_mae: { t: 4, w: { esp: 'Foice do Brejo', mag: 'Grimório da Bruxa-Mãe', arq: 'Arco Espinhoso' }, acc: ['anel', 'Cálice da Bruxa', { res: 16, ESP: 4 }],
+  bruxa_mae: { t: 4, w: { esp: 'Foice do Brejo', mag: 'Grimório da Bruxa-Mãe', arq: 'Arco Espinhoso' }, acc: ['anel', 'Cálice da Bruxa', { res: 16, ESP: 4 }], wi: ['Scythe_verde', 'BookPlant', 'WBow2_cobre', 'RingSkullGreen'],
     wfx: ['u_maldicao', '+25% de dano em alvos lentos, presos ou congelados.'], afx: ['u_calice', 'Poções curam 50% a mais.'] },
-  lich: { t: 5, w: { esp: 'Gládio do Lich', mag: 'Filactério Desperto', arq: 'Arco das Almas' }, acc: ['amuleto', 'Filactério Partido', { atk: 12, atkm: 12, hp: 60 }],
+  lich: { t: 5, w: { esp: 'Gládio do Lich', mag: 'Filactério Desperto', arq: 'Arco das Almas' }, acc: ['amuleto', 'Filactério Partido', { atk: 12, atkm: 12, hp: 60 }], wi: ['WSword2_sombrio', 'BookDeath', 'WBow_cristal', 'PendantJewelPurple'],
     wfx: ['u_almas', 'Cada abate devolve 6% da energia.'], afx: ['u_fenix', 'Ao cair, volta com 30% da vida (uma vez a cada 5 min).'] }
 };
 const UNIQ_FX = {};
@@ -73,11 +74,11 @@ for (const [boss, U] of Object.entries(UNIQ)) {
   const L = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25 }[boss]; // pode usar já no nível do chefe
   for (const c of ['esp', 'mag', 'arq']) {
     const base = WATK[U.t] * 1.25, st = c === 'mag' ? { atkm: Math.round(base), mp: 20 + 15 * U.t } : c === 'esp' ? { atk: Math.round(base), hp: 20 + 20 * U.t } : { atk: Math.round(base * .95), crit: .02 + .01 * U.t };
-    GEAR[`u_${boss}_${c}`] = { name: U.w[c], icon: WICON[c][Math.min(5, U.t + 1)], slot: 'arma', cls: c, tier: U.t, lvl: L, st, gold: WGOLD[U.t] * 2, mat: 'fragmento_reliquia', unique: boss, fx: U.wfx[0] };
+    GEAR[`u_${boss}_${c}`] = { name: U.w[c], icon: 'eq:' + U.wi[['esp', 'mag', 'arq'].indexOf(c)], slot: 'arma', cls: c, tier: U.t, lvl: L, st, gold: WGOLD[U.t] * 2, mat: 'fragmento_reliquia', unique: boss, fx: U.wfx[0] };
     UNIQ_FX[U.wfx[0]] = U.wfx[1];
   }
   const [slot, name, st] = U.acc;
-  GEAR[`u_${boss}_acc`] = { name, icon: slot === 'anel' ? 'anel_ouro' : 'amuleto_ouro', slot, tier: U.t, lvl: L, st, gold: WGOLD[U.t] * 2, mat: 'fragmento_reliquia', unique: boss, fx: U.afx[0] };
+  GEAR[`u_${boss}_acc`] = { name, icon: 'eq:' + U.wi[3], slot, tier: U.t, lvl: L, st, gold: WGOLD[U.t] * 2, mat: 'fragmento_reliquia', unique: boss, fx: U.afx[0] };
   UNIQ_FX[U.afx[0]] = U.afx[1];
 }
 

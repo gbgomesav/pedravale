@@ -73,6 +73,7 @@ class Boot extends Phaser.Scene {
   create() {
     atlasImg = this.textures.get('atlas').getSourceImage();
     G.faceImg = this.textures.get('faces').getSourceImage(); G.skillImg = this.textures.get('skills').getSourceImage();
+    G.equipImg = this.textures.exists('equip') ? this.textures.get('equip').getSourceImage() : null;
     makeAnims(this);
     document.querySelectorAll('img[data-ic]').forEach(i => i.src = iconURL(i.dataset.ic));
     document.getElementById('loading').hidden = true;
@@ -152,7 +153,7 @@ class World extends Phaser.Scene {
     if (G.changing) return; // um canal (pedra-guia, voltar à vila) ou o renascimento trocou o mapa neste quadro
     if (!P.dead && !P.dash && !P.pull) for (const e of G.map.exits) { if (Math.hypot(P.x - (e.x * 16 + 8), P.y - (e.y * 16 + 8)) < 20) { G.gotoRegion(e.to, 'from:' + G.map.id); return; } }
     for (const s of this.npcSpr) { const dx = P.x - s.s.x, dy = P.y - s.s.y; if (dx * dx + dy * dy < 48 * 48) { const d = dirOf(Math.atan2(dy, dx), s.d); if (d !== s.d) { s.d = d; animate(s.s, d, false); } } }
-    fadeCanopy(this);
+    fadeCanopy(this, dt);
     if (G.boss && !G.boss.dead && G.boss.state !== 'idle' && G.boss.state !== 'return' && G.boss.dp < 260) G.music('boss'); else G.music(G.map.id);
     for (const f of G.fires) if (f.spr) { f.spr.setScale(1 + Math.sin(G.time * 12) * .05); if (f.t <= .1) { f.spr.destroy(); f.spr = null; } }
     updateWeather(this, dt);
@@ -168,7 +169,7 @@ class World extends Phaser.Scene {
     if ((this.saveT += dt) > 20) { this.saveT = 0; G.save(true); }
   }
 }
-G.zone = (a, b) => { const z = $('zoneT'); z.innerHTML = `<b>${esc(a)}</b><small>${esc(b)}</small>`; z.style.opacity = 1; clearTimeout(G.zoneT); G.zoneT = setTimeout(() => z.style.opacity = 0, 3000); };
+G.zone = (a, b) => { const z = $('zoneT'); z.innerHTML = `<b>${esc(a)}</b><small>${esc(b)}</small>`; z.style.opacity = 1; clearTimeout(G.zoneT); G.zoneT = setTimeout(() => z.style.opacity = 0, 2500); };
 /* Troca de mapa. Antes: G.scene = null + restart() dentro do update; o resto do quadro (updateSpawns)
    lia G.scene.cameras, lançava erro e o laço do Phaser parava: o jogo congelava. Agora a cena continua
    válida e uma trava (G.changing) faz o update parar até a cena nova ser criada. */
@@ -185,12 +186,21 @@ G.recall = () => {
   startChannel({ dur: 3, label: 'Voltando à vila…', icon: 'ND:43', done: () => { G.recallAt = G.time; G.gotoRegion('vila', 'way'); } });
 };
 G.respawn = () => { $('dead').hidden = true; P.dead = false; P.hp = Math.round(P.st.hp * .4); P.mp = Math.round(P.st.mp * .4); /* renasce com 40%: morrer deixa de ser cura grátis */ P.status = {}; P.stats.deaths++; G.toast(`Você acordou na vila. Perdeu ${P.lostGold || 0} de ouro${P.lostXp ? ` e ${fmt(P.lostXp)} de XP` : ''}.`); G.gotoRegion('vila', 'spawn'); };
+/* materiais juntados (ajuste 10/12/2026): Presa de Lobo vira Presa, Ectoplasma vira Essência Sombria (1 para 1) */
+function migrateBag() {
+  for (const [a, b] of Object.entries(MERGED)) if (P.bag[a]) { P.bag[b] = (P.bag[b] || 0) + P.bag[a]; delete P.bag[a]; }
+  for (const c of [...(P.contracts.active || []), ...(P.contracts.offers || []), ...(P.daily.list || [])]) { if (c && MERGED[c.target]) c.target = MERGED[c.target]; if (c && c.items) for (const [a, b] of Object.entries(MERGED)) if (c.items[a]) { c.items[b] = (c.items[b] || 0) + c.items[a]; delete c.items[a]; } }
+  P.gear = P.gear.filter(it => GEAR[it.key]); // peça que deixou de existir não quebra a bolsa
+  for (const s of Object.keys(P.eq)) if (!itemByUid(P.eq[s])) delete P.eq[s];
+  if (!P.eq.arma && P.gear[0]) P.eq.arma = P.gear[0].uid;
+}
 G.startGame = data => {
   const base = newPlayer(data.cls, data.name, data.diff || 'normal', data.slot || 0);
   P = Object.assign(base, JSON.parse(JSON.stringify(data)));
   for (const k of Object.keys(base)) if (P[k] === undefined || (typeof base[k] === 'object' && base[k] && !Array.isArray(base[k]) && (typeof P[k] !== 'object' || !P[k]))) P[k] = base[k];
   if (!itemByUid(P.eq.arma)) P.eq.arma = P.gear[0].uid;
   migrateTree(data.treeV);
+  migrateBag();
   Object.assign(P, { cds: {}, status: {}, sbuff: {}, inv: 0, dash: null, nextCrit: 0, combatT: 99, dead: false, face: 0, faceT: 0, atkAnim: 0, spin: 0, dodgeCd: 0, flashT: 0 });
   G.clock = P.clock || 60; G.bossDead = P.bossDead || {}; G.maps = {};
   calcStats(); P.hp = P.st.hp; P.mp = P.st.mp;

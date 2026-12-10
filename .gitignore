@@ -4,3 +4,4 @@ __pycache__/
 tools/custom_preview.png
 tests/audit/shots/
 tests/*.png
+/*.png

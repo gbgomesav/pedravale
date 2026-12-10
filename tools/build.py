@@ -26,7 +26,7 @@ def copy_assets(out):
     for d, pat in ASSET_DIRS.items():
         os.makedirs(f'{out}/assets/{d}', exist_ok=True)
         for f in glob.glob(f'assets/{d}/{pat}'): shutil.copy(f, f'{out}/assets/{d}/')
-    for f in ('atlas.png', 'faces.png', 'skills.png'): shutil.copy(f'assets/{f}', f'{out}/assets/{f}')
+    for f in ('atlas.png', 'faces.png', 'skills.png', 'equip.png'): shutil.copy(f'assets/{f}', f'{out}/assets/{f}')
     open(f'{out}/game.js', 'w', encoding='utf-8-sig').write(js)  # BOM: acentos certos mesmo se o servidor não mandar o charset
 
 # ---------- artefato ----------
@@ -98,7 +98,7 @@ j = page.index('<div id="game">')
 page = ('<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
         + page[:j] + '</head>\n<body>\n' + page[j:] + '\n</body>\n</html>\n')
 open(f'{D}/index.html', 'w', encoding='utf-8').write(page)
-assets = ['./', 'index.html', 'manifest.webmanifest', 'game.js', 'phaser.min.js', 'assets/atlas.png', 'assets/faces.png', 'assets/skills.png']
+assets = ['./', 'index.html', 'manifest.webmanifest', 'game.js', 'phaser.min.js', 'assets/atlas.png', 'assets/faces.png', 'assets/skills.png', 'assets/equip.png']
 for d, pat in ASSET_DIRS.items(): assets += sorted(f'assets/{d}/' + os.path.basename(f) for f in glob.glob(f'{D}/assets/{d}/{pat}'))
 assets += sorted('icons/' + os.path.basename(f) for f in glob.glob(f'{D}/icons/*'))
 h = hashlib.sha256()

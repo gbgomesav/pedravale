@@ -509,6 +509,7 @@ function makeMob(type, lvl, x, y, o = {}) {
   m.akey = ART.mob[type]; m.diff = mdiff;
   m.sscale = Math.max(1, Math.round((def.scale || 1) * (o.scale || 1) * (ART.mobScale[type] || 1))); // escala inteira: pixels do mesmo tamanho
   m.sprite = (m.akey ? actor(sc, m.akey, x, y) : sc.add.sprite(x, y, 'atlas', fr(def.spr)).setOrigin(.5, 1)).setScale(m.sscale).setDepth(y);
+  m.sscale0 = m.sscale;
   m.baseTint = ART.mobTint[type] || 0; if (m.baseTint) m.sprite.setTint(m.baseTint);
   m.d4 = 0;
   if (def.crown) m.crown = sc.add.sprite(x, y, 'atlas', fr('coroa')).setOrigin(.5, 1).setDepth(y + 1);
@@ -525,18 +526,19 @@ function aggroMob(m) {
 function revealAmbush(m) { m.state = 'chase'; m.untargetable = 0; m.sprite.setTexture(m.akey, 0); m.sprite.amode = ''; m.shadow.setVisible(true); fxPlay('plant', m.x, m.y - 10); m.cd = .4; floatText(m.x, m.y - 20, 'Emboscada!', '#ffb547'); sfx('roar'); if (m.node) G.map.solid[m.node.y * G.map.w + m.node.x] = 0; } // antes zerava 'fake' e o nó virava interagível sem ferramenta (exceção a cada quadro)
 /* chefe que reseta recomeça a luta do zero: fase 1, sem proteção, sem filactérios nem invocações */
 function resetBossFight(m) {
+  if (m.onReset) m.onReset();
   m.phase = 0; m.invuln = 0; m.phylDone = 0; m.phyl = null; m.enraged = 0; m.sumT = undefined; m.ringT = undefined;
   for (const o of G.mobs) if (!o.dead && o.minion && o !== m) despawnMob(o);
 }
 /* some sem dar recompensa (invocações e filactérios de uma luta que reiniciou) */
-function despawnMob(o) { o.dead = true; o.hp = 0; o.sprite.destroy(); o.shadow.destroy(); if (o.crown) o.crown.destroy(); if (o.bar) o.bar.destroy(); if (o.camp) o.camp.alive = o.camp.alive.filter(q => q !== o); }
+function despawnMob(o) { o.dead = true; o.hp = 0; o.sprite.destroy(); o.shadow.destroy(); if (o.crown) o.crown.destroy(); if (o.bar) o.bar.destroy(); if (o.rider) { o.rider.destroy(); o.rider = null; } if (o.camp) o.camp.alive = o.camp.alive.filter(q => q !== o); }
 function killMob(m) {
   if (m.dead) return;
   m.dead = true; m.hp = 0;
   burst(m.x, m.y - m.h * .5, m.elite ? 0xfeae34 : 0xffe08a, m.def.boss ? 40 : 6, 70, 60, .7);
   fxPlay('smoke', m.x, m.y - m.h * .45, { scale: Math.max(1, Math.round(m.sscale)), depth: m.y - 1 });
   if (HIDE[m.type] && !m.minion) dropCarcass(m);
-  m.sprite.destroy(); m.shadow.destroy(); if (m.crown) m.crown.destroy(); if (m.bar) m.bar.destroy();
+  m.sprite.destroy(); m.shadow.destroy(); if (m.crown) m.crown.destroy(); if (m.bar) m.bar.destroy(); if (m.rider) { m.rider.destroy(); m.rider = null; }
   if (m10('fogo') && m.dots.some(d => d.src === 'fogo')) { const x = m.x, y = m.y, r = 32 * mArea('fogo'); later(.05, () => { for (const o of G.mobs) if (!o.dead && o !== m && Math.hypot(o.x - x, o.y - y) < r + o.r) hitMob(o, SK.fogo.mult(Math.max(1, rankOf('fogo'))) * .6 * mDmg('fogo'), 'mag', 'fogo', { skill: 'fogo', noKnock: 1, col: 0xff8a3a }); fxPlay('explo', x, y - 8, { scale: r / 26 }); ringFx(x, y, r, 0xff8a3a, .4); }); }
   if (P.sbuff.furia > 0 && m10('furia') && (P.furiaExt || 0) < 4) { P.sbuff.furia += 1; P.furiaExt = (P.furiaExt || 0) + 1; }
   if (m.stolen) { P.gold += m.stolen; floatText(m.x, m.y - 16, `+${m.stolen} ouro recuperado`, '#fee761'); }
@@ -724,6 +726,14 @@ const AI = {
   }
 };
 /* ---------- chefes ---------- */
+/* troca o desenho do chefe por outra folha (Bruxa-Mãe a pé, Lich em forma espectral) sem recriar o monstro */
+function bossMorph(m, key, sscale) {
+  const s = m.sprite, a = NAJ.actors[key]; if (!s || !s.active || !a) return;
+  s.bpose = null; s.stop(); s.setTexture(key, 0); s.akey = key; s.akind = a.kind; s.amode = ''; s.setFlipX(false);
+  if (a.kind === 'boss') s.play(key + '_i'); m.akey = key; m.sscale = sscale; s.setScale(sscale);
+}
+/* poeira nos passos dos chefes grandes */
+function bossDust(m, dt) { if (!m.moving) return; m.dustT = (m.dustT || 0) - dt; if (m.dustT <= 0) { m.dustT = .28; burst(m.x + rand(-6, 6) * m.scale * .5, m.y, 0xa39a8a, 3, 16, 8, .45, 1); } }
 function bossPhase(m) { const f = m.hp / m.maxhp; const ph = f < .34 ? 2 : f < .67 ? 1 : 0; if (ph > m.phase) { m.phase = ph; m.onPhase && m.onPhase(ph); floatText(m.x, m.y - m.h - 10, 'Fase ' + (ph + 1), '#feae34', 1.3); G.shake = .4; } return ph; }
 function rainCircles(n, r, col, life, dmgMult, fx, spread = 70) { for (let i = 0; i < n; i++) { const x = P.x + rand(-spread, spread), y = P.y + rand(-spread * .7, spread * .7); tele('circle', { x, y, r, life: life + rand(0, .3), color: col, done: () => { if (Math.hypot(P.x - x, P.y - y) < r + PR) { hurtPlayer(G.boss, dmgMult, G.boss ? G.boss.def.dmg || 'fis' : 'fis'); fx && fx(); } burst(x, y, col, 6, 40, 30); } }); } }
 Object.assign(AI, {
@@ -732,13 +742,13 @@ Object.assign(AI, {
     if (!m.onPhase) m.onPhase = () => { for (let i = 0; i < 4; i++) { const s = makeMob('gosma', 5, m.x + rand(-30, 30), m.y + rand(-20, 20), { minion: 1 }); s.state = 'chase'; } };
     m.rainT = (m.rainT === undefined ? 6 : m.rainT) - dt;
     if (m.rainT <= 0 && m.state === 'chase') { m.rainT = ph === 2 ? 6 : 9; rainCircles(5 + ph * 2, 14, 0x69ffd4, 1.1, .9, () => applyP('slow', 2)); sfx('splash'); }
-    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'hop'; m.t = .5; m.hfrom = { x: m.x, y: m.y }; } return; }
+    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'hop'; m.t = .5; m.hfrom = { x: m.x, y: m.y }; bossPose(m.sprite, 'jump', 500); } return; }
     if (m.state === 'hop') { m.t -= dt; const f = 1 - m.t / .5; m.x = lerp(m.hfrom.x, m.tx, f); m.y = lerp(m.hfrom.y, m.ty, f); m.zoff = Math.sin(f * Math.PI) * 30; if (m.t <= 0) { m.zoff = 0; m.state = 'chase'; m.cd = ph === 2 ? 1 : 1.6; if (Math.hypot(P.x - m.x, P.y - m.y) < 40) hurtPlayer(m, 1.5, 'fis'); ringFx(m.x, m.y, 40, 0x69ffd4); G.shake = .35; burst(m.x, m.y, 0x69ffd4, 16, 80, 40); sfx('boom'); } return; }
     if (m.cd <= 0) { m.tx = P.x; m.ty = P.y; windup(m, ph === 2 ? .7 : .95, 'circle', { x: m.tx, y: m.ty, r: 40 }); }
     else moveMob(m, P.x, P.y, mobSpd(m) * .6, dt, 30);
   },
   boss_aranha(m, dt) {
-    const ph = bossPhase(m);
+    const ph = bossPhase(m); bossDust(m, dt);
     m.sumT = (m.sumT === undefined ? 8 : m.sumT) - dt;
     if (m.sumT <= 0) { m.sumT = ph ? 11 : 15; for (let i = 0; i < 2 + ph; i++) { const s = makeMob('aranha', 10, m.x + rand(-30, 30), m.y + rand(-20, 20), { minion: 1, scale: .75 }); s.state = 'chase'; } floatText(m.x, m.y - m.h, 'Filhotes!', '#d176d0'); }
     m.poolT = (m.poolT === undefined ? 5 : m.poolT) - dt;
@@ -748,7 +758,7 @@ Object.assign(AI, {
     MELEE(m, dt, 34);
   },
   boss_golem(m, dt) {
-    const ph = bossPhase(m);
+    const ph = bossPhase(m); bossDust(m, dt);
     if (m.posture <= 0 && m.broken > 0) { m.broken -= dt; if (m.broken <= 0) m.posture = m.postureMax; return; }
     m.rockT = (m.rockT === undefined ? 5 : m.rockT) - dt;
     if (m.rockT <= 0) { m.rockT = ph ? 5 : 8; rainCircles(6 + ph * 3, 16, 0xa39a8a, 1.2, 1.2, null, 90); floatText(m.x, m.y - m.h, 'Desabamento!', '#c0cbdc'); }
@@ -759,8 +769,17 @@ Object.assign(AI, {
   },
   boss_bruxa(m, dt) {
     const ph = bossPhase(m), A = G.map.arena;
+    if (!m.onReset) m.onReset = () => { if (m.dismount) { m.dismount = 0; bossMorph(m, 'giantfrog', m.sscale0); } };
+    if (!m.dismount && !m.rider && G.scene) { m.rider = actor(G.scene, 'shaman', m.x, m.y); m.rider.setScale(1); }
+    if (m.rider && m.hp < m.maxhp * .5) { // o sapo cai
+      const s = m.sprite, f = G.scene.add.sprite(s.x, s.y, 'giantfrog', 0).setOrigin(.5, 1).setScale(m.sscale).setDepth(m.y - 1).setFlipX(s.flipX).setTint(0x8a8a8a);
+      G.scene.tweens.add({ targets: f, alpha: 0, y: f.y + 4, duration: 1100, onComplete: () => f.destroy() });
+      fxPlay('smoke', m.x, m.y - 14, { scale: 2, depth: m.y + 1 }); burst(m.x, m.y - 8, 0x7bd389, 18, 70, 50);
+      m.rider.destroy(); m.rider = null; m.dismount = 1; bossMorph(m, 'shaman', 2); m.tpT = 1.2;
+      floatText(m.x, m.y - 34, 'O sapo caiu! A bruxa luta a pé.', '#7bd389', 1.3); sfx('roar'); G.shake = .3;
+    }
     m.tpT = (m.tpT === undefined ? 5 : m.tpT) - dt;
-    if (m.tpT <= 0) { m.tpT = ph === 2 ? 4 : 6; burst(m.x, m.y - 10, 0x9b4ca3, 14, 50, 40); const a = rand(0, 6.28); m.x = A.x * 16 + 8 + Math.cos(a) * 80; m.y = A.y * 16 + 8 + Math.sin(a) * 60; burst(m.x, m.y - 10, 0x9b4ca3, 14, 50, 40); sfx('zap'); }
+    if (m.tpT <= 0) { m.tpT = (ph === 2 ? 4 : 6) * (m.dismount ? .75 : 1); burst(m.x, m.y - 10, 0x9b4ca3, 14, 50, 40); const a = rand(0, 6.28); m.x = A.x * 16 + 8 + Math.cos(a) * 80; m.y = A.y * 16 + 8 + Math.sin(a) * 60; burst(m.x, m.y - 10, 0x9b4ca3, 14, 50, 40); sfx('zap'); }
     m.sumT = (m.sumT === undefined ? 6 : m.sumT) - dt;
     if (m.sumT <= 0) { m.sumT = 14; for (let i = 0; i < 2 + (ph === 2 ? 1 : 0); i++) { const s = makeMob('sapo', 18, m.x + rand(-30, 30), m.y + rand(-20, 20), { minion: 1 }); s.state = 'chase'; } floatText(m.x, m.y - m.h, 'Venham, meus filhos!', '#7bd389'); }
     m.rainT = (m.rainT === undefined ? 3 : m.rainT) - dt;
@@ -771,6 +790,8 @@ Object.assign(AI, {
   },
   boss_lich(m, dt) {
     const ph = bossPhase(m);
+    if (!m.onReset) m.onReset = () => { if (m.spirit) { m.spirit = 0; m.crownOff = 0; bossMorph(m, 'sorcerer', m.sscale0); } };
+    if (ph === 2 && !m.spirit && NAJ.actors.b_spirit) { m.spirit = 1; fxPlay('smoke', m.x, m.y - 14, { scale: 2, depth: m.y + 1 }); burst(m.x, m.y - 14, 0xb070ff, 22, 80, 60); bossMorph(m, 'b_spirit', 1); m.crownOff = 44; floatText(m.x, m.y - 50, 'Forma espectral!', '#d176d0', 1.3); sfx('roar'); G.shake = .35; }
     if (!m.onPhase) m.onPhase = p => { if (p === 1 && !m.phylDone) { m.invuln = 1; m.phyl = []; for (let k = 0; k < 2; k++) { const a = k * Math.PI + .6, x = m.home.x + Math.cos(a) * 80, y = m.home.y + Math.sin(a) * 50; const f = makeMob('ninho', 22, x, y, { minion: 1 }); f.def = Object.assign({}, MOBS.ninho, { name: 'Filactério', spr: 'filacterio', ai: 'static_x', drops: [] }); f.sprite.setFrame(fr('filacterio')); f.sscale = 1.6; f.maxhp = f.hp = Math.round(500 * DIFFS[P.diff].hp); f.phylOf = m; m.phyl.push(f); } G.toast('O Lich está protegido! Destrua os dois filactérios.'); } };
     m.sumT = (m.sumT === undefined ? 7 : m.sumT) - dt;
     if (m.sumT <= 0) { m.sumT = ph ? 12 : 16; for (let i = 0; i < 3; i++) { const s = makeMob(pick(['esq_escudo', 'esq_arco']), 22, m.x + rand(-50, 50), m.y + rand(-30, 30), { minion: 1 }); s.state = 'chase'; s.xp = Math.round(s.xp * .3); } floatText(m.x, m.y - m.h, 'Levantem-se!', '#d176d0'); }
@@ -838,7 +859,8 @@ function updateMob(m, dt) {
   else if (m.shine > 0) { if (Math.sin(m.anim * 20) > 0) s.setTintFill(0xe4edf9); else s.clearTint(); }
   else if (m.enraged) s.setTint(0xff9a9a); else if (m.slow > 0) s.setTint(0xa8d8ff); else if (m.buff > 0) s.setTint(0xffd27a); else if (m.elite && Math.sin(m.anim * 5) > .55) s.setTint(0xffe28a); else if (m.baseTint) s.setTint(m.baseTint); else s.clearTint();
   if (m.state !== 'hidden') { m.shadow.setPosition(snap(m.x), snap(m.y)); m.shadow.setVisible(s.visible); }
-  if (m.crown) m.crown.setPosition(s.x, s.y - (ART.crownY[m.type] || 14) * m.sscale + 2).setDepth(m.y + 1).setVisible(s.visible);
+  if (m.crown) m.crown.setPosition(s.x, s.y - (m.crownOff ? m.crownOff : (ART.crownY[m.type] || 14) * m.sscale) + 2).setDepth(m.y + 1).setVisible(s.visible);
+  if (m.rider) { const r = m.rider; r.setPosition(s.x + (s.flipX ? 2 : -2), s.y - 24 * m.sscale - (m.zoff || 0) * 0).setDepth(m.y + 1).setVisible(s.visible); animate(r, s.flipX ? 3 : 2, false); if (m.flash > 0) r.setTintFill(0xffffff); else r.clearTint(); }
   if (m.def.night) s.setAlpha(m.intangible ? .35 : isNight() ? 1 : .75);
   if (!m.def.static && m.dp < 170 && m.state !== 'idle' && m.state !== 'return' && m.state !== 'hidden') P.combatT = 0; // perseguido também é combate
 }

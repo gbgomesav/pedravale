@@ -45,7 +45,7 @@ function thin(mask, w, h) { // remove pontas de 1 tile que o autotile não cobre
 function newMap(id, w, h) {
   const n = w * h;
   return { id, w, h, ground: new Array(n).fill('NL:264'), gtint: new Uint32Array(n), props: new Array(n).fill(null), ptint: new Uint32Array(n), over: new Array(n).fill(null), solid: new Uint8Array(n), water: new Uint8Array(n),
-    path: new Uint8Array(n), nodes: [], camps: [], exits: [], npcs: [], stations: [], plots: [], lights: [], signs: [], waystone: null, arena: null, spawn: null };
+    path: new Uint8Array(n), nodes: [], camps: [], exits: [], npcs: [], stations: [], plots: [], lights: [], signs: [], waystone: null, arena: null, spawn: null, overG: new Int32Array(n), ogN: 0 };
 }
 const idx = (m, x, y) => y * m.w + x;
 function inb(m, x, y) { return x >= 0 && y >= 0 && x < m.w && y < m.h; }
@@ -174,6 +174,7 @@ function genOutdoor(id) {
     for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++)
       if (fbm(x / 6, y / 6, seed + 9) > .66 && hash2(x, y, 11) < .4 && treeOk(m, x, y) && !reserve(x, y) && !reserve(x + 1, y) && !m.path[idx(m, x, y + 1)] && !m.path[idx(m, x + 1, y + 1)]) addNode(m, 'carvalho', x, y);
   }
+  placeDecor(m, R.biome, rnd, (x, y) => reserve(x, y) || camps.some(c => Math.hypot(c.x - x, c.y - y) < 4) || m.exits.some(e => Math.hypot(e.ix - x, e.iy - y) < 6) || (m.arena && Math.hypot(m.arena.x - x, m.arena.y - y) < 11) || Math.hypot(m.waystone.x - x, m.waystone.y - y) < 3);
   scatterDecor(m, R.biome, rnd);
   m.spawn = { x: first.ix, y: first.iy };
   m.name = R.name; m.biome = R.biome;
@@ -190,8 +191,14 @@ function placeTree(m, x, y, kind, asNode = true) { // árvore 2x2: base sólida 
   const T = ART.tree[kind];
   if (asNode) { const type = TREE_NODE[m.id] || 'arvore'; m.nodes.push({ type, x, y, hits: NODES[type].hits || 1, depleted: 0, regrow: 0, w: 2, tree: kind }); }
   setProp(m, x, y, 'NN:' + T[2], 1); setProp(m, x + 1, y, 'NN:' + T[3], 1);
-  if (inb(m, x, y - 1)) m.over[idx(m, x, y - 1)] = 'NN:' + T[0];
-  if (inb(m, x + 1, y - 1)) m.over[idx(m, x + 1, y - 1)] = 'NN:' + T[1];
+  const g = ++m.ogN; // a copa inteira é um objeto só (some junta quando o herói passa por trás)
+  if (inb(m, x, y - 1)) { m.over[idx(m, x, y - 1)] = 'NN:' + T[0]; m.overG[idx(m, x, y - 1)] = g; }
+  if (inb(m, x + 1, y - 1)) { m.over[idx(m, x + 1, y - 1)] = 'NN:' + T[1]; m.overG[idx(m, x + 1, y - 1)] = g; }
+}
+/* objeto alto: base sólida nos objetos e as partes de cima na camada de cima, como um grupo só. parts: [[dx, dy, quadro, camada]] */
+function placeTall(m, x, y, parts, solid = 1) {
+  const g = ++m.ogN;
+  for (const [dx, dy, f, layer] of parts) { const X = x + dx, Y = y + dy; if (!inb(m, X, Y)) continue; const i = idx(m, X, Y); if (layer === 'over') { m.over[i] = f; m.overG[i] = g; } else { m.props[i] = f; if (solid) m.solid[i] = 1; } }
 }
 function borderForest(m, B, seed) {
   const W = m.w, H = m.h;
@@ -217,6 +224,41 @@ function scatterDecor(m, biome, rnd) { // flores, tufos e juncos que não bloque
     if (m.path[i] || m.water[i] || m.props[i] || m.solid[i] || m.over[i] || m.plots.some(p => p.x === x && p.y === y)) continue;
     m.props[i] = pool[Math.floor(rnd() * pool.length)]; m.deco = m.deco || new Uint8Array(m.w * m.h); m.deco[i] = 1;
   }
+}
+/* objetos de cenário por região (ajuste 10/12/2026, item 4). Partes: [dx, dy, quadro, 'over' = por cima do herói].
+   [quantidade, partes, sólido]. Só entram onde a base tem 1 tile livre em volta: nunca em trilha, água, saída, arena, acampamento, nó ou pedra-guia */
+const COL = (a, b, c) => [[0, -2, 'NT:' + a, 'over'], [0, -1, 'NT:' + b, 'over'], [0, 0, 'NT:' + c]];
+const DECOR_OBJ = {
+  campina: [[3, [[0, -1, 'NE:48', 'over'], [1, -1, 'NE:49', 'over'], [0, 0, 'NE:64'], [1, 0, 'NE:65']]], [5, [[0, -1, 'NE:76', 'over'], [0, 0, 'NE:92']]], [6, [[0, 0, 'NE:56']]], [4, [[0, 0, 'NE:0']]],
+    [3, [[0, -1, 'NE:80', 'over'], [0, 0, 'NE:96']]], [3, [[0, 0, 'NE:6']]]],
+  bosque: [[6, [[0, -1, 'NA:64', 'over'], [0, 0, 'NA:84']]], [5, [[0, 0, 'NA:229'], [1, 0, 'NA:230']]], [4, [[0, 0, 'NA:147']]], [4, [[0, 0, 'NA:148']]],
+    [3, [[0, 0, 'NA:66']]], [3, [[0, 0, 'NA:67']]], [3, [[0, 0, 'NA:69']]], [2, [[0, -1, 'NA:62', 'over'], [0, 0, 'NA:82']]]],
+  pantano: [[2, [[0, -2, 'NA:129', 'over'], [1, -2, 'NA:130', 'over'], [0, -1, 'NA:149', 'over'], [1, -1, 'NA:150', 'over'], [0, 0, 'NA:169'], [1, 0, 'NA:170']]],
+    [5, [[0, -1, 'NA:63', 'over'], [0, 0, 'NA:83']]], [4, [[0, 0, 'NA:86']]], [4, [[0, 0, 'NA:87']]], [3, [[0, 0, 'NA:88']]], [4, [[0, 0, 'NA:166']]], [2, [[0, -1, 'NA:60', 'over'], [1, -1, 'NA:61', 'over'], [0, 0, 'NA:80'], [1, 0, 'NA:81']]]],
+  ruinas: [[8, COL(0, 20, 40)], [6, COL(2, 22, 42)], [6, [[0, 0, 'NT:41']]], [4, [[0, -2, 'NT:4', 'over'], [0, -1, 'NT:24', 'over'], [0, 0, 'NT:44']]],
+    [3, [[0, -2, 'NT:241', 'over'], [1, -2, 'NT:242', 'over'], [0, -1, 'NT:261', 'over'], [1, -1, 'NT:262', 'over'], [0, 0, 'NT:281'], [1, 0, 'NT:282']]],
+    [1, [[0, -2, 'NT:251', 'over'], [1, -2, 'NT:252', 'over'], [2, -2, 'NT:253', 'over'], [0, -1, 'NT:271'], [1, -1, 'NT:272'], [2, -1, 'NT:273'], [0, 0, 'NT:291'], [1, 0, 'NT:292'], [2, 0, 'NT:293']]],
+    [2, [[0, -2, 'NT:128', 'over'], [1, -2, 'NT:129', 'over'], [2, -2, 'NT:130', 'over'], [0, -1, 'NT:148', 'over'], [1, -1, 'NT:149', 'over'], [2, -1, 'NT:150', 'over'], [0, 0, 'NT:168'], [1, 0, 'NT:169'], [2, 0, 'NT:170']]],
+    [2, [[0, -2, 'NA:11', 'over'], [1, -2, 'NA:12', 'over'], [2, -2, 'NA:13', 'over'], [0, -1, 'NA:31', 'over'], [1, -1, 'NA:32', 'over'], [2, -1, 'NA:33', 'over'], [0, 0, 'NA:51'], [1, 0, 'NA:52'], [2, 0, 'NA:53']]],
+    [1, [[0, -2, 'NA:14', 'over'], [1, -2, 'NA:15', 'over'], [2, -2, 'NA:16', 'over'], [0, -1, 'NA:34', 'over'], [1, -1, 'NA:35', 'over'], [2, -1, 'NA:36', 'over'], [0, 0, 'NA:54'], [1, 0, 'NA:55'], [2, 0, 'NA:56']]],
+    [4, [[0, 0, 'NE:36']]], [3, [[0, 0, 'NE:37']]], [3, [[0, 0, 'NE:35']]],
+    [5, [[0, 0, 'NT:232']], 0], [5, [[0, 0, 'NT:233']], 0], [4, [[0, 0, 'NT:235']], 0]],
+  mina: [[4, [[0, -1, 'NE:48', 'over'], [1, -1, 'NE:49', 'over'], [0, 0, 'NE:64'], [1, 0, 'NE:65']]], [4, [[0, 0, 'NE:0']]], [3, [[0, -1, 'NE:81', 'over'], [0, 0, 'NE:97']]], [3, [[0, 0, 'NE:6']]], [3, [[0, 0, 'NE:33']]]]
+};
+function placeDecor(m, biome, rnd, keepOut) {
+  const L = DECOR_OBJ[biome]; if (!L || !ATLAS.offsets.NT) return 0; let n = 0;
+  for (const [count, parts, solid = 1] of L) for (let k = 0, tries = 0; k < count && tries < 400; tries++) {
+    const x = 3 + Math.floor(rnd() * (m.w - 7)), y = 4 + Math.floor(rnd() * (m.h - 7));
+    let ok = true;
+    for (const [dx, dy, , layer] of parts) {
+      const X = x + dx, Y = y + dy; if (!inb(m, X, Y)) { ok = false; break; } const i = idx(m, X, Y);
+      if (m.path[i] || m.water[i] || m.props[i] || m.over[i] || m.solid[i] || keepOut(X, Y)) { ok = false; break; }
+      if (layer !== 'over' && (!free(m, X, Y, 1) || m.nodes.some(o => Math.abs(o.x - X) <= 2 && Math.abs(o.y - Y) <= 2))) { ok = false; break; }
+    }
+    if (!ok) continue;
+    placeTall(m, x, y, parts, solid); if (!solid) { m.deco = m.deco || new Uint8Array(m.w * m.h); m.deco[idx(m, x, y)] = 1; } k++; n++;
+  }
+  return n;
 }
 function addNode(m, type, x, y) {
   const N = NODES[type], i = idx(m, x, y);
@@ -266,10 +308,14 @@ function genMine() {
       const h = hash2(x, y, 4); m.ground[i] = h < .9 ? 'NL:429' : 'NL:' + (430 + Math.floor((h - .9) * 40));
       if (patch[i]) m.ground[i] = blobTile('cave', patch, W, H, x, y);
       if (m.water[i]) { m.ground[i] = autotile(m.water, W, H, x, y, SWAMP9); m.gtint[i] = 0xa8c4ff; m.solid[i] = 1; }
-    } else { // paredes: face do penhasco logo acima do chão, o resto é escuridão
+    } else { // paredes: face do penhasco logo acima do chão; o resto é o topo da rocha com borda (antes era escuridão e o chão parecia cortado)
       const b1 = y + 1 < H && keep[(y + 1) * W + x], b2 = y + 2 < H && keep[(y + 2) * W + x];
       m.ground[i] = b1 ? 'NR:45' : b2 ? 'NR:25' : null; m.solid[i] = 1;
     }
+  }
+  if (ATLAS.auto.rock) {
+    const rock = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) rock[i] = !keep[i] && m.ground[i] === null ? 1 : 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (rock[i]) { m.ground[i] = blobTile('rock', rock, W, H, x, y); m.gtint[i] = 0x6a6170; } }
   }
   m.exits.push({ d: 'e', to: 'bosque', x: W - 2, y: ent.y, ix: W - 6, iy: ent.y });
   m.signs.push({ x: W - 6, y: ent.y - 3, text: REGIONS.bosque.name, sub: REGIONS.bosque.sub });
@@ -294,6 +340,7 @@ function genMine() {
       const n = addNode(m, type, x, y); if (type === 'cristal') m.lights.push({ x, y, r: 26, node: n }); placed++;
     }
   }
+  placeDecor(m, 'mina', rnd, (x, y) => camps.some(c => Math.hypot(c.x - x, c.y - y) < 4) || Math.hypot(x - (W - 6), y - ent.y) < 8 || Math.hypot(x - m.arena.x, y - m.arena.y) < 11 || Math.hypot(x - m.waystone.x, y - m.waystone.y) < 3);
   m.spawn = { x: W - 6, y: ent.y }; m.name = R.name; m.biome = 'mina';
   return m;
 }
@@ -400,18 +447,35 @@ function buildMapLayers(scene, m) {
     if (m.props[i]) { const q = p.putTileAt(fr(m.props[i]), x, y); if (m.ptint[i]) q.tint = m.ptint[i]; }
     if (m.over[i]) o.putTileAt(fr(m.over[i]), x, y);
   }
-  scene.groundLayer = g; scene.propLayer = p; scene.overLayer = o; scene.fadeT = [];
+  scene.groundLayer = g; scene.propLayer = p; scene.overLayer = o; scene.ogA = new Map();
   for (const n of m.nodes) if (n.depleted) setNodeTile(n);
   return map;
 }
-/* copa semitransparente quando o herói passa por trás */
-function fadeCanopy(scene) {
-  const o = scene.overLayer; if (!o || !P) return;
-  for (const t of scene.fadeT) t.alpha = 1;
-  scene.fadeT = [];
-  const fade = (px, py, rx, a) => { const tx = Math.floor(px / 16), ty = Math.floor((py - 8) / 16); for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - rx; x <= tx + rx; x++) { const t = o.getTileAt(x, y); if (t && t.alpha > a) { t.alpha = a; scene.fadeT.push(t); } } };
-  fade(P.x, P.y, 1, .45);
-  for (const m of G.mobs) if (!m.dead && m.state !== 'idle' && m.state !== 'hidden' && m.dp < 220) fade(m.x, m.y, 0, .5); // monstro em combate nunca some sob a copa
+/* grupos da camada de cima: cada árvore ou objeto alto é um grupo; telhados e topos soltos viram um grupo por bloco ligado */
+function overGroups(m) {
+  if (m.og) return m.og;
+  const n = m.w * m.h, g = m.overG || new Int32Array(n); let k = m.ogN || 0;
+  for (let i = 0; i < n; i++) if (m.over[i] && !g[i]) {
+    k++; g[i] = k; const st = [i];
+    while (st.length) { const j = st.pop(), x = j % m.w, y = (j / m.w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!inb(m, X, Y)) continue; const q = Y * m.w + X; if (m.over[q] && !g[q]) { g[q] = k; st.push(q); } } }
+  }
+  const cells = {}; for (let i = 0; i < n; i++) if (g[i]) (cells[g[i]] = cells[g[i]] || []).push(i);
+  return (m.og = { g, cells });
+}
+/* copa semitransparente quando o herói passa por trás: a árvore inteira fica a 50%, com transição de 0,15 s (ajuste 10/12/2026, item 2) */
+function fadeCanopy(scene, dt = 1 / 60) {
+  const o = scene.overLayer; if (!o || !P || !G.map) return;
+  const m = G.map, O = overGroups(m), want = new Map();
+  const look = (px, py, rx, a) => { const tx = Math.floor(px / 16), ty = Math.floor((py - 8) / 16); for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - rx; x <= tx + rx; x++) { if (!inb(m, x, y)) continue; const gid = O.g[y * m.w + x]; if (gid && o.getTileAt(x, y)) want.set(gid, Math.min(want.get(gid) || 1, a)); } };
+  look(P.x, P.y, 1, .5);
+  for (const mb of G.mobs) if (!mb.dead && mb.state !== 'idle' && mb.state !== 'hidden' && mb.dp < 220) look(mb.x, mb.y, 0, .5); // monstro em combate nunca some sob a copa
+  const A = scene.ogA = scene.ogA || new Map(), step = dt / .15 * .5;
+  for (const gid of want.keys()) if (!A.has(gid)) A.set(gid, 1);
+  for (const [gid, a0] of A) {
+    const tgt = want.get(gid) || 1, a = a0 < tgt ? Math.min(tgt, a0 + step) : Math.max(tgt, a0 - step);
+    for (const i of O.cells[gid] || []) { const t = o.getTileAt(i % m.w, (i / m.w) | 0); if (t) t.alpha = a; }
+    if (a >= 1) A.delete(gid); else A.set(gid, a);
+  }
 }
 function setNodeTile(n) {
   const sc = G.scene; if (!sc || !sc.propLayer) return;

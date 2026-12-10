@@ -233,6 +233,26 @@ def esqueleto(extra=None):
         s.line(13, 4, 13, 13, 'W')
     return s.outline()
 
+def presa():
+    # presa curva cor de marfim (javali e lobo juntos, ajuste 10/12/2026)
+    s = Spr(); s.grid([
+        '................',
+        '................',
+        '................',
+        '...SSS..........',
+        '..SWWWS.........',
+        '..SWWWWS........',
+        '...SWWWWS.......',
+        '....SWWWWS......',
+        '.....sWWWWS.....',
+        '......sWWWS.....',
+        '.......sWWWs....',
+        '........sWWs....',
+        '.........sWs....',
+        '..........ss....',
+        '...........s....',
+        '................',
+    ]); return s.outline()
 def coroa():
     s = Spr()
     s.rect(3, 9, 12, 12, 'y')
@@ -413,7 +433,7 @@ for n, c in (('algodao', 'W'), ('linho', 'L'), ('seda', 'V'), ('sombrio', 'v')):
 for n, g in (('verde', 'G'), ('azul', 'L'), ('rubi', 'R'), ('roxo', 'V'), ('ouro', 'Y')):
     add('anel_' + n, anel(g)); add('amuleto_' + n, amuleto(g))
 add('vara', vara()); add('faca', faca()); add('fogueira', fogueira()); add('pedra_guia', pedra_guia()); add('ondas', ondas())
-add('mel', jarra('y')); add('sal', saco('W')); add('farinha', saco('S')); add('po_osso', osso_po()); add('asa', asa())
+add('mel', jarra('y')); add('sal', saco('W')); add('farinha', saco('S')); add('po_osso', osso_po()); add('presa', presa()); add('asa', asa())
 add('ectoplasma', frasco('l')); add('essencia_sombria', frasco('v')); add('veneno', frasco('H')); add('olho_bruxa', olho())
 add('cristal_lodo', gema('L')); add('nucleo', gema('e')); add('escama', gema('h')); add('cera', gema('Y')); add('seiva', gema('O'))
 add('ferrao', gema('k')); add('gel', gema('G')); add('esporo', gema('V')); add('teia', algodao()); add('perna_sapo', carne())
@@ -433,6 +453,8 @@ NA = os.path.join(ROOT, 'assets', 'na')
 sheets = [('T', 'town.png'), ('D', 'dungeon.png'), ('F', 'farm.png'), ('B', 'battle.png'), ('U', 'ui.png')]
 # tilesets do Ninja Adventure (pixel-boy, CC0)
 sheets += [(k, os.path.join(NA, 'tiles', k + '.png')) for k in ('NF', 'NN', 'NW', 'NL', 'NH', 'ND', 'NR')]
+# cenários da versão de dez/2026 (tools/na_extra.py): deserto, vulcão, templo, vila abandonada, relevo detalhado, elementos
+sheets += [(k, os.path.join(NA, 'tiles', k + '.png')) for k in ('NS', 'NV', 'NT', 'NA', 'NX', 'NE') if os.path.exists(os.path.join(NA, 'tiles', k + '.png'))]
 tiles, offsets = [], {}
 for key, fn in sheets:
     im = Image.open(os.path.join(SRC, fn)).convert('RGBA')
@@ -495,7 +517,12 @@ dirt = lambda p: p[0] > p[1] + 22
 AUTO = {
     'dirt': blob_table('NL', 22, (7, 12), 0, 11, dirt, exclude=(242, 243)),
     'cave': blob_table('NL', 22, (14, 19), 11, 22, lambda p: p[0] + p[1] + p[2] < 400),
+    'sand': blob_table('NL', 22, (0, 5), 0, 10, lambda p: p[1] >= 185),  # areia clara sobre a areia laranja (deserto)
 }
+# topo de rocha com borda (paredes da mina; o jogo escurece com tinta). Linhas 0-4, colunas 0-3 do TilesetRelief
+AUTO['rock'] = blob_table('NR', 20, (0, 5), 0, 4, lambda p: p[0] > 200 and p[1] > 200 and p[2] > 200, exclude=(62, 63, 82, 83))
+if 'NV' in offsets:  # lagos de lava com borda de rocha (vulcão)
+    AUTO['lava'] = blob_table('NV', 32, (8, 17), 0, 8, lambda p: p[0] > 200 and p[2] < 150)
 
 names = sorted(CUSTOM)
 offsets['C'] = len(tiles)

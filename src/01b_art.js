@@ -33,6 +33,7 @@ function loadArt(scene) {
   }
   scene.load.spritesheet('faces', 'assets/faces.png', { frameWidth: 38, frameHeight: 38 });
   scene.load.image('skills', 'assets/skills.png');
+  scene.load.image('equip', 'assets/equip.png'); // ícones 24x24 de equipamento e gemas (pacote completo, dez/2026)
 }
 function makeAnims(scene) {
   const A = scene.anims;
@@ -42,6 +43,7 @@ function makeAnims(scene) {
       for (let d = 0; d < 4; d++) if (!A.exists(k + '_w' + d)) A.create({ key: k + '_w' + d, frames: [...Array(rows)].map((_, r) => ({ key: k, frame: r * 4 + d })), frameRate: 8, repeat: -1 });
     } else if (a.kind === 'animal') { if (!A.exists(k + '_w')) A.create({ key: k + '_w', frames: A.generateFrameNumbers(k, { start: 0, end: 1 }), frameRate: 7, repeat: -1 }); }
     else if (a.kind === 'boss') { if (!A.exists(k + '_i')) A.create({ key: k + '_i', frames: A.generateFrameNumbers(k, { start: 0, end: Math.round(a.w / a.fw) - 1 }), frameRate: 7, repeat: -1 }); }
+    else if (a.kind === 'bossx') { if (!A.exists(k + '_a')) A.create({ key: k + '_a', frames: A.generateFrameNumbers(k, { start: 0, end: Math.max(0, Math.round(a.w / a.fw) - 1) }), frameRate: /_walk$/.test(k) ? 8 : 10, repeat: /_walk$/.test(k) ? -1 : 0 }); }
     else if (a.kind === 'fx' && !A.exists(k)) {
       A.create({ key: k, frames: A.generateFrameNumbers(k, { start: 0, end: a.n - 1 }), frameRate: 18, repeat: 0 });
       if (a.n > 1) A.create({ key: k + '_loop', frames: A.generateFrameNumbers(k, { start: 0, end: a.n - 1 }), frameRate: 12, repeat: -1 });
@@ -68,7 +70,34 @@ function animate(s, dir, moving, pose) {
     if (s.amode !== 'w') { s.play(k + '_w'); s.amode = 'w'; }
     s.anims.timeScale = moving ? 1.4 : .35;
     if (dir === 2) s.setFlipX(true); else if (dir === 3) s.setFlipX(false);
-  } else if (kind === 'boss') { s.anims.timeScale = moving ? 1.3 : 1; if (dir === 3) s.setFlipX(true); else if (dir === 2) s.setFlipX(false); }
+  } else if (kind === 'boss') {
+    if (s.bpose) return; // pose especial em andamento (ataque, pulo, golpe)
+    const alt = NAJ.actors[k].alt || {}, an = moving && alt.walk ? alt.walk + '_a' : k + '_i';
+    if (s.amode !== an) { s.play(an, true); s.amode = an; }
+    s.anims.timeScale = moving && !alt.walk ? 1.3 : 1; if (dir === 3) s.setFlipX(true); else if (dir === 2) s.setFlipX(false);
+  }
+}
+/* pose de chefe com folha própria (atk, jump, charge, hit, trans...). Folhas com lado (atkl/atkr) escolhem pelo rumo.
+   ms: duração mínima (para poses que devem segurar o último quadro, como o pulo). Ao terminar volta ao normal. */
+function bossPose(s, pose, ms) {
+  if (!s || !s.active || s.akind !== 'boss') return false;
+  const alt = NAJ.actors[s.akey].alt || {}; let key = alt[pose], flip = null;
+  if (!key && (alt[pose + 'l'] || alt[pose + 'r'])) { const right = s.adir === 3; key = alt[pose + (right ? 'r' : 'l')] || alt[pose + 'l']; flip = !alt[pose + (right ? 'r' : 'l')] && right; }
+  if (!key || !s.scene || !s.scene.anims.exists(key + '_a')) return false;
+  s.bpose = pose; s.amode = 'x' + pose; if (flip !== null) s.setFlipX(flip);
+  s.play(key + '_a', true);
+  const end = () => { if (!s.active || s.bpose !== pose) return; s.bpose = null; s.amode = ''; animate(s, s.adir, false); };
+  if (ms) s.scene.time.delayedCall(ms, end); else s.once('animationcomplete', end);
+  return true;
+}
+/* ícone 24x24 de equipamento (folha 'equip' do pacote completo) */
+const eqCache = {};
+function equipURL(name, scale = 2) {
+  const k = name + scale; if (eqCache[k]) return eqCache[k];
+  const i = NAJ.equip && NAJ.equip[name]; if (i === undefined || !G.equipImg) return '';
+  const c = document.createElement('canvas'); c.width = c.height = 24 * scale; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  x.drawImage(G.equipImg, (i % NAJ.equipCols) * 24, Math.floor(i / NAJ.equipCols) * 24, 24, 24, 0, 0, 24 * scale, 24 * scale);
+  return (eqCache[k] = c.toDataURL());
 }
 /* efeito animado que se destrói ao terminar */
 function fxPlay(key, x, y, o = {}) {

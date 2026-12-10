@@ -20,7 +20,10 @@ function newPlayer(cls, name, diff, slot) {
 function itemDef(key) { const [id, q] = key.split('|'); const it = ITEMS[id]; return it ? Object.assign({ q: +q || 0 }, it) : null; }
 function itemName(key) { const d = itemDef(key); if (!d) return key; return d.cat === 'dish' && d.q ? `${d.name} (${FOODQ[d.q][0]})` : d.name; }
 function has(id, n = 1) { return (P.bag[id] || 0) >= n; }
+/* materiais juntados no ajuste de 10/12/2026 (item 7): saves e recompensas antigas viram o novo */
+const MERGED = { presa_lobo: 'presa', ectoplasma: 'essencia_sombria' };
 function addItem(id, n = 1, quiet) {
+  id = MERGED[id] || id;
   if (n <= 0) return; P.bag[id] = (P.bag[id] || 0) + n;
   if (!quiet) G.loot(id, n);
   bus.emit('gain', { id, n });
@@ -277,11 +280,32 @@ function unsocketGem(uid, i, keep) {
 }
 function combineGems(type, t) { const id = gemId(type, t); if (t >= 2 || !has(id, 3)) return; const c = [15, 45][t]; if (P.gold < c) return G.toast(`Precisa de ${c} de ouro.`); takeItem(id, 3); P.gold -= c; addItem(gemId(type, t + 1), 1); sfx('craft'); G.save(true); }
 function randomGem(t = 0) { return gemId(pick(Object.keys(GEMS)), t); }
-function salvage(uid) {
-  const it = itemByUid(uid), g = GEAR[it.key]; if (Object.values(P.eq).includes(uid)) return;
+function salvage(uid, quiet) {
+  const it = itemByUid(uid), g = it && GEAR[it.key]; if (!it || it.lock || Object.values(P.eq).includes(uid)) return;
   const back = []; for (const gm of it.gems || []) if (gm) { addItem(gm, 1, 1); back.push(ITEMS[gm].name); } for (const [k, v] of Object.entries(g.cost || {})) { const n = Math.floor(v * .4); if (n > 0) { addItem(k, n, 1); back.push(`${ITEMS[k].name} ×${n}`); } }
-  P.gear = P.gear.filter(x => x !== it); G.toast(back.length ? 'Recuperou ' + back.join(', ') : 'Item desmontado'); sfx('pop');
+  P.gear = P.gear.filter(x => x !== it); if (!quiet) { G.toast(back.length ? 'Recuperou ' + back.join(', ') : 'Item desmontado'); sfx('pop'); }
+  return back;
 }
+/* peças guardadas que já não servem: Comum/Bom, 5+ níveis abaixo; nunca conjunto, único, aprimorado ou trancado (ajuste 10/12/2026, item 7) */
+function inferiorGear() {
+  const eq = Object.values(P.eq);
+  return P.gear.filter(it => { const g = GEAR[it.key]; return g && g.cost && !eq.includes(it.uid) && !it.lock && !(it.plus > 0) && !g.set && !g.unique && !g.uset && (it.q || 0) <= 1 && g.lvl <= P.lvl - 5; });
+}
+function salvageMany(list) {
+  const got = {}; for (const it of list) { const g = GEAR[it.key]; for (const [k, v] of Object.entries(g.cost || {})) { const n = Math.floor(v * .4); if (n > 0) got[k] = (got[k] || 0) + n; } salvage(it.uid, 1); }
+  const txt = Object.entries(got).map(([k, n]) => `${ITEMS[k].name} ×${n}`).join(', ');
+  G.toast(`${list.length} peça(s) desmontada(s).${txt ? ' Recuperou ' + txt : ''}`, 4000); sfx('pop'); G.save(true);
+}
+/* vender excedente: guarda 20 de cada material, vende o resto dentro do limite do dia */
+const KEEP = 20;
+function surplusPlan() {
+  let room = sellRoom(), n = 0, gold = 0; const sell = [];
+  const ks = Object.keys(P.bag).filter(k => { const d = ITEMS[k]; return d && (d.cat === 'mat' || d.cat === 'ing') && !BOSS_SAFE.includes(k) && P.bag[k] > KEEP; }).sort((a, b) => ITEMS[a].value - ITEMS[b].value);
+  for (const k of ks) { const v = Math.floor(ITEMS[k].value * SELL); if (v < 1) continue; const q = Math.min(P.bag[k] - KEEP, Math.floor(room / v)); if (q < 1) continue; sell.push([k, q, v]); n += q; gold += q * v; room -= q * v; }
+  return { n, gold, sell };
+}
+const BOSS_SAFE = ['coroa_gosma', 'glandula', 'coracao_golem', 'olho_mae', 'filacterio', 'essencia_antiga', 'fragmento_reliquia', 'pedra_protecao', 'olho_ciclope', 'coracao_brasa'];
+function sellSurplus(s) { for (const [k, q, v] of s.sell) if (takeItem(k, q)) paySell(q * v); sfx('coins'); G.toast(`Vendeu ${s.n} materiais: +${s.gold} de ouro.`); G.save(true); }
 function gearValue(it) { const g = GEAR[it.key]; return Math.round(((g.gold || 10) + g.tier * 20 + it.q * 30 + (it.plus || 0) * 40) * SELL); }
 const SELL = .25; // venda dá 25% do valor (ouro vem das missões)
 /* limite diário de ouro da loja (ajuste 6/12/2026, achado C1 da auditoria: vender minério dava até 43 mil de ouro/h) */

@@ -10,7 +10,15 @@ const stList = st => Object.entries(st).filter(([, v]) => v).map(([k, v]) => stF
 
 /* ---------- toasts, banner, feed ---------- */
 let toastT = 0;
-G.toast = (t, ms = 2600) => { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, ms); };
+/* avisos em fila no topo da tela: no máximo 2 ao mesmo tempo; o mesmo texto repetido só renova o tempo (ajuste 10/12/2026, item 2) */
+G.toast = (t, ms = 2600) => {
+  const e = $('toast'); if (!e) return; t = String(t);
+  const bye = d => { clearTimeout(d._t); d.remove(); e.hidden = !e.children.length; };
+  for (const c of e.children) if (c.textContent === t) { clearTimeout(c._t); c._t = setTimeout(() => bye(c), ms); return; }
+  const d = document.createElement('div'); d.className = 't'; d.textContent = t; e.appendChild(d);
+  while (e.children.length > 2) bye(e.firstChild);
+  e.hidden = false; d._t = setTimeout(() => bye(d), ms);
+};
 G.banner = (a, b) => { $('bannerHost').innerHTML = `<div class="banner"><b>${esc(a)}</b><small>${esc(b || '')}</small></div>`; };
 G.feed = html => { const f = $('feed'), d = document.createElement('div'); d.innerHTML = html; f.prepend(d); while (f.children.length > 3) f.lastChild.remove(); setTimeout(() => d.remove(), 6500); };
 /* textos curtos que sobem da cabeça do herói e somem rápido */
@@ -120,6 +128,7 @@ function updateHUD() {
   const c = G.channel, ch = $('chan'); if (c) { ch.hidden = false; $('chanT').textContent = c.label; $('chanF').style.width = (100 * c.t / c.dur) + '%'; } else ch.hidden = true;
   // chefe
   const bb = $('bossbar'), bs = G.boss; const show = bs && !bs.dead && Math.hypot(bs.x - P.x, bs.y - P.y) < 260;
+  if (G._bossOn !== !!show) { G._bossOn = !!show; document.body.classList.toggle('bossOn', G._bossOn); }
   bb.hidden = !show; if (show) { const bt = `${esc(bs.def.name)}${bs.invuln ? ' · protegido' : ''}${bs.soaked > 0 ? ' · encharcado' : ''} <span style="color:${MTYPE[bs.def.tp][1]}">● ${MTYPE[bs.def.tp][0]}</span>`; if ($('bossN').dataset.t !== bt) { $('bossN').dataset.t = bt; $('bossN').innerHTML = bt; } $('bossF').style.width = (100 * bs.hp / bs.maxhp) + '%'; $('bossP').style.width = bs.postureMax ? (100 * bs.posture / bs.postureMax) + '%' : '0%'; }
   // relógio e sequência
   const night = isNight(); $('clock').innerHTML = ic(night ? 'flor_lunar' : 'T:93') + `<span title="${esc(G.map.name)}">${esc(G.map.name.split(' ')[0])}</span>`;
@@ -267,18 +276,42 @@ function gearCard(it, actions) {
   const diff = cs ? statDiff(s, cs) : '';
   const ns = socketCount(it), gems = ns ? `<div class="chips">${[...Array(ns).keys()].map(i => { const gm = it.gems && it.gems[i]; return gm ? `<span class="chip">${ic(ITEMS[gm].icon)}${esc(ITEMS[gm].name)}</span>` : '<span class="chip miss">◇ encaixe livre</span>'; }).join('')}</div>` : '';
   const extra = (g.unique ? `<div class="meta uq">Único de ${esc(MOBS[g.unique].name)}: ${esc(UNIQ_FX[g.fx])}</div>` : '') + (it.perks && it.perks.length ? `<div class="meta">${it.perks.map((p, i) => (it.plus || 0) >= 3 * (i + 1) ? `<b>${PERKS[p].name}</b> ${PERKS[p].desc}` : `<s>${PERKS[p].name}</s> (inativo até +${3 * (i + 1)})`).join(' · ')}</div>` : '') + (g.set ? `<div class="meta set">${esc(setName(g.set))}: 2 peças ${stList(SET_FAM[g.setFam].b2(g.tier))} · 3 peças ${stList(Object.fromEntries(Object.entries(SET_FAM[g.setFam].b3(g.tier)).filter(([k]) => k !== 'setPerk')))}, ${esc(SET_FAM[g.setFam].perk)}</div>` : '');
-  return `<div class="card">${ic(g.icon, 'big')}<div class="cb"><h4 class="${g.unique ? 'qu' : QUALITY[it.q][2]}">${esc(g.name)}${it.plus ? ' +' + it.plus : ''}</h4><div class="meta">${QUALITY[it.q][0]} · ${SLOTS.find(s => s[0] === g.slot)[1]} · Nv ${g.lvl}${g.cls ? ' · ' + CLASSES[g.cls].name : ''}</div><div class="sts">${stList(s)}</div>${diff ? `<div class="sts small">${diff}</div>` : ''}${gems}${extra}<div class="row">${actions}</div></div></div>`;
+  return `<div class="card">${ic(g.icon, 'big fr ' + (g.unique ? 'fu' : 'f' + it.q))}<div class="cb"><h4 class="${g.unique ? 'qu' : QUALITY[it.q][2]}">${it.lock ? ic('i_SilverKey', 'lk') : ''}${esc(g.name)}${it.plus ? ' +' + it.plus : ''}</h4><div class="meta">${QUALITY[it.q][0]} · ${SLOTS.find(s => s[0] === g.slot)[1]} · Nv ${g.lvl}${g.cls ? ' · ' + CLASSES[g.cls].name : ''}</div><div class="sts">${stList(s)}</div>${diff ? `<div class="sts small">${diff}</div>` : ''}${gems}${extra}<div class="row">${actions}</div></div></div>`;
+}
+/* grupos da aba Materiais (ajuste 10/12/2026, item 7) */
+const BOSS_MATS = ['coroa_gosma', 'glandula', 'coracao_golem', 'olho_mae', 'filacterio', 'essencia_antiga', 'fragmento_reliquia', 'pedra_protecao', 'olho_ciclope', 'coracao_brasa'];
+const MAT_GROUPS = [
+  ['Relíquias de chefe e especiais', k => BOSS_MATS.includes(k)],
+  ['Ingredientes', k => ITEMS[k].cat === 'ing'],
+  ['Minérios e lingotes', k => /^(pedra|cobre|ferro|prata|cristal|runico|ouro|obsidiana)$|^lingote_/.test(k)],
+  ['Madeiras e tábuas', k => /^(madeira|carvalho)|^tabua/.test(k)],
+  ['Fibras, tecidos e couros', k => /^(algodao|linho|teia|escama|pele_lobo)$|^(tecido_|couro)/.test(k)],
+  ['Partes de monstros', () => true]
+];
+const matGroup = k => (MAT_GROUPS.find(([, t]) => t(k)) || MAT_GROUPS[MAT_GROUPS.length - 1])[0];
+/* para que serve cada material: receitas, pratos e aprimoramento */
+let USES = null;
+function matUses(id) {
+  if (!USES) {
+    USES = {}; const add = (k, txt) => { const l = USES[k] = USES[k] || []; if (!l.includes(txt)) l.push(txt); };
+    for (const r of Object.values(RECIPES)) { const nm = r.gear ? GEAR[r.out].name : r.tool ? `${TOOLS[r.tool].name} ${TOOLS[r.tool].tiers[r.tier - 1]}` : ITEMS[r.out] ? ITEMS[r.out].name : r.out; for (const k of Object.keys(r.cost)) add(k, `${nm} (${STATIONS[r.station] ? STATIONS[r.station].name : r.station})`); }
+    for (const d of Object.values(DISHES)) for (const k of Object.keys(d.ing)) add(k, `${d.name} (Cozinha)`);
+    for (const g of Object.values(GEAR)) if (g.mat) add(g.mat, g.unique ? 'aprimorar equipamentos únicos (Forja)' : 'aprimorar equipamentos (Forja)');
+    add('pedra_protecao', 'garantir um aprimoramento sem risco (Forja)');
+  }
+  return USES[id] || [];
 }
 function pBag() {
   head('Bolsa'); const t = pTab.bag || 'eq';
   let h = tabs('bag', [['eq', 'Equipamento'], ['it', 'Itens'], ['mat', 'Materiais']]);
   if (t === 'eq') {
     h += '<div class="grid2"><section><h3>Equipado</h3><div class="slots">';
-    for (const [s, l] of SLOTS) { const it = itemByUid(P.eq[s]); h += `<button type="button" class="slot" data-uneq="${s}">${it ? ic(GEAR[it.key].icon) : '<span class="ico empty"></span>'}<span><i>${l}</i><b class="${it ? QUALITY[it.q][2] : ''}">${it ? esc(GEAR[it.key].name) + (it.plus ? ' +' + it.plus : '') : 'Vazio'}</b><small>${it ? stList(gearStats(it)) : 'Forje na vila'}</small></span></button>`; }
+    for (const [s, l] of SLOTS) { const it = itemByUid(P.eq[s]); h += `<button type="button" class="slot" data-uneq="${s}">${it ? ic(GEAR[it.key].icon, 'fr ' + (GEAR[it.key].unique ? 'fu' : 'f' + it.q)) : '<span class="ico empty"></span>'}<span><i>${l}</i><b class="${it ? QUALITY[it.q][2] : ''}">${it ? esc(GEAR[it.key].name) + (it.plus ? ' +' + it.plus : '') : 'Vazio'}</b><small>${it ? stList(gearStats(it)) : 'Forje na vila'}</small></span></button>`; }
     h += `</div><p class="note">Toque num item equipado para removê-lo. A arma não pode ficar vazia.</p><h3>Ferramentas</h3><div class="chips">${Object.entries(TOOLS).map(([k, T]) => `<span class="chip">${ic(T.icon)}${P.tools[k] ? `${T.name} ${T.tiers[P.tools[k] - 1]}` : `${T.name}: não tem`}</span>`).join('')}</div></section><section><h3>Guardados (${P.gear.filter(g => !Object.values(P.eq).includes(g.uid)).length})</h3><div class="cards">`;
     const free = P.gear.filter(g => !Object.values(P.eq).includes(g.uid)).sort((a, b) => GEAR[b.key].tier - GEAR[a.key].tier);
     if (!free.length) h += '<p class="note">Nada guardado. Forje equipamentos na vila ou derrote elites e chefes.</p>';
-    for (const it of free) { const g = GEAR[it.key], ok = (!g.cls || g.cls === P.cls) && P.lvl >= g.lvl; h += gearCard(it, btn('Equipar', `data-eq="${it.uid}"`, '', !ok) + (g.cost ? btn('Desmontar', `data-salv="${it.uid}"`, 'ghost') : '')); }
+    const inf = inferiorGear(); if (inf.length) h += `<div class="row">${btn(`Desmontar inferiores (${inf.length})`, 'data-salvinf="1"', 'ghost')}<span class="note">Comum ou Bom, 5+ níveis abaixo do seu. Nunca mexe em conjunto, único, aprimorado ou trancado.</span></div>`;
+    for (const it of free) { const g = GEAR[it.key], ok = (!g.cls || g.cls === P.cls) && P.lvl >= g.lvl; h += gearCard(it, btn('Equipar', `data-eq="${it.uid}"`, '', !ok) + (g.cost && !it.lock ? btn('Desmontar', `data-salv="${it.uid}"`, 'ghost') : '') + btn(it.lock ? 'Destrancar' : 'Trancar', `data-lock="${it.uid}"`, 'ghost sm')); }
     h += '</div></section></div>';
   } else if (t === 'it') {
     const keys = Object.keys(P.bag).filter(k => { const d = itemDef(k); return d && ['pot', 'dish', 'misc', 'seed'].includes(d.cat); });
@@ -287,8 +320,14 @@ function pBag() {
     for (const k of keys) { const d = itemDef(k); const act = d.cat === 'pot' ? btn('Usar', `data-use="${k}"`) : d.cat === 'dish' ? btn('Comer', `data-eat="${k}"`) : k === 'kit_fogueira' ? btn('Acender aqui', 'data-fire="1"') : ''; h += `<div class="card">${ic(d.icon, 'big')}<div class="cb"><h4>${esc(itemName(k))} ×${P.bag[k]}</h4><div class="meta">${esc(d.desc || (d.cat === 'dish' ? DISHES[d.dish].txt + ` · ${Math.round(DISHES[d.dish].dur * FOODQ[d.q][2] / 60)} min${d.q ? ` · efeito ×${FOODQ[d.q][1]}` : ''}` : d.cat === 'seed' ? 'Plante nos canteiros da Fazendeira Ana.' : ''))}</div><div class="row">${act}</div></div></div>`; }
     h += '</div>';
   } else {
-    const mats = Object.keys(P.bag).filter(k => { const d = itemDef(k); return d && (d.cat === 'mat' || d.cat === 'ing'); }).sort((a, b) => ITEMS[a].cat.localeCompare(ITEMS[b].cat) || ITEMS[a].name.localeCompare(ITEMS[b].name));
-    h += `<div class="chips mats">${mats.length ? mats.map(k => `<span class="chip">${ic(ITEMS[k].icon)}${esc(ITEMS[k].name)} ×${P.bag[k]}</span>`).join('') : '<p class="note">Colete recursos e derrote monstros.</p>'}</div>`;
+    const mats = Object.keys(P.bag).filter(k => { const d = itemDef(k); return d && (d.cat === 'mat' || d.cat === 'ing'); }).sort((a, b) => ITEMS[a].name.localeCompare(ITEMS[b].name));
+    if (!mats.length) h += '<p class="note">Colete recursos e derrote monstros.</p>';
+    const sel = pTab.mat && P.bag[pTab.mat] ? pTab.mat : null;
+    if (sel) { const d = ITEMS[sel], v = Math.floor(d.value * SELL), u = matUses(sel); h += `<div class="card matd">${ic(d.icon, 'big')}<div class="cb"><h4>${esc(d.name)} ×${P.bag[sel]}</h4><div class="meta"><b>Serve para:</b> ${u.length ? esc(u.slice(0, 6).join(' · ')) + (u.length > 6 ? ` e mais ${u.length - 6}` : '') : 'vender na loja'}</div>${d.desc ? `<div class="meta">${esc(d.desc)}</div>` : ''}<div class="row">${v >= 1 ? btn(`Vender 1 (${v})`, `data-sell="${sel}" data-v="${v}"`) + btn(`Vender tudo (${v * P.bag[sel]})`, `data-sellall="${sel}" data-v="${v}"`, 'ghost') : ''}${btn('Fechar', 'data-mat=""', 'ghost sm')}</div><p class="note">A loja paga 25% e compra até ${sellCap()} de ouro por dia (hoje ainda ${sellRoom()}).</p></div></div>`; }
+    for (const [gn, test] of MAT_GROUPS) {
+      const ks = mats.filter(k => matGroup(k) === gn); if (!ks.length) continue;
+      h += `<h3 class="mgrp">${gn}</h3><div class="chips mats">${ks.map(k => `<button type="button" class="chip${k === sel ? ' on' : ''}" data-mat="${k}">${ic(ITEMS[k].icon)}${esc(ITEMS[k].name)} ×${P.bag[k]}</button>`).join('')}</div>`;
+    }
   }
   $('pBody').innerHTML = h;
 }
@@ -456,9 +495,9 @@ function pShop() {
     }
     h += '</div>';
   } else if (t === 'sell') {
-    const room = sellRoom(); h += `<p class="note">O mercador paga 25% do valor e compra até ${sellCap()} de ouro por dia. Hoje ainda: <b>${room}</b>. Itens equipados não aparecem aqui.</p><div class="cards">`;
+    const room = sellRoom(), sp = surplusPlan(); h += `<p class="note">O mercador paga 25% do valor e compra até ${sellCap()} de ouro por dia. Hoje ainda: <b>${room}</b>. Itens equipados e trancados não aparecem aqui.</p><div class="row">${btn(`Vender excedente${sp.n ? ` (${sp.n} itens, ${sp.gold} de ouro)` : ''}`, 'data-surplus="1"', '', !sp.n)}<span class="note">Guarda 20 de cada material e vende o resto. Não vende relíquias de chefe.</span></div><div class="cards">`;
     for (const k of Object.keys(P.bag)) { const d = itemDef(k); if (!d) continue; const v = Math.floor(d.value * (1 + (d.q || 0) * .3) * SELL); if (v < 1) continue; h += `<div class="card">${ic(d.icon)}<div class="cb"><h4>${esc(itemName(k))} ×${P.bag[k]}</h4><div class="row">${btn(`Vender 1 (${v})`, `data-sell="${k}" data-v="${v}"`)}${btn(`Vender tudo (${v * P.bag[k]})`, `data-sellall="${k}" data-v="${v}"`, 'ghost')}</div></div></div>`; }
-    for (const it of P.gear.filter(g => !Object.values(P.eq).includes(g.uid))) { const v = gearValue(it); h += gearCard(it, btn(`Vender (${v})`, `data-sellg="${it.uid}" data-v="${v}"`)); }
+    for (const it of P.gear.filter(g => !Object.values(P.eq).includes(g.uid) && !g.lock)) { const v = gearValue(it); h += gearCard(it, btn(`Vender (${v})`, `data-sellg="${it.uid}" data-v="${v}"`)); }
     h += '</div>';
   } else {
     h += '<p class="note">Receitas compradas aparecem na cozinha.</p><div class="cards">';
@@ -499,6 +538,10 @@ function panelClick(e) {
   else if (d.eq) equip(+d.eq);
   else if (d.uneq) { if (d.uneq === 'arma') G.toast('A arma não pode ficar vazia.'); else if (P.eq[d.uneq]) { delete P.eq[d.uneq]; refreshHero(); calcStats(); } }
   else if (d.salv) salvage(+d.salv);
+  else if (d.mat !== undefined) { pTab.mat = d.mat || null; }
+  else if (d.lock) { const it = itemByUid(+d.lock); if (it) { it.lock = it.lock ? 0 : 1; G.toast(it.lock ? 'Trancado: não pode ser vendido nem desmontado.' : 'Destrancado.'); G.save(true); } }
+  else if (d.salvinf) { const l = inferiorGear(); if (l.length && confirm(`Desmontar ${l.length} peça(s)?\n\n${l.map(it => GEAR[it.key].name).join(', ')}\n\nVocê recebe parte dos materiais de volta.`)) salvageMany(l); }
+  else if (d.surplus) { const s = surplusPlan(); if (!s.n) G.toast(sellRoom() < 1 ? 'O mercador já gastou o que podia hoje.' : 'Nada passa de 20 unidades.'); else if (confirm(`Vender ${s.n} materiais por ${s.gold} de ouro?\nFicam 20 de cada um na bolsa.`)) sellSurplus(s); }
   else if (d.use) usePotion(d.use);
   else if (d.eat) eat(d.eat);
   else if (d.fire) { G.closeAll(); placeFire(); return; }
@@ -544,7 +587,7 @@ function panelClick(e) {
   else if (d.drop) dropContract(d.drop);
   else if (d.buy || d.buy5) { const k = d.buy || d.buy5, n = d.buy5 ? 5 : 1, p = +d.p * n; if (P.gold >= p) { P.gold -= p; if (k === 'vara_1') { P.tools.vara = Math.max(1, P.tools.vara || 0); G.toast('Comprou uma Vara de Pesca.'); } else addItem(k, n); sfx('coins'); } }
   else if (d.sell || d.sellall) { const k = d.sell || d.sellall, v = +d.v, n = Math.min(d.sellall ? P.bag[k] : 1, Math.floor(sellRoom() / v)); if (n < 1) G.toast('O mercador já gastou o que podia hoje. Volte amanhã.'); else if (takeItem(k, n)) { paySell(v * n); sfx('coins'); if (d.sellall && n < (P.bag[k] || 0) + n && P.bag[k]) G.toast(`Vendeu ${n}; o limite de hoje acabou.`); } }
-  else if (d.sellg) { const it = itemByUid(+d.sellg); if (+d.v > sellRoom()) G.toast('O mercador não tem ouro para isso hoje. Volte amanhã.'); else { for (const gm of it.gems || []) if (gm) addItem(gm, 1); P.gear = P.gear.filter(x => x !== it); paySell(+d.v); sfx('coins'); } }
+  else if (d.sellg) { const it = itemByUid(+d.sellg); if (!it || it.lock) G.toast('Item trancado.'); else if (+d.v > sellRoom()) G.toast('O mercador não tem ouro para isso hoje. Volte amanhã.'); else { for (const gm of it.gems || []) if (gm) addItem(gm, 1); P.gear = P.gear.filter(x => x !== it); paySell(+d.v); sfx('coins'); } }
   else if (d.rec) { if (P.gold >= +d.p) { P.gold -= +d.p; P.known.push(d.rec); G.toast(`Aprendeu: ${DISHES[d.rec].name}`); sfx('mastery'); } }
   else if (d.plant) { plant(pArg, d.plant); }
   else if (d.harv) harvest(pArg);

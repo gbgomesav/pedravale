@@ -1,9 +1,9 @@
 ﻿/* Crônicas de Pedravale — código do jogo. Arte: Ninja Adventure (Pixel-boy e AAA, CC0) e Kenney (CC0). Motor: Phaser (MIT). */
-const ATLAS = {"cols":64,"tile":16,"count":3680,"offsets":{"T":0,"D":132,"F":264,"B":396,"U":594,"NF":755,"NN":830,"NW":1334,"NL":1810,"NH":2382,"ND":3141,"NR":3189,"C":3429},"custom":{"algodao":3429,"algodao_planta":3430,"amuleto_azul":3431,"amuleto_ouro":3432,"amuleto_roxo":3433,"amuleto_rubi":3434,"amuleto_verde":3435,"anel_azul":3436,"anel_ouro":3437,"anel_roxo":3438,"anel_rubi":3439,"anel_verde":3440,"aranha_mae":3441,"asa":3442,"banquete":3443,"botas_algodao":3444,"botas_cobre":3445,"botas_couro":3446,"botas_escama":3447,"botas_ferro":3448,"botas_lendario":3449,"botas_linho":3450,"botas_lobo":3451,"botas_prata":3452,"botas_runico":3453,"botas_seda":3454,"botas_sombra":3455,"botas_sombrio":3456,"bruxa":3457,"caldo":3458,"capuz_couro":3459,"capuz_escama":3460,"capuz_lobo":3461,"capuz_sombra":3462,"carne":3463,"cera":3464,"cha":3465,"chapeu_algodao":3466,"chapeu_linho":3467,"chapeu_seda":3468,"chapeu_sombrio":3469,"cogumelo":3470,"coracao_golem":3471,"coroa":3472,"couro":3473,"couro_cru":3474,"couro_escama":3475,"couro_lobo":3476,"cristal_lodo":3477,"croc":3478,"duende":3479,"ectoplasma":3480,"elmo_cobre":3481,"elmo_ferro":3482,"elmo_lendario":3483,"elmo_prata":3484,"elmo_runico":3485,"ensopado":3486,"erva_doce":3487,"escama":3488,"espectro":3489,"espeto":3490,"esporo":3491,"esq_arco":3492,"esq_escudo":3493,"esqueleto":3494,"essencia_antiga":3495,"essencia_sombria":3496,"faca":3497,"farinha":3498,"ferrao":3499,"filacterio":3500,"flor_lunar":3501,"fogueira":3502,"gel":3503,"glandula":3504,"golem":3505,"golem_antigo":3506,"gororoba":3507,"gosma_cristal":3508,"gosma_grande":3509,"gosma_rei":3510,"i_Anvil":3511,"i_Axe":3512,"i_Bag":3513,"i_BarCopper":3514,"i_BarGold":3515,"i_BarIron":3516,"i_BarMithril":3517,"i_BarPurple":3518,"i_BarSilver":3519,"i_Beaf":3520,"i_BigTreasureChest":3521,"i_Book":3522,"i_Branch":3523,"i_Calamari":3524,"i_Coin2":3525,"i_CrateEmpty":3526,"i_Dice20":3527,"i_Dice4":3528,"i_Dice6":3529,"i_Dice8":3530,"i_EmptyPot":3531,"i_Fish":3532,"i_FortuneCookie":3533,"i_GemGreen":3534,"i_GemPurple":3535,"i_GemRed":3536,"i_GemYellow":3537,"i_GoldCoin":3538,"i_GoldCup":3539,"i_GoldKey":3540,"i_Gourd":3541,"i_Grass":3542,"i_Hammer":3543,"i_Heart":3544,"i_Hoe":3545,"i_Honey":3546,"i_Hourglass":3547,"i_LifePot":3548,"i_LittleTreasureChest":3549,"i_Meat":3550,"i_Medipack":3551,"i_MilkPot":3552,"i_MoneyBag":3553,"i_Noodle":3554,"i_Nut":3555,"i_Nut2":3556,"i_Octopus":3557,"i_Onigiri":3558,"i_PanFlute":3559,"i_Pickaxe":3560,"i_Rock":3561,"i_Scroll":3562,"i_ScrollEmpty":3563,"i_ScrollFire":3564,"i_ScrollIce":3565,"i_ScrollPlant":3566,"i_ScrollRock":3567,"i_ScrollThunder":3568,"i_Seed1":3569,"i_Seed2":3570,"i_Seed3":3571,"i_SeedBig1":3572,"i_SeedBig2":3573,"i_SeedBig3":3574,"i_SeedLarge":3575,"i_SeedLargeWhite":3576,"i_Shovel":3577,"i_Shrimp":3578,"i_Sickle":3579,"i_SilverCoin":3580,"i_SilverCup":3581,"i_SilverKey":3582,"i_Sushi":3583,"i_Sushi2":3584,"i_TeaLeaf":3585,"i_WAxe":3586,"i_WBigSword":3587,"i_WBook":3588,"i_WBow":3589,"i_WBow2":3590,"i_WHammer":3591,"i_WKatana":3592,"i_WMagicWand":3593,"i_WRapier":3594,"i_WStick":3595,"i_WSword":3596,"i_WSword2":3597,"i_Water":3598,"i_WaterPot":3599,"i_WateringCan":3600,"i_Yakitori":3601,"i_feather":3602,"infusao":3603,"javali":3604,"junco":3605,"lich":3606,"lingote_cobre":3607,"lingote_ferro":3608,"lingote_ouro":3609,"lingote_prata":3610,"lingote_runico":3611,"linho":3612,"linho_planta":3613,"lobo":3614,"lobo_alfa":3615,"mel":3616,"min_cobre":3617,"min_cristal":3618,"min_ferro":3619,"min_pedra":3620,"min_prata":3621,"min_runico":3622,"mingau":3623,"ninho":3624,"no_cobre":3625,"no_cristal":3626,"no_ferro":3627,"no_pedra":3628,"no_prata":3629,"no_runico":3630,"nucleo":3631,"olho_bruxa":3632,"omelete":3633,"ondas":3634,"pao":3635,"pedra_guia":3636,"peito_cobre":3637,"peito_couro":3638,"peito_escama":3639,"peito_ferro":3640,"peito_lendario":3641,"peito_lobo":3642,"peito_prata":3643,"peito_runico":3644,"peito_sombra":3645,"peixe":3646,"peixe_assado":3647,"peixe_bagre":3648,"peixe_cego":3649,"perna_sapo":3650,"pimenta":3651,"pimenta_planta":3652,"po_osso":3653,"raiz":3654,"raiz_planta":3655,"sal":3656,"sapo":3657,"seiva":3658,"sopa_cogumelo":3659,"sopa_pantano":3660,"suco":3661,"tabua":3662,"tabua_antiga":3663,"tabua_carvalho":3664,"tecido_algodao":3665,"tecido_linho":3666,"tecido_seda":3667,"tecido_sombrio":3668,"teia":3669,"toco":3670,"torta":3671,"tunica_algodao":3672,"tunica_linho":3673,"tunica_seda":3674,"tunica_sombrio":3675,"vara":3676,"veneno":3677,"vespa":3678,"wisp":3679},"auto":{"dirt":{"t":[2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1969,1973,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2036,1971,1988,1969,1995,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1970,1973,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2036,1971,1988,1970,1992,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1969,1995,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2036,1971,1988,1969,1995,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1965,2013,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2036,1971,1988,1965,2014,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1969,1973,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2009,1971,1988,1969,1991,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1970,1973,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2009,1971,1988,1970,1992,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1969,1991,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2009,1971,1988,1969,1991,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1965,2013,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2009,1971,1988,1965,1987],"full":[1987,1994,2016,2017,2018,2039,2040,2057,2058,2060]},"cave":{"t":[2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2132,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2160,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2132,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2195,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2132,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2160,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2132,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2133,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2138,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2176,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2138,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2157,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2197,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2156,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2136,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2137],"full":[2137,2152,2154,2159,2181,2182,2183,2196,2199,2203,2204,2205,2217,2220,2221,2222,2223,2224,2225]}},"na":{"actors":{"knight":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"mage":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"hunter":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"princess":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"smith":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"oldwoman":{"kind":"char","fw":16,"fh":16,"w":64,"h":32},"herbal":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"lumber":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"samurai":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"sultan":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"oldman":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"farmer":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"ranger":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"skeleton":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"skeldemon":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"vampire":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"shaman":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"slime_g":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"slime_e":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"slime_b":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"mouse":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"bug":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"mushroom":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"spider":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"spider_y":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"bamboo":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"racoon":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"bat":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"mole":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"frog2":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"lizard":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"flam2":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"spirit":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"cyclope":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"beast":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"statue":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"goldstatue":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"sorcerer":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"knight_gold":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"sorc_orange":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"ninja_green":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"boar":{"kind":"animal","fw":17,"fh":16,"w":34,"h":16},"wolf":{"kind":"animal","fw":18,"fh":17,"w":36,"h":17},"giantslime":{"kind":"boss","fw":62,"fh":52,"w":310,"h":52},"giantfrog":{"kind":"boss","fw":40,"fh":40,"w":200,"h":40},"w_sword":{"kind":"img","fw":6,"fh":11},"w_wand":{"kind":"img","fw":5,"fh":10},"w_bow":{"kind":"img","fw":15,"fh":7},"w_arrow":{"kind":"img","fw":13,"fh":5},"fx_slash":{"kind":"fx","fw":32,"fh":32,"n":4,"w":128,"h":32},"fx_cut":{"kind":"fx","fw":32,"fh":32,"n":4,"w":128,"h":32},"fx_circ":{"kind":"fx","fw":32,"fh":32,"n":4,"w":128,"h":32},"fx_claw":{"kind":"fx","fw":32,"fh":32,"n":4,"w":128,"h":32},"fx_spark":{"kind":"fx","fw":30,"fh":35,"n":9,"w":270,"h":35},"fx_explo":{"kind":"fx","fw":40,"fh":40,"n":9,"w":360,"h":40},"fx_flam":{"kind":"fx","fw":25,"fh":30,"n":8,"w":200,"h":30},"fx_ice":{"kind":"fx","fw":32,"fh":32,"n":10,"w":320,"h":32},"fx_thunder":{"kind":"fx","fw":20,"fh":28,"n":8,"w":160,"h":28},"fx_rock":{"kind":"fx","fw":30,"fh":30,"n":14,"w":420,"h":30},"fx_spike":{"kind":"fx","fw":45,"fh":48,"n":12,"w":540,"h":48},"fx_plant":{"kind":"fx","fw":24,"fh":28,"n":10,"w":240,"h":28},"fx_smoke":{"kind":"fx","fw":32,"fh":32,"n":6,"w":192,"h":32},"fx_boost":{"kind":"fx","fw":53,"fh":35,"n":8,"w":424,"h":35},"fx_shieldfx":{"kind":"fx","fw":24,"fh":26,"n":6,"w":144,"h":26},"fx_aura":{"kind":"fx","fw":25,"fh":24,"n":5,"w":125,"h":24},"fx_circle":{"kind":"fx","fw":32,"fh":32,"n":6,"w":192,"h":32},"fx_spirit":{"kind":"fx","fw":32,"fh":32,"n":5,"w":160,"h":32},"fx_p_fire":{"kind":"fx","fw":16,"fh":16,"n":4,"w":64,"h":16},"fx_p_energy":{"kind":"fx","fw":16,"fh":16,"n":4,"w":64,"h":16},"fx_p_icespike":{"kind":"fx","fw":16,"fh":10,"n":9,"w":144,"h":10},"fx_p_arrow":{"kind":"fx","fw":13,"fh":5,"n":1,"w":13,"h":5},"fx_p_shuriken":{"kind":"fx","fw":16,"fh":16,"n":2,"w":32,"h":16},"fx_p_bigenergy":{"kind":"fx","fw":24,"fh":24,"n":4,"w":96,"h":24},"fx_p_plant":{"kind":"fx","fw":16,"fh":20,"n":6,"w":96,"h":20}},"faces":{"bamboo":0,"bat":1,"beast":2,"boar":3,"bug":4,"cyclope":5,"farmer":6,"flam2":7,"frog2":8,"giantfrog":9,"giantslime":10,"goldstatue":11,"herbal":12,"hunter":13,"knight":14,"knight_gold":15,"lizard":16,"lumber":17,"mage":18,"mole":19,"mouse":20,"mushroom":21,"ninja_green":22,"oldman":23,"oldwoman":24,"princess":25,"racoon":26,"ranger":27,"samurai":28,"shaman":29,"skeldemon":30,"skeleton":31,"slime_b":32,"slime_e":33,"slime_g":34,"smith":35,"sorc_orange":36,"sorcerer":37,"spider":38,"spider_y":39,"spirit":40,"statue":41,"sultan":42,"vampire":43,"wolf":44},"faceCols":8,"skills":{"Alchemy":0,"Amulet":1,"Armor":2,"Arrow":3,"AttackUpgrade":4,"BookDarkness":5,"BookDeath":6,"BookFire":7,"BookIce":8,"BookLight":9,"BookPlant":10,"BookRock":11,"BookThunder":12,"BookWind":13,"Boot":14,"Camouflage":15,"Cook":16,"Counter":17,"Cut":18,"Death":19,"DefenseUpgrade":20,"Dish":21,"Downgrade":22,"Explosion":23,"Fireball":24,"Guard":25,"Harvest":26,"Heal":27,"Helmet":28,"Hook":29,"Interact":30,"Kunai":31,"LuckUpgrade":32,"MagicWeapon":33,"Mine":34,"Mist":35,"Money":36,"Moon":37,"Necromancy":38,"OrbDarkness":39,"OrbFire":40,"OrbLight":41,"OrbPlant":42,"OrbWater":43,"Permutation":44,"Plant":45,"Potion":46,"Punch":47,"Rain":48,"Repair":49,"Ring":50,"RockSpike":51,"Scroll":52,"Shuriken":53,"Sing":54,"Snow":55,"Sun":56,"Talk":57,"Upgrade":58,"Vision":59,"Water":60,"WaterCanon":61},"skillCols":12}};
+const ATLAS = {"cols":64,"tile":16,"count":5389,"offsets":{"T":0,"D":132,"F":264,"B":396,"U":594,"NF":755,"NN":830,"NW":1334,"NL":1810,"NH":2382,"ND":3141,"NR":3189,"NS":3429,"NV":3669,"NT":4213,"NA":4513,"NX":4753,"NE":4897,"C":5137},"custom":{"algodao":5137,"algodao_planta":5138,"amuleto_azul":5139,"amuleto_ouro":5140,"amuleto_roxo":5141,"amuleto_rubi":5142,"amuleto_verde":5143,"anel_azul":5144,"anel_ouro":5145,"anel_roxo":5146,"anel_rubi":5147,"anel_verde":5148,"aranha_mae":5149,"asa":5150,"banquete":5151,"botas_algodao":5152,"botas_cobre":5153,"botas_couro":5154,"botas_escama":5155,"botas_ferro":5156,"botas_lendario":5157,"botas_linho":5158,"botas_lobo":5159,"botas_prata":5160,"botas_runico":5161,"botas_seda":5162,"botas_sombra":5163,"botas_sombrio":5164,"bruxa":5165,"caldo":5166,"capuz_couro":5167,"capuz_escama":5168,"capuz_lobo":5169,"capuz_sombra":5170,"carne":5171,"cera":5172,"cha":5173,"chapeu_algodao":5174,"chapeu_linho":5175,"chapeu_seda":5176,"chapeu_sombrio":5177,"cogumelo":5178,"coracao_golem":5179,"coroa":5180,"couro":5181,"couro_cru":5182,"couro_escama":5183,"couro_lobo":5184,"cristal_lodo":5185,"croc":5186,"duende":5187,"ectoplasma":5188,"elmo_cobre":5189,"elmo_ferro":5190,"elmo_lendario":5191,"elmo_prata":5192,"elmo_runico":5193,"ensopado":5194,"erva_doce":5195,"escama":5196,"espectro":5197,"espeto":5198,"esporo":5199,"esq_arco":5200,"esq_escudo":5201,"esqueleto":5202,"essencia_antiga":5203,"essencia_sombria":5204,"faca":5205,"farinha":5206,"ferrao":5207,"filacterio":5208,"flor_lunar":5209,"fogueira":5210,"gel":5211,"glandula":5212,"golem":5213,"golem_antigo":5214,"gororoba":5215,"gosma_cristal":5216,"gosma_grande":5217,"gosma_rei":5218,"i_Anvil":5219,"i_Axe":5220,"i_Bag":5221,"i_BarCopper":5222,"i_BarGold":5223,"i_BarIron":5224,"i_BarMithril":5225,"i_BarPurple":5226,"i_BarSilver":5227,"i_Beaf":5228,"i_BigTreasureChest":5229,"i_Book":5230,"i_Branch":5231,"i_Calamari":5232,"i_Coin2":5233,"i_CrateEmpty":5234,"i_Dice20":5235,"i_Dice4":5236,"i_Dice6":5237,"i_Dice8":5238,"i_EmptyPot":5239,"i_Fish":5240,"i_FortuneCookie":5241,"i_GemGreen":5242,"i_GemPurple":5243,"i_GemRed":5244,"i_GemYellow":5245,"i_GoldCoin":5246,"i_GoldCup":5247,"i_GoldKey":5248,"i_Gourd":5249,"i_Grass":5250,"i_Hammer":5251,"i_Heart":5252,"i_Hoe":5253,"i_Honey":5254,"i_Hourglass":5255,"i_LifePot":5256,"i_LittleTreasureChest":5257,"i_Meat":5258,"i_Medipack":5259,"i_MilkPot":5260,"i_MoneyBag":5261,"i_Noodle":5262,"i_Nut":5263,"i_Nut2":5264,"i_Octopus":5265,"i_Onigiri":5266,"i_PanFlute":5267,"i_Pickaxe":5268,"i_Rock":5269,"i_Scroll":5270,"i_ScrollEmpty":5271,"i_ScrollFire":5272,"i_ScrollIce":5273,"i_ScrollPlant":5274,"i_ScrollRock":5275,"i_ScrollThunder":5276,"i_Seed1":5277,"i_Seed2":5278,"i_Seed3":5279,"i_SeedBig1":5280,"i_SeedBig2":5281,"i_SeedBig3":5282,"i_SeedLarge":5283,"i_SeedLargeWhite":5284,"i_Shovel":5285,"i_Shrimp":5286,"i_Sickle":5287,"i_SilverCoin":5288,"i_SilverCup":5289,"i_SilverKey":5290,"i_Sushi":5291,"i_Sushi2":5292,"i_TeaLeaf":5293,"i_WAxe":5294,"i_WBigSword":5295,"i_WBook":5296,"i_WBow":5297,"i_WBow2":5298,"i_WHammer":5299,"i_WKatana":5300,"i_WMagicWand":5301,"i_WRapier":5302,"i_WStick":5303,"i_WSword":5304,"i_WSword2":5305,"i_Water":5306,"i_WaterPot":5307,"i_WateringCan":5308,"i_Yakitori":5309,"i_feather":5310,"infusao":5311,"javali":5312,"junco":5313,"lich":5314,"lingote_cobre":5315,"lingote_ferro":5316,"lingote_ouro":5317,"lingote_prata":5318,"lingote_runico":5319,"linho":5320,"linho_planta":5321,"lobo":5322,"lobo_alfa":5323,"mel":5324,"min_cobre":5325,"min_cristal":5326,"min_ferro":5327,"min_pedra":5328,"min_prata":5329,"min_runico":5330,"mingau":5331,"ninho":5332,"no_cobre":5333,"no_cristal":5334,"no_ferro":5335,"no_pedra":5336,"no_prata":5337,"no_runico":5338,"nucleo":5339,"olho_bruxa":5340,"omelete":5341,"ondas":5342,"pao":5343,"pedra_guia":5344,"peito_cobre":5345,"peito_couro":5346,"peito_escama":5347,"peito_ferro":5348,"peito_lendario":5349,"peito_lobo":5350,"peito_prata":5351,"peito_runico":5352,"peito_sombra":5353,"peixe":5354,"peixe_assado":5355,"peixe_bagre":5356,"peixe_cego":5357,"perna_sapo":5358,"pimenta":5359,"pimenta_planta":5360,"po_osso":5361,"presa":5362,"raiz":5363,"raiz_planta":5364,"sal":5365,"sapo":5366,"seiva":5367,"sopa_cogumelo":5368,"sopa_pantano":5369,"suco":5370,"tabua":5371,"tabua_antiga":5372,"tabua_carvalho":5373,"tecido_algodao":5374,"tecido_linho":5375,"tecido_seda":5376,"tecido_sombrio":5377,"teia":5378,"toco":5379,"torta":5380,"tunica_algodao":5381,"tunica_linho":5382,"tunica_seda":5383,"tunica_sombrio":5384,"vara":5385,"veneno":5386,"vespa":5387,"wisp":5388},"auto":{"dirt":{"t":[2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1969,1973,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2036,1971,1988,1969,1995,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1970,1973,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2036,1971,1988,1970,1992,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1969,1995,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2036,1971,1988,1969,1995,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1965,2013,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2036,1971,1988,1965,2014,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1969,1973,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2009,1971,1988,1969,1991,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1970,1973,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2009,1971,1988,1970,1992,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1969,1991,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2009,1971,1988,1969,1991,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2035,1971,1988,1965,2013,2033,2011,2030,2034,1967,1989,1968,1986,2032,2037,2031,2009,1971,1988,1965,1987],"full":[1987,1994,2016,2017,2018,2039,2040,2057,2058,2060]},"cave":{"t":[2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2132,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2160,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2132,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2195,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2132,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2160,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2132,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2133,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2138,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2176,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2138,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2157,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2197,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2156,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2136,2129,2151,2129,2151,2129,2151,2129,2151,2130,2153,2130,2174,2130,2153,2130,2137],"full":[2137,2152,2154,2159,2181,2182,2183,2196,2199,2203,2204,2205,2217,2220,2221,2222,2223,2224,2225]},"sand":{"t":[1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1881,1817,1834,1815,1819,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1882,1817,1834,1815,1841,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1881,1817,1834,1816,1819,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1882,1817,1834,1816,1838,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1881,1817,1834,1815,1841,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1882,1817,1834,1815,1841,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1881,1817,1834,1811,1859,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1882,1817,1834,1811,1860,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1881,1817,1834,1815,1819,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1855,1817,1834,1815,1837,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1881,1817,1834,1816,1819,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1855,1817,1834,1816,1838,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1881,1817,1834,1815,1837,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1855,1817,1834,1815,1837,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1881,1817,1834,1811,1859,1879,1857,1876,1880,1813,1835,1814,1832,1878,1883,1877,1855,1817,1834,1811,1833],"full":[1833,1840,1862,1863,1885,1898,1899,1903,1904,1906]},"rock":{"t":[3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211,3229,3209,3190,3210,3209,3209,3190,3210,3192,3212,3191,3211,3192,3212,3191,3211],"full":[3211,3249,3250,3269,3270]},"lava":{"t":[4058,4150,3989,4153,4058,4150,3989,4186,3992,4155,4119,4090,3992,3992,4122,4122,4058,4150,3989,4153,4058,4150,3989,4186,3992,4155,4119,4090,3992,3992,4122,3925,4058,4150,3989,4153,4058,4150,3989,4123,3992,4155,4119,4090,3992,3992,4120,3925,4058,4150,3989,4153,4058,4150,3989,4123,3992,4155,4119,4090,3992,3992,4120,3925,4058,4150,3989,4153,4058,4150,3989,4186,3992,4155,4119,4090,3992,3992,4124,3925,4058,4150,3989,4153,4058,4150,3989,4186,3992,4155,4119,4090,3992,3992,4124,3925,4058,4150,3989,4153,4058,4150,3989,4123,3992,4155,4119,4090,3992,3992,3991,3925,4058,4150,3989,4153,4058,4150,3989,4123,3992,4155,4119,4090,3992,3992,3991,3925,4058,4150,3989,4153,4058,4150,3989,4186,3992,4155,4119,4090,3992,4155,4122,3925,4058,4150,3989,4153,4058,4150,3989,4186,3992,4155,4119,4090,3992,4155,4122,3925,4058,4150,3989,4153,4058,4150,3989,4123,3992,4155,4119,4090,3992,4155,4120,3925,4058,4150,3989,4153,4058,4150,3989,4123,3992,4155,4119,4090,3992,4155,4120,3925,4058,4150,3989,4153,4058,4150,3989,4186,3992,4155,4119,4090,3992,4155,4124,3925,4058,4150,3989,4153,4058,4150,3989,4186,3992,4155,4119,4090,3992,4155,4124,3925,4058,4150,3989,4153,4058,4150,3989,4123,3992,4155,4119,4090,3992,4155,3991,3925,4058,4150,3989,4153,4058,4150,3989,4123,3992,4155,4119,4090,3992,4155,3991,3925],"full":[3925,3926,3927,3928,3929,3957,3958,3959,3960,3961,3990,3993,3994,3995,4021,4022,4023,4024,4025,4026,4027,4053,4054,4056,4086,4087,4118,4121]}},"na":{"actors":{"knight":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"mage":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"hunter":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"princess":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"smith":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"oldwoman":{"kind":"char","fw":16,"fh":16,"w":64,"h":32},"herbal":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"lumber":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"samurai":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"sultan":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"oldman":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"farmer":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"ranger":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"skeleton":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"skeldemon":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"vampire":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"shaman":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"slime_g":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"slime_e":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"slime_b":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"mouse":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"bug":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"mushroom":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"spider":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"spider_y":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"bamboo":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"racoon":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"bat":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"mole":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"frog2":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"lizard":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"flam2":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"spirit":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"cyclope":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"beast":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"statue":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"goldstatue":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"sorcerer":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"knight_gold":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"sorc_orange":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"ninja_green":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"boar":{"kind":"animal","fw":17,"fh":16,"w":34,"h":16},"wolf":{"kind":"animal","fw":18,"fh":17,"w":36,"h":17},"giantslime":{"kind":"boss","fw":62,"fh":52,"w":310,"h":52,"alt":{"jump":"giantslime_jump"}},"giantfrog":{"kind":"boss","fw":40,"fh":40,"w":200,"h":40,"alt":{"jump":"giantfrog_jump","atk":"giantfrog_atk","charge":"giantfrog_charge"}},"w_sword":{"kind":"img","fw":6,"fh":11},"w_wand":{"kind":"img","fw":5,"fh":10},"w_bow":{"kind":"img","fw":15,"fh":7},"w_arrow":{"kind":"img","fw":13,"fh":5},"fx_slash":{"kind":"fx","fw":32,"fh":32,"n":4,"w":128,"h":32},"fx_cut":{"kind":"fx","fw":32,"fh":32,"n":4,"w":128,"h":32},"fx_circ":{"kind":"fx","fw":32,"fh":32,"n":4,"w":128,"h":32},"fx_claw":{"kind":"fx","fw":32,"fh":32,"n":4,"w":128,"h":32},"fx_spark":{"kind":"fx","fw":30,"fh":35,"n":9,"w":270,"h":35},"fx_explo":{"kind":"fx","fw":40,"fh":40,"n":9,"w":360,"h":40},"fx_flam":{"kind":"fx","fw":25,"fh":30,"n":8,"w":200,"h":30},"fx_ice":{"kind":"fx","fw":32,"fh":32,"n":10,"w":320,"h":32},"fx_thunder":{"kind":"fx","fw":20,"fh":28,"n":8,"w":160,"h":28},"fx_rock":{"kind":"fx","fw":30,"fh":30,"n":14,"w":420,"h":30},"fx_spike":{"kind":"fx","fw":45,"fh":48,"n":12,"w":540,"h":48},"fx_plant":{"kind":"fx","fw":24,"fh":28,"n":10,"w":240,"h":28},"fx_smoke":{"kind":"fx","fw":32,"fh":32,"n":6,"w":192,"h":32},"fx_boost":{"kind":"fx","fw":53,"fh":35,"n":8,"w":424,"h":35},"fx_shieldfx":{"kind":"fx","fw":24,"fh":26,"n":6,"w":144,"h":26},"fx_aura":{"kind":"fx","fw":25,"fh":24,"n":5,"w":125,"h":24},"fx_circle":{"kind":"fx","fw":32,"fh":32,"n":6,"w":192,"h":32},"fx_spirit":{"kind":"fx","fw":32,"fh":32,"n":5,"w":160,"h":32},"fx_p_fire":{"kind":"fx","fw":16,"fh":16,"n":4,"w":64,"h":16},"fx_p_energy":{"kind":"fx","fw":16,"fh":16,"n":4,"w":64,"h":16},"fx_p_icespike":{"kind":"fx","fw":16,"fh":10,"n":9,"w":144,"h":10},"fx_p_arrow":{"kind":"fx","fw":13,"fh":5,"n":1,"w":13,"h":5},"fx_p_shuriken":{"kind":"fx","fw":16,"fh":16,"n":2,"w":32,"h":16},"fx_p_bigenergy":{"kind":"fx","fw":24,"fh":24,"n":4,"w":96,"h":24},"fx_p_plant":{"kind":"fx","fw":16,"fh":20,"n":6,"w":96,"h":20},"snake":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"snake3":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"reptile":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"skull":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"trex_g":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"trex":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"ybat":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"mole2":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"flam":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"lizard2":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"beast2":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"larva":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"dragon":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"dragon_y":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"eye":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"goldracoon":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"octo":{"kind":"mon","fw":16,"fh":16,"w":64,"h":64},"tengu_s":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"samurai_r":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"inspector":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"camo_red":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"noble":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"child":{"kind":"char","fw":16,"fh":16,"w":64,"h":32},"woman":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"monk":{"kind":"char","fw":16,"fh":16,"w":64,"h":112},"b_cyclop":{"kind":"boss","fw":50,"fh":50,"w":250,"h":50,"alt":{"walk":"b_cyclop_walk","hit":"b_cyclop_hit"}},"b_cyclop_walk":{"kind":"bossx","fw":50,"fh":50,"w":300,"h":50},"b_cyclop_hit":{"kind":"bossx","fw":50,"fh":50,"w":150,"h":50},"b_flam":{"kind":"boss","fw":50,"fh":50,"w":250,"h":50,"alt":{"hit":"b_flam_hit"}},"b_flam_hit":{"kind":"bossx","fw":50,"fh":50,"w":150,"h":50},"b_racoon":{"kind":"boss","fw":60,"fh":60,"w":360,"h":60,"alt":{"atk":"b_racoon_atk","charge":"b_racoon_charge","jump":"b_racoon_jump"}},"b_racoon_atk":{"kind":"bossx","fw":60,"fh":60,"w":240,"h":60},"b_racoon_charge":{"kind":"bossx","fw":60,"fh":60,"w":120,"h":60},"b_racoon_jump":{"kind":"bossx","fw":60,"fh":60,"w":300,"h":60},"b_samr":{"kind":"boss","fw":48,"fh":48,"w":576,"h":48,"alt":{"walk":"b_samr_walk","hit":"b_samr_hit","atkl":"b_samr_atkl","atkr":"b_samr_atkr","chl":"b_samr_chl","chr":"b_samr_chr"}},"b_samr_walk":{"kind":"bossx","fw":48,"fh":48,"w":576,"h":48},"b_samr_hit":{"kind":"bossx","fw":48,"fh":48,"w":384,"h":48},"b_samr_atkl":{"kind":"bossx","fw":96,"fh":96,"w":384,"h":96},"b_samr_atkr":{"kind":"bossx","fw":96,"fh":96,"w":384,"h":96},"b_samr_chl":{"kind":"bossx","fw":96,"fh":96,"w":288,"h":96},"b_samr_chr":{"kind":"bossx","fw":96,"fh":96,"w":288,"h":96},"b_samb":{"kind":"boss","fw":48,"fh":48,"w":576,"h":48,"alt":{"walk":"b_samb_walk","hit":"b_samb_hit","atkl":"b_samb_atkl","atkr":"b_samb_atkr","chl":"b_samb_chl","chr":"b_samb_chr"}},"b_samb_walk":{"kind":"bossx","fw":48,"fh":48,"w":576,"h":48},"b_samb_hit":{"kind":"bossx","fw":48,"fh":48,"w":384,"h":48},"b_samb_atkl":{"kind":"bossx","fw":96,"fh":96,"w":384,"h":96},"b_samb_atkr":{"kind":"bossx","fw":96,"fh":96,"w":384,"h":96},"b_samb_chl":{"kind":"bossx","fw":96,"fh":96,"w":288,"h":96},"b_samb_chr":{"kind":"bossx","fw":96,"fh":96,"w":288,"h":96},"b_tengu":{"kind":"boss","fw":82,"fh":82,"w":492,"h":82,"alt":{"walk":"b_tengu_walk","atk":"b_tengu_atk","trans":"b_tengu_trans","hit":"b_tengu_hit"}},"b_tengu_walk":{"kind":"bossx","fw":82,"fh":82,"w":820,"h":82},"b_tengu_atk":{"kind":"bossx","fw":82,"fh":82,"w":1230,"h":82},"b_tengu_trans":{"kind":"bossx","fw":82,"fh":82,"w":902,"h":82},"b_tengu_hit":{"kind":"bossx","fw":82,"fh":82,"w":656,"h":82},"b_tengub":{"kind":"boss","fw":68,"fh":68,"w":408,"h":68,"alt":{"hit":"b_tengub_hit"}},"b_tengub_hit":{"kind":"bossx","fw":68,"fh":68,"w":544,"h":68},"b_spirit":{"kind":"boss","fw":50,"fh":50,"w":250,"h":50,"alt":{"hit":"b_spirit_hit"}},"b_spirit_hit":{"kind":"bossx","fw":50,"fh":50,"w":150,"h":50},"giantfrog_jump":{"kind":"bossx","fw":40,"fh":40,"w":240,"h":40},"giantfrog_atk":{"kind":"bossx","fw":40,"fh":40,"w":120,"h":40},"giantfrog_charge":{"kind":"bossx","fw":40,"fh":40,"w":280,"h":40},"b_slime2":{"kind":"boss","fw":62,"fh":52,"w":310,"h":52,"alt":{"jump":"b_slime2_jump"}},"b_slime2_jump":{"kind":"bossx","fw":62,"fh":52,"w":806,"h":52},"giantslime_jump":{"kind":"bossx","fw":62,"fh":52,"w":806,"h":52}},"faces":{"bamboo":0,"bat":1,"beast":2,"boar":3,"bug":4,"cyclope":5,"farmer":6,"flam2":7,"frog2":8,"giantfrog":9,"giantslime":10,"goldstatue":11,"herbal":12,"hunter":13,"knight":14,"knight_gold":15,"lizard":16,"lumber":17,"mage":18,"mole":19,"mouse":20,"mushroom":21,"ninja_green":22,"oldman":23,"oldwoman":24,"princess":25,"racoon":26,"ranger":27,"samurai":28,"shaman":29,"skeldemon":30,"skeleton":31,"slime_b":32,"slime_e":33,"slime_g":34,"smith":35,"sorc_orange":36,"sorcerer":37,"spider":38,"spider_y":39,"spirit":40,"statue":41,"sultan":42,"vampire":43,"wolf":44,"snake":45,"snake3":46,"reptile":47,"skull":48,"trex_g":49,"trex":50,"ybat":51,"mole2":52,"flam":53,"lizard2":54,"beast2":55,"larva":56,"dragon":57,"dragon_y":58,"eye":59,"goldracoon":60,"octo":61,"tengu_s":62,"samurai_r":63,"inspector":64,"camo_red":65,"noble":66,"child":67,"woman":68,"monk":69,"b_cyclop":70,"b_flam":71,"b_racoon":72,"b_samr":73,"b_samb":74,"b_tengu":75,"b_tengub":76,"b_spirit":77,"b_slime2":78},"faceCols":8,"skills":{"Alchemy":0,"Amulet":1,"Armor":2,"Arrow":3,"AttackUpgrade":4,"BookDarkness":5,"BookDeath":6,"BookFire":7,"BookIce":8,"BookLight":9,"BookPlant":10,"BookRock":11,"BookThunder":12,"BookWind":13,"Boot":14,"Camouflage":15,"Cook":16,"Counter":17,"Cut":18,"Death":19,"DefenseUpgrade":20,"Dish":21,"Downgrade":22,"Explosion":23,"Fireball":24,"Guard":25,"Harvest":26,"Heal":27,"Helmet":28,"Hook":29,"Interact":30,"Kunai":31,"LuckUpgrade":32,"MagicWeapon":33,"Mine":34,"Mist":35,"Money":36,"Moon":37,"Necromancy":38,"OrbDarkness":39,"OrbFire":40,"OrbLight":41,"OrbPlant":42,"OrbWater":43,"Permutation":44,"Plant":45,"Potion":46,"Punch":47,"Rain":48,"Repair":49,"Ring":50,"RockSpike":51,"Scroll":52,"Shuriken":53,"Sing":54,"Snow":55,"Sun":56,"Talk":57,"Upgrade":58,"Vision":59,"Water":60,"WaterCanon":61},"skillCols":12,"equip":{"Anvil":0,"ArmorCopper":1,"ArmorDark":2,"ArmorGold":3,"ArmorIron":4,"ArmorNinja":5,"ArmorNinjaCopper":6,"ArmorNinjaDark":7,"ArmorNinjaGold":8,"ArmorNinjaIron":9,"ArmorSamuraiBlack":10,"ArmorSamuraiBlue":11,"ArmorSamuraiIron":12,"ArmorSamuraiRed":13,"Arrow2":14,"Axe":15,"Bandage":16,"BandageBlood":17,"BandageGray":18,"BandageOld":19,"Belt":20,"BeltBlue":21,"BeltDark":22,"BeltLeather":23,"BeltPouch":24,"BeltPouchDark":25,"BeltPouchLeather":26,"BookDarkness":27,"BookDeath":28,"BookFire":29,"BookIce":30,"BookLight":31,"BookPlant":32,"BookRock":33,"BookThunder":34,"BookWind":35,"Boots":36,"BootsIron":37,"BootsLeather":38,"BootsWinged":39,"BraceletCopper":40,"BraceletDark":41,"BraceletGold":42,"BraceletIron":43,"BraceletPurple":44,"CapeDamaged":45,"CapeDark":46,"CapeGreen":47,"CapePatched":48,"CapeRed":49,"CapeYellow":50,"EarringPearlBlue":51,"EarringPearlBlueDouble":52,"EarringPearlRed":53,"EarringPearlRedDouble":54,"Fez":55,"FezBlue":56,"FezDark":57,"GauntletKnightCopper":58,"GauntletKnightDark":59,"GauntletKnightGold":60,"GauntletKnightIron":61,"GauntletSpikeCopper":62,"GauntletSpikeDark":63,"GauntletSpikeGold":64,"GauntletSpikeIron":65,"GemGreen":66,"GemPurple":67,"GemRed":68,"GemYellow":69,"GetaDark":70,"GetaWood":71,"GetaWoodClear":72,"GetaWood_ouro":73,"Glasses":74,"Gloves":75,"GlovesIron":76,"GlovesLeather":77,"GlovesYellow":78,"Hammer":79,"HatBrown":80,"HatDark":81,"HatDouli":82,"HatDouliBlue":83,"HatDouliBrown":84,"HatDouliDotted":85,"HatElfBlue":86,"HatElfDark":87,"HatElfGreen":88,"HatElfRed":89,"HatElfYellow":90,"HatRoundCopper":91,"HatRoundDark":92,"HatRoundGold":93,"HatRoundIron":94,"HatRoundRed":95,"HatTopDark":96,"HatTopGray":97,"HatTopWhite":98,"HatWitch":99,"HatWitchBlue":100,"HatWitchGray":101,"HatWitchRed":102,"HatWitch_areia":103,"HatWitch_fogo":104,"HeadbandBlue":105,"HeadbandDark":106,"HeadbandRed":107,"HeadbandWhite":108,"HelmetGladiatorCopper":109,"HelmetGladiatorDark":110,"HelmetGladiatorGold":111,"HelmetGladiatorIron":112,"HelmetHornCopper":113,"HelmetHornDark":114,"HelmetHornGold":115,"HelmetHornIron":116,"HelmetKnightCopper":117,"HelmetKnightDark":118,"HelmetKnightGold":119,"HelmetKnightIron":120,"HelmetRoundCopper":121,"HelmetRoundDark":122,"HelmetRoundGold":123,"HelmetRoundIron":124,"HelmetSamuraiBlue":125,"HelmetSamuraiDark":126,"HelmetSamuraiIron":127,"HelmetSamuraiRed":128,"HelmetSolidCopper":129,"HelmetSolidDark":130,"HelmetSolidGold":131,"HelmetSolidIron":132,"HelmetSpikeCopper":133,"HelmetSpikeDark":134,"HelmetSpikeGold":135,"HelmetSpikeIron":136,"Hoe":137,"HoodBlue":138,"HoodDark":139,"HoodGreen":140,"HoodLeather":141,"HoodNinjaBlue":142,"HoodNinjaDark":143,"HoodNinjaGreen":144,"HoodNinjaLeather":145,"HoodNinjaRed":146,"HoodNinjaWhite":147,"HoodNinjaYellow":148,"HoodRed":149,"HoodShinobiBlue":150,"HoodShinobiBrown":151,"HoodShinobiDark":152,"HoodShinobiGreen":153,"HoodShinobiRed":154,"HoodShinobiYellow":155,"HoodSnowBlue":156,"HoodSnowDark":157,"HoodSnowGreen":158,"HoodSnowLeather":159,"HoodSnowRed":160,"HoodSnowYellow":161,"HoodWhite":162,"HoodYellow":163,"Hook":164,"KimonoBlue":165,"KimonoDark":166,"KimonoGreen":167,"KimonoPurple":168,"KimonoWhite":169,"KimonoYellow":170,"Kunai":171,"MagicSword":172,"MagicSword_sombrio":173,"MaskFrog":174,"MaskFrogBlue":175,"MaskFrogDark":176,"MaskRaccoon":177,"MaskRaccoonDark":178,"MaskWolfRed":179,"MaskWolfWhite":180,"Mitten":181,"MittenBlue":182,"MittenGray":183,"MittenLeather":184,"PendantBlue":185,"PendantJewelCopper":186,"PendantJewelDark":187,"PendantJewelGold":188,"PendantJewelIron":189,"PendantJewelIron_areia":190,"PendantJewelIron_fogo":191,"PendantJewelPurple":192,"PendantKunai":193,"PendantWater":194,"Pickaxe":195,"PinCopper":196,"PinDark":197,"PinGold":198,"PinIron":199,"PinPurple":200,"PonchoBlue":201,"PonchoDamaged":202,"PonchoDark":203,"PonchoGreen":204,"PonchoRed":205,"Repair":206,"RingJewelCopper":207,"RingJewelDark":208,"RingJewelGold":209,"RingJewelIron":210,"RingJewelPurple":211,"RingPearlCopper":212,"RingPearlGold":213,"RingPearlIron":214,"RingPearlPurple":215,"RingShurikenCopper":216,"RingShurikenDark":217,"RingShurikenGold":218,"RingShurinkenIron":219,"RingSkullDark":220,"RingSkullGold":221,"RingSkullGreen":222,"RingSkullPurple":223,"RingSpikeBramble":224,"RingSpikeGold":225,"RingSpikeIron":226,"RingSpikeIron_cristal":227,"RingSpikeIron_fogo":228,"RingSpikeRed":229,"ScarfBlue":230,"ScarfDark":231,"ScarfGreen":232,"ScarfRed":233,"ScarfYellow":234,"Scythe":235,"Scythe_verde":236,"Shield":237,"ShoesBlack":238,"ShoesCopper":239,"ShoesGold":240,"ShoesIron":241,"ShoesNinja":242,"ShoesNinjaBlue":243,"ShoesNinjaGreen":244,"ShoesNinjaLeather":245,"ShoesNinjaRed":246,"ShoesNinjaYellow":247,"Shovel":248,"Shuriken2":249,"Sickle":250,"Sunglasses":251,"Sword":252,"Sword2":253,"TiaraCopper":254,"TiaraDark":255,"TiaraGold":256,"TiaraIron":257,"TiaraJewelCopper":258,"TiaraJewelDark":259,"TiaraJewelGold":260,"TiaraJewelIron":261,"TiaraJewelPurple":262,"TiaraPurple":263,"Tunic":264,"TunicDamaged":265,"TunicPurple":266,"TunicRed":267,"TunicYellow":268,"TurbanBlue":269,"TurbanDark":270,"TurbanWhite":271,"TurbanYellow":272,"WAxe":273,"WAxeTool":274,"WAxe_areia":275,"WAxe_fogo":276,"WBigSword":277,"WBigSword_fogo":278,"WBigSword_runico":279,"WBone":280,"WBook":281,"WBow":282,"WBow2":283,"WBow2_areia":284,"WBow2_cobre":285,"WBow2_ferro":286,"WBow2_fogo":287,"WBow2_ouro":288,"WBow2_runico":289,"WBow2_sombrio":290,"WBow2_verde":291,"WBow_cobre":292,"WBow_cristal":293,"WBow_ferro":294,"WBow_fogo":295,"WBow_prata":296,"WBow_sombrio":297,"WBow_verde":298,"WClub":299,"WClub_cobre":300,"WFishingRod":301,"WFork":302,"WHammer":303,"WHammer_ouro":304,"WKatana":305,"WKatana_ferro":306,"WKatana_fogo":307,"WLance":308,"WLance2":309,"WLance2_sombrio":310,"WLance_prata":311,"WMagicWand":312,"WMagicWand_cobre":313,"WMagicWand_cristal":314,"WMagicWand_fogo":315,"WMagicWand_ouro":316,"WMagicWand_sombrio":317,"WMagicWand_verde":318,"WNinjaku":319,"WNinjaku_verde":320,"WPickaxe":321,"WRapier":322,"WRapier_prata":323,"WSai":324,"WSai_sombrio":325,"WStick":326,"WStick_areia":327,"WStick_ferro":328,"WStick_osso":329,"WStick_verde":330,"WSword":331,"WSword2":332,"WSword2_cobre":333,"WSword2_sombrio":334,"WWhip":335,"WateringCan":336,"gem_ametista_0":337,"gem_ametista_1":338,"gem_ametista_2":339,"gem_esmeralda_0":340,"gem_esmeralda_1":341,"gem_esmeralda_2":342,"gem_rubi_0":343,"gem_rubi_1":344,"gem_rubi_2":345,"gem_safira_0":346,"gem_safira_1":347,"gem_safira_2":348,"gem_topazio_0":349,"gem_topazio_1":350,"gem_topazio_2":351},"equipCols":16}};
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = '49f6d6d7';
+const BUILD = '488414cc';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -48,6 +48,7 @@ function iconURL(name, scale = 3) {
   if (typeof name === 'string' && name.indexOf(':') > 1) { // retratos e ícones de habilidade do Ninja Adventure
     if (name.startsWith('face:')) return faceURL(name.slice(5), 1);
     if (name.startsWith('sk:')) return skillURL(name.slice(3), 2);
+    if (name.startsWith('eq:')) return equipURL(name.slice(3), 2);
   }
   const k = name + '@' + scale;
   if (iconCache[k]) return iconCache[k];
@@ -171,12 +172,12 @@ function itm(id, name, icon, cat, value, extra) { ITEMS[id] = Object.assign({ id
   ['tabua', 'Tábua', 'tabua', 6], ['tabua_carvalho', 'Tábua de Carvalho', 'tabua_carvalho', 14], ['tabua_escura', 'Tábua Escura', 'tabua_antiga', 24], ['tabua_antiga', 'Tábua Antiga', 'tabua_antiga', 36],
   ['pedra', 'Pedra', 'min_pedra', 1], ['cobre', 'Minério de Cobre', 'min_cobre', 4], ['ferro', 'Minério de Ferro', 'min_ferro', 8], ['prata', 'Minério de Prata', 'min_prata', 14], ['cristal', 'Cristal Bruto', 'min_cristal', 20], ['runico', 'Minério Rúnico', 'min_runico', 30],
   ['lingote_cobre', 'Lingote de Cobre', 'lingote_cobre', 10], ['lingote_ferro', 'Lingote de Ferro', 'lingote_ferro', 20], ['lingote_prata', 'Lingote de Prata', 'lingote_prata', 34], ['lingote_runico', 'Lingote Rúnico', 'lingote_runico', 75],
-  ['algodao', 'Algodão', 'algodao', 3], ['linho', 'Linho', 'linho', 6], ['teia', 'Fio de Teia', 'teia', 8], ['ectoplasma', 'Ectoplasma', 'ectoplasma', 22],
+  ['algodao', 'Algodão', 'algodao', 3], ['linho', 'Linho', 'linho', 6], ['teia', 'Fio de Teia', 'teia', 8],
   ['tecido_algodao', 'Tecido de Algodão', 'tecido_algodao', 11], ['tecido_linho', 'Tecido de Linho', 'tecido_linho', 22], ['tecido_seda', 'Seda de Aranha', 'tecido_seda', 40], ['tecido_sombrio', 'Tecido Sombrio', 'tecido_sombrio', 80],
   ['couro_cru', 'Couro Cru', 'couro_cru', 3], ['pele_lobo', 'Pele de Lobo', 'couro_lobo', 6], ['escama', 'Escama de Crocodilo', 'escama', 12],
   ['couro', 'Couro Curtido', 'couro', 9], ['couro_lobo', 'Couro de Lobo', 'couro_lobo', 18], ['couro_escama', 'Couro de Escama', 'couro_escama', 36], ['couro_sombra', 'Couro Sombrio', 'peito_sombra', 85],
-  ['gel', 'Gel de Gosma', 'gel', 2], ['presa', 'Presa de Javali', 'po_osso', 4], ['ferrao', 'Ferrão de Vespa', 'ferrao', 4], ['cera', 'Favo de Cera', 'cera', 5],
-  ['presa_lobo', 'Presa de Lobo', 'po_osso', 7], ['esporo', 'Esporo Brilhante', 'esporo', 7], ['seiva', 'Seiva Viva', 'seiva', 9], ['asa', 'Asa de Morcego', 'asa', 8],
+  ['gel', 'Gel de Gosma', 'gel', 2], ['presa', 'Presa', 'presa', 5], ['ferrao', 'Ferrão de Vespa', 'ferrao', 4], ['cera', 'Favo de Cera', 'cera', 5],
+  ['esporo', 'Esporo Brilhante', 'esporo', 7], ['seiva', 'Seiva Viva', 'seiva', 9], ['asa', 'Asa de Morcego', 'asa', 8],
   ['nucleo', 'Núcleo de Pedra', 'nucleo', 15], ['cristal_lodo', 'Cristal de Lodo', 'cristal_lodo', 14], ['olho_bruxa', 'Olho de Bruxa', 'olho_bruxa', 20], ['po_osso', 'Pó de Osso', 'po_osso', 8],
   ['essencia_sombria', 'Essência Sombria', 'essencia_sombria', 30], ['cristal_mana', 'Cristal de Mana', 'gema_azul', 25],
   ['coroa_gosma', 'Coroa da Gosma', 'coroa', 120], ['glandula', 'Glândula da Mãe-Aranha', 'glandula', 150], ['coracao_golem', 'Coração de Golem', 'coracao_golem', 220], ['olho_mae', 'Olho da Bruxa-Mãe', 'olho_bruxa', 260], ['filacterio', 'Filactério', 'filacterio', 400], ['essencia_antiga', 'Essência Antiga', 'essencia_antiga', 300]
@@ -236,13 +237,18 @@ const GEAR = {};
 const TIERLV = [1, 3, 8, 14, 20, 25];
 const WNAMES = {
   esp: ['Espada Velha', 'Espada de Cobre', 'Espada de Ferro', 'Espada de Prata', 'Montante Rúnico', 'Lâmina do Lich'],
-  mag: ['Cajado de Aprendiz', 'Cajado de Gosma', 'Cajado Esporento', 'Cajado de Cristal', 'Cajado Sombrio', 'Cetro do Lich'],
-  arq: ['Arco Simples', 'Arco de Cobre', 'Arco Lupino', 'Arco de Escamas', 'Arco Sombrio', 'Arco do Lich']
+  mag: ['Cajado de Aprendiz', 'Cajado de Cobre', 'Cajado Druídico', 'Cajado de Cristal', 'Cajado Sombrio', 'Cetro do Lich'],
+  arq: ['Arco Simples', 'Arco de Freixo', 'Arco do Caçador', 'Arco de Escamas', 'Arco Sombrio', 'Arco do Lich']
 };
-const WICON = { esp: ['D:104', 'D:104', 'D:105', 'D:106', 'D:107', 'D:107'], mag: ['D:129', 'D:129', 'D:130', 'D:130', 'D:129', 'D:130'], arq: ['T:118', 'T:118', 'T:118', 'T:118', 'T:118', 'T:118'] };
+/* ícones 24x24 do pacote completo, um por tier, com a cor do material (ajuste 10/12/2026, item 6) */
+const WICON = {
+  esp: ['eq:WSword', 'eq:WSword2_cobre', 'eq:WSword2', 'eq:WRapier_prata', 'eq:WBigSword_runico', 'eq:MagicSword_sombrio'],
+  mag: ['eq:WStick', 'eq:WMagicWand_cobre', 'eq:WStick_verde', 'eq:WMagicWand_cristal', 'eq:WMagicWand_sombrio', 'eq:WMagicWand_ouro'],
+  arq: ['eq:WBow', 'eq:WBow2', 'eq:WBow_ferro', 'eq:WBow2_verde', 'eq:WBow2_sombrio', 'eq:WBow2_runico']
+};
 const WCOST = {
-  esp: [null, { lingote_cobre: 3, tabua: 1 }, { lingote_ferro: 4, tabua_carvalho: 1, couro: 1 }, { lingote_prata: 4, tabua_carvalho: 2, presa_lobo: 3 }, { lingote_runico: 4, tabua_escura: 2, nucleo: 3 }, { lingote_runico: 6, essencia_antiga: 2, filacterio: 1 }],
-  mag: [null, { tabua: 2, gel: 6 }, { tabua_carvalho: 2, esporo: 5, lingote_cobre: 1 }, { tabua_carvalho: 2, cristal_lodo: 4, lingote_prata: 1 }, { tabua_escura: 2, essencia_sombria: 3, cristal: 3 }, { tabua_antiga: 3, essencia_antiga: 2, filacterio: 1 }],
+  esp: [null, { lingote_cobre: 3, tabua: 1 }, { lingote_ferro: 4, tabua_carvalho: 1, couro: 1 }, { lingote_prata: 4, tabua_carvalho: 2, presa: 3 }, { lingote_runico: 4, tabua_escura: 2, nucleo: 3 }, { lingote_runico: 6, essencia_antiga: 2, filacterio: 1 }],
+  mag: [null, { tabua: 2, lingote_cobre: 1, gel: 4 }, { tabua_carvalho: 2, esporo: 5, lingote_cobre: 1 }, { tabua_carvalho: 2, cristal_lodo: 4, lingote_prata: 1 }, { tabua_escura: 2, essencia_sombria: 3, cristal: 3 }, { tabua_antiga: 3, essencia_antiga: 2, filacterio: 1 }],
   arq: [null, { tabua: 2, couro: 1, algodao: 3 }, { tabua_carvalho: 2, couro_lobo: 1, teia: 3 }, { tabua_carvalho: 3, couro_escama: 2, lingote_ferro: 1 }, { tabua_escura: 3, couro_escama: 2, lingote_prata: 2 }, { tabua_antiga: 3, essencia_antiga: 2, filacterio: 1 }]
 };
 const WGOLD = [0, 15, 60, 150, 320, 600];
@@ -264,6 +270,12 @@ const ARMOR = {
     mats: [null, 'tecido_algodao', 'tecido_linho', 'tecido_seda', 'tecido_sombrio', 'olho_mae'], names: ['', 'de Algodão', 'de Linho', 'de Seda', 'Sombrio', 'Lendário'], icon: ['', 'algodao', 'linho', 'seda', 'sombrio', 'sombrio'],
     pieces: { cabeca: ['Chapéu', 'chapeu_', .3], corpo: ['Túnica', 'tunica_', .5], pes: ['Sapatos', 'botas_', .2] }, station: 'bancada', extra: 'linho' }
 };
+/* ícone por família, peça e tier: cada tier com desenho ou cor própria */
+const ARMOR_ICON = {
+  placas: { cabeca: ['', 'HelmetKnightCopper', 'HelmetKnightIron', 'HelmetSolidIron', 'HelmetHornDark', 'HelmetHornGold'], corpo: ['', 'ArmorCopper', 'ArmorIron', 'ArmorSamuraiIron', 'ArmorDark', 'ArmorGold'], pes: ['', 'ShoesCopper', 'ShoesIron', 'BootsIron', 'ShoesBlack', 'ShoesGold'] },
+  couro: { cabeca: ['', 'HoodLeather', 'HoodShinobiBrown', 'HoodShinobiGreen', 'HoodShinobiDark', 'HoodNinjaYellow'], corpo: ['', 'ArmorNinja', 'ArmorNinjaCopper', 'ArmorNinjaIron', 'ArmorNinjaDark', 'ArmorNinjaGold'], pes: ['', 'BootsLeather', 'ShoesNinjaLeather', 'ShoesNinjaGreen', 'ShoesNinja', 'BootsWinged'] },
+  tecido: { cabeca: ['', 'HatBrown', 'HatWitch', 'HatWitchBlue', 'HatDark', 'HatWitchRed'], corpo: ['', 'KimonoWhite', 'KimonoYellow', 'KimonoBlue', 'KimonoDark', 'KimonoPurple'], pes: ['', 'GetaWood', 'GetaWoodClear', 'ShoesNinjaBlue', 'GetaDark', 'GetaWood_ouro'] }
+};
 for (const [ak, A] of Object.entries(ARMOR)) {
   for (let t = 1; t <= 5; t++) {
     for (const [slot, [pn, ipre, w]] of Object.entries(A.pieces)) {
@@ -271,20 +283,20 @@ for (const [ak, A] of Object.entries(ARMOR)) {
       const main = A.mats[t], n = slot === 'corpo' ? 5 : slot === 'cabeca' ? 3 : 2;
       const cost = t === 5 ? { [main]: 1, lingote_runico: n, essencia_antiga: 1 } : { [main]: n };
       if (t < 5 && slot !== 'cabeca') cost[A.extra] = slot === 'corpo' ? 2 : 1;
-      const icon = ipre + (ak === 'placas' ? A.icon[t] : ak === 'couro' ? A.icon[t] : A.icon[t]);
+      const icon = 'eq:' + ARMOR_ICON[ak][slot][t];
       GEAR[`${ak}_${slot}_${t}`] = { name: `${pn} ${A.names[t]}`, icon, slot, cls: A.cls, tier: t, lvl: TIERLV[t], st, cost, gold: Math.round(WGOLD[t] * w * 1.4), station: A.station, mat: main };
     }
   }
 }
 [
-  ['anel_gosma', 'Anel de Gosma', 'anel_verde', 'anel', 1, { hp: 15, mpr: .3 }, { gel: 6, lingote_cobre: 1 }, 15],
-  ['amu_javali', 'Amuleto do Javali', 'amuleto_rubi', 'amuleto', 4, { atk: 4, crit: .02 }, { presa: 4, lingote_cobre: 1 }, 30],
-  ['anel_esporo', 'Anel de Esporo', 'anel_roxo', 'anel', 8, { atkm: 6, mp: 20 }, { esporo: 5, lingote_ferro: 1 }, 60],
-  ['amu_lupino', 'Amuleto Lupino', 'amuleto_azul', 'amuleto', 10, { atk: 8, crit: .03, spd: .03 }, { presa_lobo: 5, lingote_ferro: 2 }, 90],
-  ['anel_cristal', 'Anel de Cristal', 'anel_azul', 'anel', 14, { res: 10, atkm: 10 }, { cristal: 3, lingote_prata: 2 }, 150],
-  ['amu_brejo', 'Amuleto do Brejo', 'amuleto_verde', 'amuleto', 18, { hp: 60, res: 8, def: 6 }, { olho_bruxa: 2, lingote_prata: 2 }, 220],
-  ['anel_runico', 'Anel Rúnico', 'anel_ouro', 'anel', 22, { atk: 12, atkm: 12 }, { lingote_runico: 2, essencia_sombria: 2 }, 320],
-  ['amu_antigo', 'Amuleto Antigo', 'amuleto_ouro', 'amuleto', 25, { atk: 10, atkm: 10, hp: 80, crit: .04 }, { essencia_antiga: 2, filacterio: 1, lingote_runico: 2 }, 500]
+  ['anel_gosma', 'Anel do Aprendiz', 'eq:RingPearlCopper', 'anel', 1, { hp: 15, mpr: .3 }, { gel: 6, lingote_cobre: 1 }, 15],
+  ['amu_javali', 'Amuleto do Javali', 'eq:PendantJewelCopper', 'amuleto', 4, { atk: 4, crit: .02 }, { presa: 4, lingote_cobre: 1 }, 30],
+  ['anel_esporo', 'Anel de Esporo', 'eq:RingSpikeBramble', 'anel', 8, { atkm: 6, mp: 20 }, { esporo: 5, lingote_ferro: 1 }, 60],
+  ['amu_lupino', 'Amuleto Lupino', 'eq:PendantJewelIron', 'amuleto', 10, { atk: 8, crit: .03, spd: .03 }, { presa: 5, lingote_ferro: 2 }, 90],
+  ['anel_cristal', 'Anel de Cristal', 'eq:RingSpikeIron_cristal', 'anel', 14, { res: 10, atkm: 10 }, { cristal: 3, lingote_prata: 2 }, 150],
+  ['amu_brejo', 'Amuleto do Brejo', 'eq:PendantWater', 'amuleto', 18, { hp: 60, res: 8, def: 6 }, { olho_bruxa: 2, lingote_prata: 2 }, 220],
+  ['anel_runico', 'Anel Rúnico', 'eq:RingJewelPurple', 'anel', 22, { atk: 12, atkm: 12 }, { lingote_runico: 2, essencia_sombria: 2 }, 320],
+  ['amu_antigo', 'Amuleto Antigo', 'eq:PendantJewelGold', 'amuleto', 25, { atk: 10, atkm: 10, hp: 80, crit: .04 }, { essencia_antiga: 2, filacterio: 1, lingote_runico: 2 }, 500]
 ].forEach(([k, name, icon, slot, lvl, st, cost, gold]) => { GEAR[k] = { name, icon, slot, tier: Math.min(5, Math.ceil(lvl / 5)), lvl, st, cost, gold, station: 'forja', mat: Object.keys(cost)[0] }; });
 
 /* ---------- ferramentas ---------- */
@@ -296,7 +308,7 @@ const TOOLS = {
 };
 const TOOL_COST = { 2: { lingote_ferro: 3, tabua: 2 }, 3: { lingote_prata: 3, tabua_carvalho: 2 } };
 /* Esfolar no corpo (ajuste 6/12/2026, item 8): couro principal e o extra do nível 10 */
-const HIDE = { rato: ['couro_cru'], javali: ['couro_cru', 'presa'], toupeira: ['couro_cru'], lobo: ['pele_lobo', 'presa_lobo'], lobo_alfa: ['pele_lobo', 'presa_lobo'], croc: ['escama'] };
+const HIDE = { rato: ['couro_cru'], javali: ['couro_cru', 'presa'], toupeira: ['couro_cru'], lobo: ['pele_lobo', 'presa'], lobo_alfa: ['pele_lobo', 'presa'], croc: ['escama'] };
 const PROFS = { lenhador: 'Lenhador', mineracao: 'Mineração', coleta: 'Coleta', pesca: 'Pesca', esfolar: 'Esfolar', forja: 'Ferreiro', culinaria: 'Culinária' };
 /* marcos das profissões (níveis 5, 10, 15 e 20) — ajuste 6/12/2026, item 5 */
 const PROF_MS = {
@@ -328,7 +340,7 @@ rec('tabua_escura', 'serraria', 'tabua_escura', { madeira_escura: 2 }, { lvl: 12
 rec('lingote_cobre', 'fornalha', 'lingote_cobre', { cobre: 2 }); rec('lingote_ferro', 'fornalha', 'lingote_ferro', { ferro: 2, pedra: 1 }, { lvl: 6 });
 rec('lingote_prata', 'fornalha', 'lingote_prata', { prata: 2 }, { lvl: 10 }); rec('lingote_runico', 'fornalha', 'lingote_runico', { runico: 2, cristal: 1 }, { lvl: 18 });
 rec('tecido_algodao', 'tear', 'tecido_algodao', { algodao: 3 }); rec('tecido_linho', 'tear', 'tecido_linho', { linho: 3 }, { lvl: 5 });
-rec('tecido_seda', 'tear', 'tecido_seda', { teia: 4 }, { lvl: 9 }); rec('tecido_sombrio', 'tear', 'tecido_sombrio', { ectoplasma: 2, tecido_seda: 1 }, { lvl: 16 });
+rec('tecido_seda', 'tear', 'tecido_seda', { teia: 4 }, { lvl: 9 }); rec('tecido_sombrio', 'tear', 'tecido_sombrio', { essencia_sombria: 2, tecido_seda: 1 }, { lvl: 16 });
 rec('couro', 'curtume', 'couro', { couro_cru: 2 }); rec('couro_lobo', 'curtume', 'couro_lobo', { pele_lobo: 2 }, { lvl: 5 });
 rec('couro_escama', 'curtume', 'couro_escama', { escama: 2 }, { lvl: 12 }); rec('couro_sombra', 'curtume', 'couro_sombra', { couro_escama: 1, essencia_sombria: 1 }, { lvl: 18 });
 rec('pocao_vida', 'alquimia', 'pocao_vida', { gel: 2, erva_doce: 1 }); rec('pocao_energia', 'alquimia', 'pocao_energia', { gel: 2, fruta: 1 });
@@ -348,8 +360,8 @@ const MOBS = {
   javali: { name: 'Javali', spr: 'javali', hp: 45, atk: 9, def: 3, res: 1, spd: 38, rng: 14, aggro: 90, cd: 1.6, wind: .5, xp: 1.3, gold: 1.2, ai: 'charge', beast: 1, enrage: 1, drops: [['couro_cru', .7, 1, 2], ['presa', .5, 1, 1], ['carne_javali', .6, 1, 2]], tip: 'Investida em linha. Se bater numa árvore ou pedra, fica atordoado.' },
   vespa: { name: 'Vespa-do-campo', spr: 'vespa', hp: 18, atk: 5, def: 1, res: 1, spd: 68, fly: 1, rng: 12, aggro: 100, cd: 1.3, wind: .3, xp: .8, gold: .8, ai: 'swarm', poison: 1, drops: [['ferrao', .6, 1, 1], ['mel', .08, 1, 1]], tip: 'Ferroadas acumulam veneno. Destrua o ninho primeiro.' },
   ninho: { name: 'Ninho de Vespas', spr: 'ninho', hp: 90, atk: 0, def: 4, res: 4, spd: 0, rng: 0, aggro: 0, cd: 6, wind: 0, xp: 2, gold: 2, ai: 'nest', static: 1, drops: [['cera', .9, 1, 2], ['mel', .7, 1, 2]], tip: 'Gera vespas sem parar enquanto existir.' },
-  lobo: { name: 'Lobo Cinzento', spr: 'lobo', hp: 40, atk: 9, def: 3, res: 2, spd: 58, rng: 14, aggro: 110, cd: 1.2, wind: .35, xp: 1.2, gold: 1, ai: 'pack', beast: 1, enrage: 1, drops: [['pele_lobo', .7, 1, 2], ['presa_lobo', .45, 1, 1], ['carne_lobo', .6, 1, 1]], tip: 'Caça em matilha. O Alfa uiva para fortalecer os outros.' },
-  lobo_alfa: { name: 'Lobo Alfa', spr: 'lobo_alfa', scale: 1.25, hp: 80, atk: 12, def: 4, res: 3, spd: 60, rng: 16, aggro: 120, cd: 1.3, wind: .4, xp: 2.2, gold: 2, ai: 'pack', alpha: 1, beast: 1, enrage: 1, drops: [['pele_lobo', .9, 2, 3], ['presa_lobo', .7, 1, 2], ['carne_lobo', .8, 1, 2]], tip: 'Uiva para fortalecer a matilha. Interrompa o uivo com golpes.' },
+  lobo: { name: 'Lobo Cinzento', spr: 'lobo', hp: 40, atk: 9, def: 3, res: 2, spd: 58, rng: 14, aggro: 110, cd: 1.2, wind: .35, xp: 1.2, gold: 1, ai: 'pack', beast: 1, enrage: 1, drops: [['pele_lobo', .7, 1, 2], ['presa', .45, 1, 1], ['carne_lobo', .6, 1, 1]], tip: 'Caça em matilha. O Alfa uiva para fortalecer os outros.' },
+  lobo_alfa: { name: 'Lobo Alfa', spr: 'lobo_alfa', scale: 1.25, hp: 80, atk: 12, def: 4, res: 3, spd: 60, rng: 16, aggro: 120, cd: 1.3, wind: .4, xp: 2.2, gold: 2, ai: 'pack', alpha: 1, beast: 1, enrage: 1, drops: [['pele_lobo', .9, 2, 3], ['presa', .7, 1, 2], ['carne_lobo', .8, 1, 2]], tip: 'Uiva para fortalecer a matilha. Interrompa o uivo com golpes.' },
   cogumelo: { name: 'Cogumelo Esporento', spr: 'cogumelo', hp: 38, atk: 8, dmg: 'mag', def: 2, res: 4, spd: 22, rng: 90, aggro: 120, cd: 2.4, wind: .6, xp: 1.2, gold: 1, ai: 'spore', ranged: 1, weak: ['fogo'], drops: [['esporo', .8, 1, 2], ['cogumelo', .5, 1, 2]], tip: 'Esporos deixam uma nuvem de lentidão. Explode ao morrer.' },
   aranha: { name: 'Aranha do Bosque', spr: 'D:122', hp: 36, atk: 8, def: 2, res: 2, spd: 48, rng: 12, aggro: 110, cd: 1.4, wind: .4, xp: 1.2, gold: 1, ai: 'spider', poison: 1, beast: 1, drops: [['teia', .8, 1, 2]], tip: 'Lança teia que prende. Esquive para escapar.' },
   toco: { name: 'Bambu Vivo', spr: 'toco', hp: 70, atk: 11, def: 6, res: 2, spd: 24, rng: 16, aggro: 24, cd: 2, wind: .8, xp: 1.6, gold: 1.4, ai: 'ambush', weak: ['fogo'], drops: [['seiva', .8, 1, 1], ['carvalho', .6, 1, 2]], tip: 'Disfarça-se de bambu no Bosque. Desconfie de um bambu solto no meio da mata.' },
@@ -361,10 +373,10 @@ const MOBS = {
   sapo: { name: 'Sapo-língua', spr: 'sapo', hp: 45, atk: 10, def: 3, res: 3, spd: 32, rng: 14, aggro: 110, cd: 2.2, wind: .6, xp: 1.4, gold: 1.2, ai: 'pull', beast: 1, drops: [['perna_sapo', .7, 1, 2]], tip: 'Puxa você com a língua para o meio do grupo.' },
   bruxa: { name: 'Bruxa do Brejo', spr: 'bruxa', hp: 50, atk: 10, dmg: 'mag', def: 2, res: 8, spd: 36, rng: 100, aggro: 130, cd: 2.4, wind: .6, xp: 1.8, gold: 1.8, ai: 'healer', ranged: 1, drops: [['olho_bruxa', .5, 1, 1], ['essencia_sombria', .1, 1, 1]], tip: 'Cura os aliados. Interrompa ou derrote primeiro.' },
   croc: { name: 'Crocodilo', spr: 'croc', scale: 1.15, hp: 70, atk: 13, def: 7, res: 2, spd: 34, rng: 16, aggro: 100, cd: 1.8, wind: .5, xp: 1.6, gold: 1.4, ai: 'submerge', beast: 1, drops: [['escama', .7, 1, 2]], tip: 'Submerge (fica invulnerável) e dá o bote.' },
-  wisp: { name: 'Fogo-fátuo', spr: 'wisp', hp: 30, atk: 10, dmg: 'mag', def: 2, res: 10, spd: 50, fly: 1, rng: 100, aggro: 130, cd: 2, wind: .5, xp: 1.4, gold: 1.2, ai: 'wisp', ranged: 1, physRes: .5, weak: ['gelo'], night: 1, drops: [['ectoplasma', .6, 1, 1], ['essencia_sombria', .08, 1, 1]], tip: 'Teleporta e dispara magia. Etéreo: dano físico pela metade. Mais forte à noite.' },
+  wisp: { name: 'Fogo-fátuo', spr: 'wisp', hp: 30, atk: 10, dmg: 'mag', def: 2, res: 10, spd: 50, fly: 1, rng: 100, aggro: 130, cd: 2, wind: .5, xp: 1.4, gold: 1.2, ai: 'wisp', ranged: 1, physRes: .5, weak: ['gelo'], night: 1, drops: [['essencia_sombria', .6, 1, 1]], tip: 'Teleporta e dispara magia. Etéreo: dano físico pela metade. Mais forte à noite.' },
   esq_escudo: { name: 'Esqueleto Escudeiro', spr: 'esq_escudo', hp: 60, atk: 12, def: 10, res: 4, spd: 32, rng: 14, aggro: 110, cd: 1.6, wind: .5, xp: 1.6, gold: 1.4, ai: 'shield', drops: [['po_osso', .7, 1, 2], ['ferro', .3, 1, 1]], tip: 'Bloqueia ataques de frente. Ataque pelas costas ou quebre a guarda.' },
   esq_arco: { name: 'Esqueleto Arqueiro', spr: 'esq_arco', hp: 40, atk: 11, def: 4, res: 3, spd: 38, rng: 120, aggro: 140, cd: 2, wind: .5, xp: 1.4, gold: 1.2, ai: 'archer', ranged: 1, drops: [['po_osso', .7, 1, 1], ['madeira_antiga', .3, 1, 1]], tip: 'Mantém distância e mira antes de atirar.' },
-  espectro: { name: 'Espectro', spr: 'espectro', hp: 45, atk: 11, dmg: 'mag', def: 2, res: 8, spd: 44, fly: 1, rng: 14, aggro: 120, cd: 1.5, wind: .4, xp: 1.6, gold: 1.4, ai: 'phase', drops: [['ectoplasma', .7, 1, 2]], tip: 'Fica intangível de tempos em tempos: só dano mágico o atinge.' },
+  espectro: { name: 'Espectro', spr: 'espectro', hp: 45, atk: 11, dmg: 'mag', def: 2, res: 8, spd: 44, fly: 1, rng: 14, aggro: 120, cd: 1.5, wind: .4, xp: 1.6, gold: 1.4, ai: 'phase', drops: [['essencia_sombria', .7, 1, 2]], tip: 'Fica intangível de tempos em tempos: só dano mágico o atinge.' },
   necro: { name: 'Necromante', spr: 'D:111', hp: 55, atk: 12, dmg: 'mag', def: 3, res: 10, spd: 32, rng: 110, aggro: 140, cd: 2.6, wind: .6, xp: 2, gold: 2, ai: 'necro', ranged: 1, drops: [['essencia_sombria', .5, 1, 1], ['po_osso', .5, 1, 2]], tip: 'Revive esqueletos caídos. Prioridade máxima.' },
   ciclope: { name: 'Ciclope Errante', spr: 'D:109', scale: 1.6, hp: 200, atk: 16, def: 8, res: 4, spd: 34, rng: 18, aggro: 120, cd: 1.8, wind: .7, xp: 8, gold: 10, ai: 'charge', rare: 1, enrage: 1, drops: [['cristal_mana', 1, 1, 2], ['essencia_antiga', .15, 1, 1], ['nucleo', .6, 1, 2]], tip: 'Raro. Investidas poderosas.' },
   demonio: { name: 'Demônio Rubro', spr: 'D:110', scale: 1.5, hp: 260, atk: 20, dmg: 'mag', def: 8, res: 12, spd: 40, rng: 16, aggro: 120, cd: 1.6, wind: .6, xp: 10, gold: 14, ai: 'melee', burnHit: 1, rare: 1, enrage: 1, drops: [['essencia_sombria', 1, 2, 3], ['essencia_antiga', .3, 1, 1]], tip: 'Raro. Golpes que queimam.' },
@@ -575,6 +587,7 @@ function loadArt(scene) {
   }
   scene.load.spritesheet('faces', 'assets/faces.png', { frameWidth: 38, frameHeight: 38 });
   scene.load.image('skills', 'assets/skills.png');
+  scene.load.image('equip', 'assets/equip.png'); // ícones 24x24 de equipamento e gemas (pacote completo, dez/2026)
 }
 function makeAnims(scene) {
   const A = scene.anims;
@@ -584,6 +597,7 @@ function makeAnims(scene) {
       for (let d = 0; d < 4; d++) if (!A.exists(k + '_w' + d)) A.create({ key: k + '_w' + d, frames: [...Array(rows)].map((_, r) => ({ key: k, frame: r * 4 + d })), frameRate: 8, repeat: -1 });
     } else if (a.kind === 'animal') { if (!A.exists(k + '_w')) A.create({ key: k + '_w', frames: A.generateFrameNumbers(k, { start: 0, end: 1 }), frameRate: 7, repeat: -1 }); }
     else if (a.kind === 'boss') { if (!A.exists(k + '_i')) A.create({ key: k + '_i', frames: A.generateFrameNumbers(k, { start: 0, end: Math.round(a.w / a.fw) - 1 }), frameRate: 7, repeat: -1 }); }
+    else if (a.kind === 'bossx') { if (!A.exists(k + '_a')) A.create({ key: k + '_a', frames: A.generateFrameNumbers(k, { start: 0, end: Math.max(0, Math.round(a.w / a.fw) - 1) }), frameRate: /_walk$/.test(k) ? 8 : 10, repeat: /_walk$/.test(k) ? -1 : 0 }); }
     else if (a.kind === 'fx' && !A.exists(k)) {
       A.create({ key: k, frames: A.generateFrameNumbers(k, { start: 0, end: a.n - 1 }), frameRate: 18, repeat: 0 });
       if (a.n > 1) A.create({ key: k + '_loop', frames: A.generateFrameNumbers(k, { start: 0, end: a.n - 1 }), frameRate: 12, repeat: -1 });
@@ -610,7 +624,34 @@ function animate(s, dir, moving, pose) {
     if (s.amode !== 'w') { s.play(k + '_w'); s.amode = 'w'; }
     s.anims.timeScale = moving ? 1.4 : .35;
     if (dir === 2) s.setFlipX(true); else if (dir === 3) s.setFlipX(false);
-  } else if (kind === 'boss') { s.anims.timeScale = moving ? 1.3 : 1; if (dir === 3) s.setFlipX(true); else if (dir === 2) s.setFlipX(false); }
+  } else if (kind === 'boss') {
+    if (s.bpose) return; // pose especial em andamento (ataque, pulo, golpe)
+    const alt = NAJ.actors[k].alt || {}, an = moving && alt.walk ? alt.walk + '_a' : k + '_i';
+    if (s.amode !== an) { s.play(an, true); s.amode = an; }
+    s.anims.timeScale = moving && !alt.walk ? 1.3 : 1; if (dir === 3) s.setFlipX(true); else if (dir === 2) s.setFlipX(false);
+  }
+}
+/* pose de chefe com folha própria (atk, jump, charge, hit, trans...). Folhas com lado (atkl/atkr) escolhem pelo rumo.
+   ms: duração mínima (para poses que devem segurar o último quadro, como o pulo). Ao terminar volta ao normal. */
+function bossPose(s, pose, ms) {
+  if (!s || !s.active || s.akind !== 'boss') return false;
+  const alt = NAJ.actors[s.akey].alt || {}; let key = alt[pose], flip = null;
+  if (!key && (alt[pose + 'l'] || alt[pose + 'r'])) { const right = s.adir === 3; key = alt[pose + (right ? 'r' : 'l')] || alt[pose + 'l']; flip = !alt[pose + (right ? 'r' : 'l')] && right; }
+  if (!key || !s.scene || !s.scene.anims.exists(key + '_a')) return false;
+  s.bpose = pose; s.amode = 'x' + pose; if (flip !== null) s.setFlipX(flip);
+  s.play(key + '_a', true);
+  const end = () => { if (!s.active || s.bpose !== pose) return; s.bpose = null; s.amode = ''; animate(s, s.adir, false); };
+  if (ms) s.scene.time.delayedCall(ms, end); else s.once('animationcomplete', end);
+  return true;
+}
+/* ícone 24x24 de equipamento (folha 'equip' do pacote completo) */
+const eqCache = {};
+function equipURL(name, scale = 2) {
+  const k = name + scale; if (eqCache[k]) return eqCache[k];
+  const i = NAJ.equip && NAJ.equip[name]; if (i === undefined || !G.equipImg) return '';
+  const c = document.createElement('canvas'); c.width = c.height = 24 * scale; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  x.drawImage(G.equipImg, (i % NAJ.equipCols) * 24, Math.floor(i / NAJ.equipCols) * 24, 24, 24, 0, 0, 24 * scale, 24 * scale);
+  return (eqCache[k] = c.toDataURL());
 }
 /* efeito animado que se destrói ao terminar */
 function fxPlay(key, x, y, o = {}) {
@@ -712,7 +753,7 @@ const GEMS = {
 const GEM_TIER = ['Lascado', '', 'Perfeito'];
 const gemId = (type, t) => `gema_${type}_${t}`;
 for (const [k, g] of Object.entries(GEMS)) for (let t = 0; t < 3; t++)
-  itm(gemId(k, t), `${g.name}${GEM_TIER[t] ? ' ' + (t === 0 ? (k === 'esmeralda' || k === 'safira' || k === 'ametista' ? 'Lascada' : 'Lascado') : (k === 'esmeralda' || k === 'safira' || k === 'ametista' ? 'Perfeita' : 'Perfeito')) : ''}`, g.icon, 'gem', [30, 90, 260][t], { gem: k, gt: t, desc: 'Encaixe numa arma ou armadura na Joalheria.' });
+  itm(gemId(k, t), `${g.name}${GEM_TIER[t] ? ' ' + (t === 0 ? (k === 'esmeralda' || k === 'safira' || k === 'ametista' ? 'Lascada' : 'Lascado') : (k === 'esmeralda' || k === 'safira' || k === 'ametista' ? 'Perfeita' : 'Perfeito')) : ''}`, `eq:gem_${k}_${t}`, 'gem', [30, 90, 260][t], { gem: k, gt: t, desc: 'Encaixe numa arma ou armadura na Joalheria.' });
 itm('pedra_protecao', 'Pedra de Proteção', 'i_Rock', 'mat', 120, { desc: 'Garante o sucesso de um aprimoramento (e evita perder nível do +8 em diante).' });
 itm('fragmento_reliquia', 'Fragmento de Relíquia', 'essencia_antiga', 'mat', 60, { desc: 'Caído de chefes. Aprimora equipamentos únicos.' });
 /* encaixes: arma 1 a 3 pela qualidade; armadura de corpo/cabeça/pés 1; acessórios nenhum */
@@ -758,15 +799,16 @@ for (const [k, g] of Object.entries(GEAR)) { const m = /^(placas|couro|tecido)_(
 
 /* ---------- únicos de chefe: 1 arma por classe + 1 acessório, com efeito próprio ---------- */
 const UNIQ = {
-  rei_gosma: { t: 2, w: { esp: 'Lâmina Gelatinosa', mag: 'Cetro do Rei Gosma', arq: 'Arco Elástico' }, acc: ['amuleto', 'Coroa do Rei Gosma', { hp: 40, VIT: 3 }],
-    wfx: ['u_gosma', 'Golpes têm 15% de chance de deixar o alvo lento.'], afx: ['u_coroa', 'Cada abate cura 3% da vida.'] },
-  mae_aranha: { t: 3, w: { esp: 'Presa da Mãe-Aranha', mag: 'Cajado da Teia', arq: 'Arco de Seda Negra' }, acc: ['anel', 'Olho da Mãe-Aranha', { crit: .06, DES: 3 }],
+  rei_gosma: { t: 2, w: { esp: 'Lâmina Corrosiva', mag: 'Cetro do Rei Gosma', arq: 'Arco Corrosivo' }, acc: ['amuleto', 'Coroa do Rei Gosma', { hp: 40, VIT: 3 }],
+    wi: ['WNinjaku_verde', 'WMagicWand_verde', 'WBow_verde', 'TiaraJewelGold'],
+    wfx: ['u_gosma', 'Golpes têm 15% de chance de corroer o alvo, deixando-o lento.'], afx: ['u_coroa', 'Cada abate cura 3% da vida.'] },
+  mae_aranha: { t: 3, w: { esp: 'Presa da Mãe-Aranha', mag: 'Cajado da Teia', arq: 'Arco de Seda Negra' }, acc: ['anel', 'Olho da Mãe-Aranha', { crit: .06, DES: 3 }], wi: ['WSai_sombrio', 'WStick_osso', 'WBow_sombrio', 'RingPearlPurple'],
     wfx: ['u_teia', 'Golpes têm 12% de chance de prender o alvo por 1,2 s.'], afx: ['u_olho', 'Críticos envenenam o alvo.'] },
-  golem_antigo: { t: 4, w: { esp: 'Martelo Ancestral', mag: 'Bastão de Geodo', arq: 'Arco de Basalto' }, acc: ['amuleto', 'Coração do Golem', { def: 18, hp: 80 }],
+  golem_antigo: { t: 4, w: { esp: 'Martelo Ancestral', mag: 'Bastão de Geodo', arq: 'Arco de Basalto' }, acc: ['amuleto', 'Coração do Golem', { def: 18, hp: 80 }], wi: ['WHammer_ouro', 'WStick_areia', 'WBow2_ferro', 'PendantJewelIron_areia'],
     wfx: ['u_sismo', 'A cada 6 golpes, uma onda de choque atinge tudo em volta.'], afx: ['u_coracao', 'Absorve o primeiro golpe a cada 8 s.'] },
-  bruxa_mae: { t: 4, w: { esp: 'Foice do Brejo', mag: 'Grimório da Bruxa-Mãe', arq: 'Arco Espinhoso' }, acc: ['anel', 'Cálice da Bruxa', { res: 16, ESP: 4 }],
+  bruxa_mae: { t: 4, w: { esp: 'Foice do Brejo', mag: 'Grimório da Bruxa-Mãe', arq: 'Arco Espinhoso' }, acc: ['anel', 'Cálice da Bruxa', { res: 16, ESP: 4 }], wi: ['Scythe_verde', 'BookPlant', 'WBow2_cobre', 'RingSkullGreen'],
     wfx: ['u_maldicao', '+25% de dano em alvos lentos, presos ou congelados.'], afx: ['u_calice', 'Poções curam 50% a mais.'] },
-  lich: { t: 5, w: { esp: 'Gládio do Lich', mag: 'Filactério Desperto', arq: 'Arco das Almas' }, acc: ['amuleto', 'Filactério Partido', { atk: 12, atkm: 12, hp: 60 }],
+  lich: { t: 5, w: { esp: 'Gládio do Lich', mag: 'Filactério Desperto', arq: 'Arco das Almas' }, acc: ['amuleto', 'Filactério Partido', { atk: 12, atkm: 12, hp: 60 }], wi: ['WSword2_sombrio', 'BookDeath', 'WBow_cristal', 'PendantJewelPurple'],
     wfx: ['u_almas', 'Cada abate devolve 6% da energia.'], afx: ['u_fenix', 'Ao cair, volta com 30% da vida (uma vez a cada 5 min).'] }
 };
 const UNIQ_FX = {};
@@ -774,11 +816,11 @@ for (const [boss, U] of Object.entries(UNIQ)) {
   const L = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25 }[boss]; // pode usar já no nível do chefe
   for (const c of ['esp', 'mag', 'arq']) {
     const base = WATK[U.t] * 1.25, st = c === 'mag' ? { atkm: Math.round(base), mp: 20 + 15 * U.t } : c === 'esp' ? { atk: Math.round(base), hp: 20 + 20 * U.t } : { atk: Math.round(base * .95), crit: .02 + .01 * U.t };
-    GEAR[`u_${boss}_${c}`] = { name: U.w[c], icon: WICON[c][Math.min(5, U.t + 1)], slot: 'arma', cls: c, tier: U.t, lvl: L, st, gold: WGOLD[U.t] * 2, mat: 'fragmento_reliquia', unique: boss, fx: U.wfx[0] };
+    GEAR[`u_${boss}_${c}`] = { name: U.w[c], icon: 'eq:' + U.wi[['esp', 'mag', 'arq'].indexOf(c)], slot: 'arma', cls: c, tier: U.t, lvl: L, st, gold: WGOLD[U.t] * 2, mat: 'fragmento_reliquia', unique: boss, fx: U.wfx[0] };
     UNIQ_FX[U.wfx[0]] = U.wfx[1];
   }
   const [slot, name, st] = U.acc;
-  GEAR[`u_${boss}_acc`] = { name, icon: slot === 'anel' ? 'anel_ouro' : 'amuleto_ouro', slot, tier: U.t, lvl: L, st, gold: WGOLD[U.t] * 2, mat: 'fragmento_reliquia', unique: boss, fx: U.afx[0] };
+  GEAR[`u_${boss}_acc`] = { name, icon: 'eq:' + U.wi[3], slot, tier: U.t, lvl: L, st, gold: WGOLD[U.t] * 2, mat: 'fragmento_reliquia', unique: boss, fx: U.afx[0] };
   UNIQ_FX[U.afx[0]] = U.afx[1];
 }
 
@@ -845,7 +887,7 @@ function thin(mask, w, h) { // remove pontas de 1 tile que o autotile não cobre
 function newMap(id, w, h) {
   const n = w * h;
   return { id, w, h, ground: new Array(n).fill('NL:264'), gtint: new Uint32Array(n), props: new Array(n).fill(null), ptint: new Uint32Array(n), over: new Array(n).fill(null), solid: new Uint8Array(n), water: new Uint8Array(n),
-    path: new Uint8Array(n), nodes: [], camps: [], exits: [], npcs: [], stations: [], plots: [], lights: [], signs: [], waystone: null, arena: null, spawn: null };
+    path: new Uint8Array(n), nodes: [], camps: [], exits: [], npcs: [], stations: [], plots: [], lights: [], signs: [], waystone: null, arena: null, spawn: null, overG: new Int32Array(n), ogN: 0 };
 }
 const idx = (m, x, y) => y * m.w + x;
 function inb(m, x, y) { return x >= 0 && y >= 0 && x < m.w && y < m.h; }
@@ -974,6 +1016,7 @@ function genOutdoor(id) {
     for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++)
       if (fbm(x / 6, y / 6, seed + 9) > .66 && hash2(x, y, 11) < .4 && treeOk(m, x, y) && !reserve(x, y) && !reserve(x + 1, y) && !m.path[idx(m, x, y + 1)] && !m.path[idx(m, x + 1, y + 1)]) addNode(m, 'carvalho', x, y);
   }
+  placeDecor(m, R.biome, rnd, (x, y) => reserve(x, y) || camps.some(c => Math.hypot(c.x - x, c.y - y) < 4) || m.exits.some(e => Math.hypot(e.ix - x, e.iy - y) < 6) || (m.arena && Math.hypot(m.arena.x - x, m.arena.y - y) < 11) || Math.hypot(m.waystone.x - x, m.waystone.y - y) < 3);
   scatterDecor(m, R.biome, rnd);
   m.spawn = { x: first.ix, y: first.iy };
   m.name = R.name; m.biome = R.biome;
@@ -990,8 +1033,14 @@ function placeTree(m, x, y, kind, asNode = true) { // árvore 2x2: base sólida 
   const T = ART.tree[kind];
   if (asNode) { const type = TREE_NODE[m.id] || 'arvore'; m.nodes.push({ type, x, y, hits: NODES[type].hits || 1, depleted: 0, regrow: 0, w: 2, tree: kind }); }
   setProp(m, x, y, 'NN:' + T[2], 1); setProp(m, x + 1, y, 'NN:' + T[3], 1);
-  if (inb(m, x, y - 1)) m.over[idx(m, x, y - 1)] = 'NN:' + T[0];
-  if (inb(m, x + 1, y - 1)) m.over[idx(m, x + 1, y - 1)] = 'NN:' + T[1];
+  const g = ++m.ogN; // a copa inteira é um objeto só (some junta quando o herói passa por trás)
+  if (inb(m, x, y - 1)) { m.over[idx(m, x, y - 1)] = 'NN:' + T[0]; m.overG[idx(m, x, y - 1)] = g; }
+  if (inb(m, x + 1, y - 1)) { m.over[idx(m, x + 1, y - 1)] = 'NN:' + T[1]; m.overG[idx(m, x + 1, y - 1)] = g; }
+}
+/* objeto alto: base sólida nos objetos e as partes de cima na camada de cima, como um grupo só. parts: [[dx, dy, quadro, camada]] */
+function placeTall(m, x, y, parts, solid = 1) {
+  const g = ++m.ogN;
+  for (const [dx, dy, f, layer] of parts) { const X = x + dx, Y = y + dy; if (!inb(m, X, Y)) continue; const i = idx(m, X, Y); if (layer === 'over') { m.over[i] = f; m.overG[i] = g; } else { m.props[i] = f; if (solid) m.solid[i] = 1; } }
 }
 function borderForest(m, B, seed) {
   const W = m.w, H = m.h;
@@ -1017,6 +1066,41 @@ function scatterDecor(m, biome, rnd) { // flores, tufos e juncos que não bloque
     if (m.path[i] || m.water[i] || m.props[i] || m.solid[i] || m.over[i] || m.plots.some(p => p.x === x && p.y === y)) continue;
     m.props[i] = pool[Math.floor(rnd() * pool.length)]; m.deco = m.deco || new Uint8Array(m.w * m.h); m.deco[i] = 1;
   }
+}
+/* objetos de cenário por região (ajuste 10/12/2026, item 4). Partes: [dx, dy, quadro, 'over' = por cima do herói].
+   [quantidade, partes, sólido]. Só entram onde a base tem 1 tile livre em volta: nunca em trilha, água, saída, arena, acampamento, nó ou pedra-guia */
+const COL = (a, b, c) => [[0, -2, 'NT:' + a, 'over'], [0, -1, 'NT:' + b, 'over'], [0, 0, 'NT:' + c]];
+const DECOR_OBJ = {
+  campina: [[3, [[0, -1, 'NE:48', 'over'], [1, -1, 'NE:49', 'over'], [0, 0, 'NE:64'], [1, 0, 'NE:65']]], [5, [[0, -1, 'NE:76', 'over'], [0, 0, 'NE:92']]], [6, [[0, 0, 'NE:56']]], [4, [[0, 0, 'NE:0']]],
+    [3, [[0, -1, 'NE:80', 'over'], [0, 0, 'NE:96']]], [3, [[0, 0, 'NE:6']]]],
+  bosque: [[6, [[0, -1, 'NA:64', 'over'], [0, 0, 'NA:84']]], [5, [[0, 0, 'NA:229'], [1, 0, 'NA:230']]], [4, [[0, 0, 'NA:147']]], [4, [[0, 0, 'NA:148']]],
+    [3, [[0, 0, 'NA:66']]], [3, [[0, 0, 'NA:67']]], [3, [[0, 0, 'NA:69']]], [2, [[0, -1, 'NA:62', 'over'], [0, 0, 'NA:82']]]],
+  pantano: [[2, [[0, -2, 'NA:129', 'over'], [1, -2, 'NA:130', 'over'], [0, -1, 'NA:149', 'over'], [1, -1, 'NA:150', 'over'], [0, 0, 'NA:169'], [1, 0, 'NA:170']]],
+    [5, [[0, -1, 'NA:63', 'over'], [0, 0, 'NA:83']]], [4, [[0, 0, 'NA:86']]], [4, [[0, 0, 'NA:87']]], [3, [[0, 0, 'NA:88']]], [4, [[0, 0, 'NA:166']]], [2, [[0, -1, 'NA:60', 'over'], [1, -1, 'NA:61', 'over'], [0, 0, 'NA:80'], [1, 0, 'NA:81']]]],
+  ruinas: [[8, COL(0, 20, 40)], [6, COL(2, 22, 42)], [6, [[0, 0, 'NT:41']]], [4, [[0, -2, 'NT:4', 'over'], [0, -1, 'NT:24', 'over'], [0, 0, 'NT:44']]],
+    [3, [[0, -2, 'NT:241', 'over'], [1, -2, 'NT:242', 'over'], [0, -1, 'NT:261', 'over'], [1, -1, 'NT:262', 'over'], [0, 0, 'NT:281'], [1, 0, 'NT:282']]],
+    [1, [[0, -2, 'NT:251', 'over'], [1, -2, 'NT:252', 'over'], [2, -2, 'NT:253', 'over'], [0, -1, 'NT:271'], [1, -1, 'NT:272'], [2, -1, 'NT:273'], [0, 0, 'NT:291'], [1, 0, 'NT:292'], [2, 0, 'NT:293']]],
+    [2, [[0, -2, 'NT:128', 'over'], [1, -2, 'NT:129', 'over'], [2, -2, 'NT:130', 'over'], [0, -1, 'NT:148', 'over'], [1, -1, 'NT:149', 'over'], [2, -1, 'NT:150', 'over'], [0, 0, 'NT:168'], [1, 0, 'NT:169'], [2, 0, 'NT:170']]],
+    [2, [[0, -2, 'NA:11', 'over'], [1, -2, 'NA:12', 'over'], [2, -2, 'NA:13', 'over'], [0, -1, 'NA:31', 'over'], [1, -1, 'NA:32', 'over'], [2, -1, 'NA:33', 'over'], [0, 0, 'NA:51'], [1, 0, 'NA:52'], [2, 0, 'NA:53']]],
+    [1, [[0, -2, 'NA:14', 'over'], [1, -2, 'NA:15', 'over'], [2, -2, 'NA:16', 'over'], [0, -1, 'NA:34', 'over'], [1, -1, 'NA:35', 'over'], [2, -1, 'NA:36', 'over'], [0, 0, 'NA:54'], [1, 0, 'NA:55'], [2, 0, 'NA:56']]],
+    [4, [[0, 0, 'NE:36']]], [3, [[0, 0, 'NE:37']]], [3, [[0, 0, 'NE:35']]],
+    [5, [[0, 0, 'NT:232']], 0], [5, [[0, 0, 'NT:233']], 0], [4, [[0, 0, 'NT:235']], 0]],
+  mina: [[4, [[0, -1, 'NE:48', 'over'], [1, -1, 'NE:49', 'over'], [0, 0, 'NE:64'], [1, 0, 'NE:65']]], [4, [[0, 0, 'NE:0']]], [3, [[0, -1, 'NE:81', 'over'], [0, 0, 'NE:97']]], [3, [[0, 0, 'NE:6']]], [3, [[0, 0, 'NE:33']]]]
+};
+function placeDecor(m, biome, rnd, keepOut) {
+  const L = DECOR_OBJ[biome]; if (!L || !ATLAS.offsets.NT) return 0; let n = 0;
+  for (const [count, parts, solid = 1] of L) for (let k = 0, tries = 0; k < count && tries < 400; tries++) {
+    const x = 3 + Math.floor(rnd() * (m.w - 7)), y = 4 + Math.floor(rnd() * (m.h - 7));
+    let ok = true;
+    for (const [dx, dy, , layer] of parts) {
+      const X = x + dx, Y = y + dy; if (!inb(m, X, Y)) { ok = false; break; } const i = idx(m, X, Y);
+      if (m.path[i] || m.water[i] || m.props[i] || m.over[i] || m.solid[i] || keepOut(X, Y)) { ok = false; break; }
+      if (layer !== 'over' && (!free(m, X, Y, 1) || m.nodes.some(o => Math.abs(o.x - X) <= 2 && Math.abs(o.y - Y) <= 2))) { ok = false; break; }
+    }
+    if (!ok) continue;
+    placeTall(m, x, y, parts, solid); if (!solid) { m.deco = m.deco || new Uint8Array(m.w * m.h); m.deco[idx(m, x, y)] = 1; } k++; n++;
+  }
+  return n;
 }
 function addNode(m, type, x, y) {
   const N = NODES[type], i = idx(m, x, y);
@@ -1066,10 +1150,14 @@ function genMine() {
       const h = hash2(x, y, 4); m.ground[i] = h < .9 ? 'NL:429' : 'NL:' + (430 + Math.floor((h - .9) * 40));
       if (patch[i]) m.ground[i] = blobTile('cave', patch, W, H, x, y);
       if (m.water[i]) { m.ground[i] = autotile(m.water, W, H, x, y, SWAMP9); m.gtint[i] = 0xa8c4ff; m.solid[i] = 1; }
-    } else { // paredes: face do penhasco logo acima do chão, o resto é escuridão
+    } else { // paredes: face do penhasco logo acima do chão; o resto é o topo da rocha com borda (antes era escuridão e o chão parecia cortado)
       const b1 = y + 1 < H && keep[(y + 1) * W + x], b2 = y + 2 < H && keep[(y + 2) * W + x];
       m.ground[i] = b1 ? 'NR:45' : b2 ? 'NR:25' : null; m.solid[i] = 1;
     }
+  }
+  if (ATLAS.auto.rock) {
+    const rock = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) rock[i] = !keep[i] && m.ground[i] === null ? 1 : 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (rock[i]) { m.ground[i] = blobTile('rock', rock, W, H, x, y); m.gtint[i] = 0x6a6170; } }
   }
   m.exits.push({ d: 'e', to: 'bosque', x: W - 2, y: ent.y, ix: W - 6, iy: ent.y });
   m.signs.push({ x: W - 6, y: ent.y - 3, text: REGIONS.bosque.name, sub: REGIONS.bosque.sub });
@@ -1094,6 +1182,7 @@ function genMine() {
       const n = addNode(m, type, x, y); if (type === 'cristal') m.lights.push({ x, y, r: 26, node: n }); placed++;
     }
   }
+  placeDecor(m, 'mina', rnd, (x, y) => camps.some(c => Math.hypot(c.x - x, c.y - y) < 4) || Math.hypot(x - (W - 6), y - ent.y) < 8 || Math.hypot(x - m.arena.x, y - m.arena.y) < 11 || Math.hypot(x - m.waystone.x, y - m.waystone.y) < 3);
   m.spawn = { x: W - 6, y: ent.y }; m.name = R.name; m.biome = 'mina';
   return m;
 }
@@ -1200,18 +1289,35 @@ function buildMapLayers(scene, m) {
     if (m.props[i]) { const q = p.putTileAt(fr(m.props[i]), x, y); if (m.ptint[i]) q.tint = m.ptint[i]; }
     if (m.over[i]) o.putTileAt(fr(m.over[i]), x, y);
   }
-  scene.groundLayer = g; scene.propLayer = p; scene.overLayer = o; scene.fadeT = [];
+  scene.groundLayer = g; scene.propLayer = p; scene.overLayer = o; scene.ogA = new Map();
   for (const n of m.nodes) if (n.depleted) setNodeTile(n);
   return map;
 }
-/* copa semitransparente quando o herói passa por trás */
-function fadeCanopy(scene) {
-  const o = scene.overLayer; if (!o || !P) return;
-  for (const t of scene.fadeT) t.alpha = 1;
-  scene.fadeT = [];
-  const fade = (px, py, rx, a) => { const tx = Math.floor(px / 16), ty = Math.floor((py - 8) / 16); for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - rx; x <= tx + rx; x++) { const t = o.getTileAt(x, y); if (t && t.alpha > a) { t.alpha = a; scene.fadeT.push(t); } } };
-  fade(P.x, P.y, 1, .45);
-  for (const m of G.mobs) if (!m.dead && m.state !== 'idle' && m.state !== 'hidden' && m.dp < 220) fade(m.x, m.y, 0, .5); // monstro em combate nunca some sob a copa
+/* grupos da camada de cima: cada árvore ou objeto alto é um grupo; telhados e topos soltos viram um grupo por bloco ligado */
+function overGroups(m) {
+  if (m.og) return m.og;
+  const n = m.w * m.h, g = m.overG || new Int32Array(n); let k = m.ogN || 0;
+  for (let i = 0; i < n; i++) if (m.over[i] && !g[i]) {
+    k++; g[i] = k; const st = [i];
+    while (st.length) { const j = st.pop(), x = j % m.w, y = (j / m.w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!inb(m, X, Y)) continue; const q = Y * m.w + X; if (m.over[q] && !g[q]) { g[q] = k; st.push(q); } } }
+  }
+  const cells = {}; for (let i = 0; i < n; i++) if (g[i]) (cells[g[i]] = cells[g[i]] || []).push(i);
+  return (m.og = { g, cells });
+}
+/* copa semitransparente quando o herói passa por trás: a árvore inteira fica a 50%, com transição de 0,15 s (ajuste 10/12/2026, item 2) */
+function fadeCanopy(scene, dt = 1 / 60) {
+  const o = scene.overLayer; if (!o || !P || !G.map) return;
+  const m = G.map, O = overGroups(m), want = new Map();
+  const look = (px, py, rx, a) => { const tx = Math.floor(px / 16), ty = Math.floor((py - 8) / 16); for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - rx; x <= tx + rx; x++) { if (!inb(m, x, y)) continue; const gid = O.g[y * m.w + x]; if (gid && o.getTileAt(x, y)) want.set(gid, Math.min(want.get(gid) || 1, a)); } };
+  look(P.x, P.y, 1, .5);
+  for (const mb of G.mobs) if (!mb.dead && mb.state !== 'idle' && mb.state !== 'hidden' && mb.dp < 220) look(mb.x, mb.y, 0, .5); // monstro em combate nunca some sob a copa
+  const A = scene.ogA = scene.ogA || new Map(), step = dt / .15 * .5;
+  for (const gid of want.keys()) if (!A.has(gid)) A.set(gid, 1);
+  for (const [gid, a0] of A) {
+    const tgt = want.get(gid) || 1, a = a0 < tgt ? Math.min(tgt, a0 + step) : Math.max(tgt, a0 - step);
+    for (const i of O.cells[gid] || []) { const t = o.getTileAt(i % m.w, (i / m.w) | 0); if (t) t.alpha = a; }
+    if (a >= 1) A.delete(gid); else A.set(gid, a);
+  }
 }
 function setNodeTile(n) {
   const sc = G.scene; if (!sc || !sc.propLayer) return;
@@ -1823,6 +1929,7 @@ function makeMob(type, lvl, x, y, o = {}) {
   m.akey = ART.mob[type]; m.diff = mdiff;
   m.sscale = Math.max(1, Math.round((def.scale || 1) * (o.scale || 1) * (ART.mobScale[type] || 1))); // escala inteira: pixels do mesmo tamanho
   m.sprite = (m.akey ? actor(sc, m.akey, x, y) : sc.add.sprite(x, y, 'atlas', fr(def.spr)).setOrigin(.5, 1)).setScale(m.sscale).setDepth(y);
+  m.sscale0 = m.sscale;
   m.baseTint = ART.mobTint[type] || 0; if (m.baseTint) m.sprite.setTint(m.baseTint);
   m.d4 = 0;
   if (def.crown) m.crown = sc.add.sprite(x, y, 'atlas', fr('coroa')).setOrigin(.5, 1).setDepth(y + 1);
@@ -1839,18 +1946,19 @@ function aggroMob(m) {
 function revealAmbush(m) { m.state = 'chase'; m.untargetable = 0; m.sprite.setTexture(m.akey, 0); m.sprite.amode = ''; m.shadow.setVisible(true); fxPlay('plant', m.x, m.y - 10); m.cd = .4; floatText(m.x, m.y - 20, 'Emboscada!', '#ffb547'); sfx('roar'); if (m.node) G.map.solid[m.node.y * G.map.w + m.node.x] = 0; } // antes zerava 'fake' e o nó virava interagível sem ferramenta (exceção a cada quadro)
 /* chefe que reseta recomeça a luta do zero: fase 1, sem proteção, sem filactérios nem invocações */
 function resetBossFight(m) {
+  if (m.onReset) m.onReset();
   m.phase = 0; m.invuln = 0; m.phylDone = 0; m.phyl = null; m.enraged = 0; m.sumT = undefined; m.ringT = undefined;
   for (const o of G.mobs) if (!o.dead && o.minion && o !== m) despawnMob(o);
 }
 /* some sem dar recompensa (invocações e filactérios de uma luta que reiniciou) */
-function despawnMob(o) { o.dead = true; o.hp = 0; o.sprite.destroy(); o.shadow.destroy(); if (o.crown) o.crown.destroy(); if (o.bar) o.bar.destroy(); if (o.camp) o.camp.alive = o.camp.alive.filter(q => q !== o); }
+function despawnMob(o) { o.dead = true; o.hp = 0; o.sprite.destroy(); o.shadow.destroy(); if (o.crown) o.crown.destroy(); if (o.bar) o.bar.destroy(); if (o.rider) { o.rider.destroy(); o.rider = null; } if (o.camp) o.camp.alive = o.camp.alive.filter(q => q !== o); }
 function killMob(m) {
   if (m.dead) return;
   m.dead = true; m.hp = 0;
   burst(m.x, m.y - m.h * .5, m.elite ? 0xfeae34 : 0xffe08a, m.def.boss ? 40 : 6, 70, 60, .7);
   fxPlay('smoke', m.x, m.y - m.h * .45, { scale: Math.max(1, Math.round(m.sscale)), depth: m.y - 1 });
   if (HIDE[m.type] && !m.minion) dropCarcass(m);
-  m.sprite.destroy(); m.shadow.destroy(); if (m.crown) m.crown.destroy(); if (m.bar) m.bar.destroy();
+  m.sprite.destroy(); m.shadow.destroy(); if (m.crown) m.crown.destroy(); if (m.bar) m.bar.destroy(); if (m.rider) { m.rider.destroy(); m.rider = null; }
   if (m10('fogo') && m.dots.some(d => d.src === 'fogo')) { const x = m.x, y = m.y, r = 32 * mArea('fogo'); later(.05, () => { for (const o of G.mobs) if (!o.dead && o !== m && Math.hypot(o.x - x, o.y - y) < r + o.r) hitMob(o, SK.fogo.mult(Math.max(1, rankOf('fogo'))) * .6 * mDmg('fogo'), 'mag', 'fogo', { skill: 'fogo', noKnock: 1, col: 0xff8a3a }); fxPlay('explo', x, y - 8, { scale: r / 26 }); ringFx(x, y, r, 0xff8a3a, .4); }); }
   if (P.sbuff.furia > 0 && m10('furia') && (P.furiaExt || 0) < 4) { P.sbuff.furia += 1; P.furiaExt = (P.furiaExt || 0) + 1; }
   if (m.stolen) { P.gold += m.stolen; floatText(m.x, m.y - 16, `+${m.stolen} ouro recuperado`, '#fee761'); }
@@ -2038,6 +2146,14 @@ const AI = {
   }
 };
 /* ---------- chefes ---------- */
+/* troca o desenho do chefe por outra folha (Bruxa-Mãe a pé, Lich em forma espectral) sem recriar o monstro */
+function bossMorph(m, key, sscale) {
+  const s = m.sprite, a = NAJ.actors[key]; if (!s || !s.active || !a) return;
+  s.bpose = null; s.stop(); s.setTexture(key, 0); s.akey = key; s.akind = a.kind; s.amode = ''; s.setFlipX(false);
+  if (a.kind === 'boss') s.play(key + '_i'); m.akey = key; m.sscale = sscale; s.setScale(sscale);
+}
+/* poeira nos passos dos chefes grandes */
+function bossDust(m, dt) { if (!m.moving) return; m.dustT = (m.dustT || 0) - dt; if (m.dustT <= 0) { m.dustT = .28; burst(m.x + rand(-6, 6) * m.scale * .5, m.y, 0xa39a8a, 3, 16, 8, .45, 1); } }
 function bossPhase(m) { const f = m.hp / m.maxhp; const ph = f < .34 ? 2 : f < .67 ? 1 : 0; if (ph > m.phase) { m.phase = ph; m.onPhase && m.onPhase(ph); floatText(m.x, m.y - m.h - 10, 'Fase ' + (ph + 1), '#feae34', 1.3); G.shake = .4; } return ph; }
 function rainCircles(n, r, col, life, dmgMult, fx, spread = 70) { for (let i = 0; i < n; i++) { const x = P.x + rand(-spread, spread), y = P.y + rand(-spread * .7, spread * .7); tele('circle', { x, y, r, life: life + rand(0, .3), color: col, done: () => { if (Math.hypot(P.x - x, P.y - y) < r + PR) { hurtPlayer(G.boss, dmgMult, G.boss ? G.boss.def.dmg || 'fis' : 'fis'); fx && fx(); } burst(x, y, col, 6, 40, 30); } }); } }
 Object.assign(AI, {
@@ -2046,13 +2162,13 @@ Object.assign(AI, {
     if (!m.onPhase) m.onPhase = () => { for (let i = 0; i < 4; i++) { const s = makeMob('gosma', 5, m.x + rand(-30, 30), m.y + rand(-20, 20), { minion: 1 }); s.state = 'chase'; } };
     m.rainT = (m.rainT === undefined ? 6 : m.rainT) - dt;
     if (m.rainT <= 0 && m.state === 'chase') { m.rainT = ph === 2 ? 6 : 9; rainCircles(5 + ph * 2, 14, 0x69ffd4, 1.1, .9, () => applyP('slow', 2)); sfx('splash'); }
-    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'hop'; m.t = .5; m.hfrom = { x: m.x, y: m.y }; } return; }
+    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'hop'; m.t = .5; m.hfrom = { x: m.x, y: m.y }; bossPose(m.sprite, 'jump', 500); } return; }
     if (m.state === 'hop') { m.t -= dt; const f = 1 - m.t / .5; m.x = lerp(m.hfrom.x, m.tx, f); m.y = lerp(m.hfrom.y, m.ty, f); m.zoff = Math.sin(f * Math.PI) * 30; if (m.t <= 0) { m.zoff = 0; m.state = 'chase'; m.cd = ph === 2 ? 1 : 1.6; if (Math.hypot(P.x - m.x, P.y - m.y) < 40) hurtPlayer(m, 1.5, 'fis'); ringFx(m.x, m.y, 40, 0x69ffd4); G.shake = .35; burst(m.x, m.y, 0x69ffd4, 16, 80, 40); sfx('boom'); } return; }
     if (m.cd <= 0) { m.tx = P.x; m.ty = P.y; windup(m, ph === 2 ? .7 : .95, 'circle', { x: m.tx, y: m.ty, r: 40 }); }
     else moveMob(m, P.x, P.y, mobSpd(m) * .6, dt, 30);
   },
   boss_aranha(m, dt) {
-    const ph = bossPhase(m);
+    const ph = bossPhase(m); bossDust(m, dt);
     m.sumT = (m.sumT === undefined ? 8 : m.sumT) - dt;
     if (m.sumT <= 0) { m.sumT = ph ? 11 : 15; for (let i = 0; i < 2 + ph; i++) { const s = makeMob('aranha', 10, m.x + rand(-30, 30), m.y + rand(-20, 20), { minion: 1, scale: .75 }); s.state = 'chase'; } floatText(m.x, m.y - m.h, 'Filhotes!', '#d176d0'); }
     m.poolT = (m.poolT === undefined ? 5 : m.poolT) - dt;
@@ -2062,7 +2178,7 @@ Object.assign(AI, {
     MELEE(m, dt, 34);
   },
   boss_golem(m, dt) {
-    const ph = bossPhase(m);
+    const ph = bossPhase(m); bossDust(m, dt);
     if (m.posture <= 0 && m.broken > 0) { m.broken -= dt; if (m.broken <= 0) m.posture = m.postureMax; return; }
     m.rockT = (m.rockT === undefined ? 5 : m.rockT) - dt;
     if (m.rockT <= 0) { m.rockT = ph ? 5 : 8; rainCircles(6 + ph * 3, 16, 0xa39a8a, 1.2, 1.2, null, 90); floatText(m.x, m.y - m.h, 'Desabamento!', '#c0cbdc'); }
@@ -2073,8 +2189,17 @@ Object.assign(AI, {
   },
   boss_bruxa(m, dt) {
     const ph = bossPhase(m), A = G.map.arena;
+    if (!m.onReset) m.onReset = () => { if (m.dismount) { m.dismount = 0; bossMorph(m, 'giantfrog', m.sscale0); } };
+    if (!m.dismount && !m.rider && G.scene) { m.rider = actor(G.scene, 'shaman', m.x, m.y); m.rider.setScale(1); }
+    if (m.rider && m.hp < m.maxhp * .5) { // o sapo cai
+      const s = m.sprite, f = G.scene.add.sprite(s.x, s.y, 'giantfrog', 0).setOrigin(.5, 1).setScale(m.sscale).setDepth(m.y - 1).setFlipX(s.flipX).setTint(0x8a8a8a);
+      G.scene.tweens.add({ targets: f, alpha: 0, y: f.y + 4, duration: 1100, onComplete: () => f.destroy() });
+      fxPlay('smoke', m.x, m.y - 14, { scale: 2, depth: m.y + 1 }); burst(m.x, m.y - 8, 0x7bd389, 18, 70, 50);
+      m.rider.destroy(); m.rider = null; m.dismount = 1; bossMorph(m, 'shaman', 2); m.tpT = 1.2;
+      floatText(m.x, m.y - 34, 'O sapo caiu! A bruxa luta a pé.', '#7bd389', 1.3); sfx('roar'); G.shake = .3;
+    }
     m.tpT = (m.tpT === undefined ? 5 : m.tpT) - dt;
-    if (m.tpT <= 0) { m.tpT = ph === 2 ? 4 : 6; burst(m.x, m.y - 10, 0x9b4ca3, 14, 50, 40); const a = rand(0, 6.28); m.x = A.x * 16 + 8 + Math.cos(a) * 80; m.y = A.y * 16 + 8 + Math.sin(a) * 60; burst(m.x, m.y - 10, 0x9b4ca3, 14, 50, 40); sfx('zap'); }
+    if (m.tpT <= 0) { m.tpT = (ph === 2 ? 4 : 6) * (m.dismount ? .75 : 1); burst(m.x, m.y - 10, 0x9b4ca3, 14, 50, 40); const a = rand(0, 6.28); m.x = A.x * 16 + 8 + Math.cos(a) * 80; m.y = A.y * 16 + 8 + Math.sin(a) * 60; burst(m.x, m.y - 10, 0x9b4ca3, 14, 50, 40); sfx('zap'); }
     m.sumT = (m.sumT === undefined ? 6 : m.sumT) - dt;
     if (m.sumT <= 0) { m.sumT = 14; for (let i = 0; i < 2 + (ph === 2 ? 1 : 0); i++) { const s = makeMob('sapo', 18, m.x + rand(-30, 30), m.y + rand(-20, 20), { minion: 1 }); s.state = 'chase'; } floatText(m.x, m.y - m.h, 'Venham, meus filhos!', '#7bd389'); }
     m.rainT = (m.rainT === undefined ? 3 : m.rainT) - dt;
@@ -2085,6 +2210,8 @@ Object.assign(AI, {
   },
   boss_lich(m, dt) {
     const ph = bossPhase(m);
+    if (!m.onReset) m.onReset = () => { if (m.spirit) { m.spirit = 0; m.crownOff = 0; bossMorph(m, 'sorcerer', m.sscale0); } };
+    if (ph === 2 && !m.spirit && NAJ.actors.b_spirit) { m.spirit = 1; fxPlay('smoke', m.x, m.y - 14, { scale: 2, depth: m.y + 1 }); burst(m.x, m.y - 14, 0xb070ff, 22, 80, 60); bossMorph(m, 'b_spirit', 1); m.crownOff = 44; floatText(m.x, m.y - 50, 'Forma espectral!', '#d176d0', 1.3); sfx('roar'); G.shake = .35; }
     if (!m.onPhase) m.onPhase = p => { if (p === 1 && !m.phylDone) { m.invuln = 1; m.phyl = []; for (let k = 0; k < 2; k++) { const a = k * Math.PI + .6, x = m.home.x + Math.cos(a) * 80, y = m.home.y + Math.sin(a) * 50; const f = makeMob('ninho', 22, x, y, { minion: 1 }); f.def = Object.assign({}, MOBS.ninho, { name: 'Filactério', spr: 'filacterio', ai: 'static_x', drops: [] }); f.sprite.setFrame(fr('filacterio')); f.sscale = 1.6; f.maxhp = f.hp = Math.round(500 * DIFFS[P.diff].hp); f.phylOf = m; m.phyl.push(f); } G.toast('O Lich está protegido! Destrua os dois filactérios.'); } };
     m.sumT = (m.sumT === undefined ? 7 : m.sumT) - dt;
     if (m.sumT <= 0) { m.sumT = ph ? 12 : 16; for (let i = 0; i < 3; i++) { const s = makeMob(pick(['esq_escudo', 'esq_arco']), 22, m.x + rand(-50, 50), m.y + rand(-30, 30), { minion: 1 }); s.state = 'chase'; s.xp = Math.round(s.xp * .3); } floatText(m.x, m.y - m.h, 'Levantem-se!', '#d176d0'); }
@@ -2152,7 +2279,8 @@ function updateMob(m, dt) {
   else if (m.shine > 0) { if (Math.sin(m.anim * 20) > 0) s.setTintFill(0xe4edf9); else s.clearTint(); }
   else if (m.enraged) s.setTint(0xff9a9a); else if (m.slow > 0) s.setTint(0xa8d8ff); else if (m.buff > 0) s.setTint(0xffd27a); else if (m.elite && Math.sin(m.anim * 5) > .55) s.setTint(0xffe28a); else if (m.baseTint) s.setTint(m.baseTint); else s.clearTint();
   if (m.state !== 'hidden') { m.shadow.setPosition(snap(m.x), snap(m.y)); m.shadow.setVisible(s.visible); }
-  if (m.crown) m.crown.setPosition(s.x, s.y - (ART.crownY[m.type] || 14) * m.sscale + 2).setDepth(m.y + 1).setVisible(s.visible);
+  if (m.crown) m.crown.setPosition(s.x, s.y - (m.crownOff ? m.crownOff : (ART.crownY[m.type] || 14) * m.sscale) + 2).setDepth(m.y + 1).setVisible(s.visible);
+  if (m.rider) { const r = m.rider; r.setPosition(s.x + (s.flipX ? 2 : -2), s.y - 24 * m.sscale - (m.zoff || 0) * 0).setDepth(m.y + 1).setVisible(s.visible); animate(r, s.flipX ? 3 : 2, false); if (m.flash > 0) r.setTintFill(0xffffff); else r.clearTint(); }
   if (m.def.night) s.setAlpha(m.intangible ? .35 : isNight() ? 1 : .75);
   if (!m.def.static && m.dp < 170 && m.state !== 'idle' && m.state !== 'return' && m.state !== 'hidden') P.combatT = 0; // perseguido também é combate
 }
@@ -2309,7 +2437,10 @@ function newPlayer(cls, name, diff, slot) {
 function itemDef(key) { const [id, q] = key.split('|'); const it = ITEMS[id]; return it ? Object.assign({ q: +q || 0 }, it) : null; }
 function itemName(key) { const d = itemDef(key); if (!d) return key; return d.cat === 'dish' && d.q ? `${d.name} (${FOODQ[d.q][0]})` : d.name; }
 function has(id, n = 1) { return (P.bag[id] || 0) >= n; }
+/* materiais juntados no ajuste de 10/12/2026 (item 7): saves e recompensas antigas viram o novo */
+const MERGED = { presa_lobo: 'presa', ectoplasma: 'essencia_sombria' };
 function addItem(id, n = 1, quiet) {
+  id = MERGED[id] || id;
   if (n <= 0) return; P.bag[id] = (P.bag[id] || 0) + n;
   if (!quiet) G.loot(id, n);
   bus.emit('gain', { id, n });
@@ -2566,11 +2697,32 @@ function unsocketGem(uid, i, keep) {
 }
 function combineGems(type, t) { const id = gemId(type, t); if (t >= 2 || !has(id, 3)) return; const c = [15, 45][t]; if (P.gold < c) return G.toast(`Precisa de ${c} de ouro.`); takeItem(id, 3); P.gold -= c; addItem(gemId(type, t + 1), 1); sfx('craft'); G.save(true); }
 function randomGem(t = 0) { return gemId(pick(Object.keys(GEMS)), t); }
-function salvage(uid) {
-  const it = itemByUid(uid), g = GEAR[it.key]; if (Object.values(P.eq).includes(uid)) return;
+function salvage(uid, quiet) {
+  const it = itemByUid(uid), g = it && GEAR[it.key]; if (!it || it.lock || Object.values(P.eq).includes(uid)) return;
   const back = []; for (const gm of it.gems || []) if (gm) { addItem(gm, 1, 1); back.push(ITEMS[gm].name); } for (const [k, v] of Object.entries(g.cost || {})) { const n = Math.floor(v * .4); if (n > 0) { addItem(k, n, 1); back.push(`${ITEMS[k].name} ×${n}`); } }
-  P.gear = P.gear.filter(x => x !== it); G.toast(back.length ? 'Recuperou ' + back.join(', ') : 'Item desmontado'); sfx('pop');
+  P.gear = P.gear.filter(x => x !== it); if (!quiet) { G.toast(back.length ? 'Recuperou ' + back.join(', ') : 'Item desmontado'); sfx('pop'); }
+  return back;
 }
+/* peças guardadas que já não servem: Comum/Bom, 5+ níveis abaixo; nunca conjunto, único, aprimorado ou trancado (ajuste 10/12/2026, item 7) */
+function inferiorGear() {
+  const eq = Object.values(P.eq);
+  return P.gear.filter(it => { const g = GEAR[it.key]; return g && g.cost && !eq.includes(it.uid) && !it.lock && !(it.plus > 0) && !g.set && !g.unique && !g.uset && (it.q || 0) <= 1 && g.lvl <= P.lvl - 5; });
+}
+function salvageMany(list) {
+  const got = {}; for (const it of list) { const g = GEAR[it.key]; for (const [k, v] of Object.entries(g.cost || {})) { const n = Math.floor(v * .4); if (n > 0) got[k] = (got[k] || 0) + n; } salvage(it.uid, 1); }
+  const txt = Object.entries(got).map(([k, n]) => `${ITEMS[k].name} ×${n}`).join(', ');
+  G.toast(`${list.length} peça(s) desmontada(s).${txt ? ' Recuperou ' + txt : ''}`, 4000); sfx('pop'); G.save(true);
+}
+/* vender excedente: guarda 20 de cada material, vende o resto dentro do limite do dia */
+const KEEP = 20;
+function surplusPlan() {
+  let room = sellRoom(), n = 0, gold = 0; const sell = [];
+  const ks = Object.keys(P.bag).filter(k => { const d = ITEMS[k]; return d && (d.cat === 'mat' || d.cat === 'ing') && !BOSS_SAFE.includes(k) && P.bag[k] > KEEP; }).sort((a, b) => ITEMS[a].value - ITEMS[b].value);
+  for (const k of ks) { const v = Math.floor(ITEMS[k].value * SELL); if (v < 1) continue; const q = Math.min(P.bag[k] - KEEP, Math.floor(room / v)); if (q < 1) continue; sell.push([k, q, v]); n += q; gold += q * v; room -= q * v; }
+  return { n, gold, sell };
+}
+const BOSS_SAFE = ['coroa_gosma', 'glandula', 'coracao_golem', 'olho_mae', 'filacterio', 'essencia_antiga', 'fragmento_reliquia', 'pedra_protecao', 'olho_ciclope', 'coracao_brasa'];
+function sellSurplus(s) { for (const [k, q, v] of s.sell) if (takeItem(k, q)) paySell(q * v); sfx('coins'); G.toast(`Vendeu ${s.n} materiais: +${s.gold} de ouro.`); G.save(true); }
 function gearValue(it) { const g = GEAR[it.key]; return Math.round(((g.gold || 10) + g.tier * 20 + it.q * 30 + (it.plus || 0) * 40) * SELL); }
 const SELL = .25; // venda dá 25% do valor (ouro vem das missões)
 /* limite diário de ouro da loja (ajuste 6/12/2026, achado C1 da auditoria: vender minério dava até 43 mil de ouro/h) */
@@ -2923,7 +3075,15 @@ const stList = st => Object.entries(st).filter(([, v]) => v).map(([k, v]) => stF
 
 /* ---------- toasts, banner, feed ---------- */
 let toastT = 0;
-G.toast = (t, ms = 2600) => { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, ms); };
+/* avisos em fila no topo da tela: no máximo 2 ao mesmo tempo; o mesmo texto repetido só renova o tempo (ajuste 10/12/2026, item 2) */
+G.toast = (t, ms = 2600) => {
+  const e = $('toast'); if (!e) return; t = String(t);
+  const bye = d => { clearTimeout(d._t); d.remove(); e.hidden = !e.children.length; };
+  for (const c of e.children) if (c.textContent === t) { clearTimeout(c._t); c._t = setTimeout(() => bye(c), ms); return; }
+  const d = document.createElement('div'); d.className = 't'; d.textContent = t; e.appendChild(d);
+  while (e.children.length > 2) bye(e.firstChild);
+  e.hidden = false; d._t = setTimeout(() => bye(d), ms);
+};
 G.banner = (a, b) => { $('bannerHost').innerHTML = `<div class="banner"><b>${esc(a)}</b><small>${esc(b || '')}</small></div>`; };
 G.feed = html => { const f = $('feed'), d = document.createElement('div'); d.innerHTML = html; f.prepend(d); while (f.children.length > 3) f.lastChild.remove(); setTimeout(() => d.remove(), 6500); };
 /* textos curtos que sobem da cabeça do herói e somem rápido */
@@ -3033,6 +3193,7 @@ function updateHUD() {
   const c = G.channel, ch = $('chan'); if (c) { ch.hidden = false; $('chanT').textContent = c.label; $('chanF').style.width = (100 * c.t / c.dur) + '%'; } else ch.hidden = true;
   // chefe
   const bb = $('bossbar'), bs = G.boss; const show = bs && !bs.dead && Math.hypot(bs.x - P.x, bs.y - P.y) < 260;
+  if (G._bossOn !== !!show) { G._bossOn = !!show; document.body.classList.toggle('bossOn', G._bossOn); }
   bb.hidden = !show; if (show) { const bt = `${esc(bs.def.name)}${bs.invuln ? ' · protegido' : ''}${bs.soaked > 0 ? ' · encharcado' : ''} <span style="color:${MTYPE[bs.def.tp][1]}">● ${MTYPE[bs.def.tp][0]}</span>`; if ($('bossN').dataset.t !== bt) { $('bossN').dataset.t = bt; $('bossN').innerHTML = bt; } $('bossF').style.width = (100 * bs.hp / bs.maxhp) + '%'; $('bossP').style.width = bs.postureMax ? (100 * bs.posture / bs.postureMax) + '%' : '0%'; }
   // relógio e sequência
   const night = isNight(); $('clock').innerHTML = ic(night ? 'flor_lunar' : 'T:93') + `<span title="${esc(G.map.name)}">${esc(G.map.name.split(' ')[0])}</span>`;
@@ -3180,18 +3341,42 @@ function gearCard(it, actions) {
   const diff = cs ? statDiff(s, cs) : '';
   const ns = socketCount(it), gems = ns ? `<div class="chips">${[...Array(ns).keys()].map(i => { const gm = it.gems && it.gems[i]; return gm ? `<span class="chip">${ic(ITEMS[gm].icon)}${esc(ITEMS[gm].name)}</span>` : '<span class="chip miss">◇ encaixe livre</span>'; }).join('')}</div>` : '';
   const extra = (g.unique ? `<div class="meta uq">Único de ${esc(MOBS[g.unique].name)}: ${esc(UNIQ_FX[g.fx])}</div>` : '') + (it.perks && it.perks.length ? `<div class="meta">${it.perks.map((p, i) => (it.plus || 0) >= 3 * (i + 1) ? `<b>${PERKS[p].name}</b> ${PERKS[p].desc}` : `<s>${PERKS[p].name}</s> (inativo até +${3 * (i + 1)})`).join(' · ')}</div>` : '') + (g.set ? `<div class="meta set">${esc(setName(g.set))}: 2 peças ${stList(SET_FAM[g.setFam].b2(g.tier))} · 3 peças ${stList(Object.fromEntries(Object.entries(SET_FAM[g.setFam].b3(g.tier)).filter(([k]) => k !== 'setPerk')))}, ${esc(SET_FAM[g.setFam].perk)}</div>` : '');
-  return `<div class="card">${ic(g.icon, 'big')}<div class="cb"><h4 class="${g.unique ? 'qu' : QUALITY[it.q][2]}">${esc(g.name)}${it.plus ? ' +' + it.plus : ''}</h4><div class="meta">${QUALITY[it.q][0]} · ${SLOTS.find(s => s[0] === g.slot)[1]} · Nv ${g.lvl}${g.cls ? ' · ' + CLASSES[g.cls].name : ''}</div><div class="sts">${stList(s)}</div>${diff ? `<div class="sts small">${diff}</div>` : ''}${gems}${extra}<div class="row">${actions}</div></div></div>`;
+  return `<div class="card">${ic(g.icon, 'big fr ' + (g.unique ? 'fu' : 'f' + it.q))}<div class="cb"><h4 class="${g.unique ? 'qu' : QUALITY[it.q][2]}">${it.lock ? ic('i_SilverKey', 'lk') : ''}${esc(g.name)}${it.plus ? ' +' + it.plus : ''}</h4><div class="meta">${QUALITY[it.q][0]} · ${SLOTS.find(s => s[0] === g.slot)[1]} · Nv ${g.lvl}${g.cls ? ' · ' + CLASSES[g.cls].name : ''}</div><div class="sts">${stList(s)}</div>${diff ? `<div class="sts small">${diff}</div>` : ''}${gems}${extra}<div class="row">${actions}</div></div></div>`;
+}
+/* grupos da aba Materiais (ajuste 10/12/2026, item 7) */
+const BOSS_MATS = ['coroa_gosma', 'glandula', 'coracao_golem', 'olho_mae', 'filacterio', 'essencia_antiga', 'fragmento_reliquia', 'pedra_protecao', 'olho_ciclope', 'coracao_brasa'];
+const MAT_GROUPS = [
+  ['Relíquias de chefe e especiais', k => BOSS_MATS.includes(k)],
+  ['Ingredientes', k => ITEMS[k].cat === 'ing'],
+  ['Minérios e lingotes', k => /^(pedra|cobre|ferro|prata|cristal|runico|ouro|obsidiana)$|^lingote_/.test(k)],
+  ['Madeiras e tábuas', k => /^(madeira|carvalho)|^tabua/.test(k)],
+  ['Fibras, tecidos e couros', k => /^(algodao|linho|teia|escama|pele_lobo)$|^(tecido_|couro)/.test(k)],
+  ['Partes de monstros', () => true]
+];
+const matGroup = k => (MAT_GROUPS.find(([, t]) => t(k)) || MAT_GROUPS[MAT_GROUPS.length - 1])[0];
+/* para que serve cada material: receitas, pratos e aprimoramento */
+let USES = null;
+function matUses(id) {
+  if (!USES) {
+    USES = {}; const add = (k, txt) => { const l = USES[k] = USES[k] || []; if (!l.includes(txt)) l.push(txt); };
+    for (const r of Object.values(RECIPES)) { const nm = r.gear ? GEAR[r.out].name : r.tool ? `${TOOLS[r.tool].name} ${TOOLS[r.tool].tiers[r.tier - 1]}` : ITEMS[r.out] ? ITEMS[r.out].name : r.out; for (const k of Object.keys(r.cost)) add(k, `${nm} (${STATIONS[r.station] ? STATIONS[r.station].name : r.station})`); }
+    for (const d of Object.values(DISHES)) for (const k of Object.keys(d.ing)) add(k, `${d.name} (Cozinha)`);
+    for (const g of Object.values(GEAR)) if (g.mat) add(g.mat, g.unique ? 'aprimorar equipamentos únicos (Forja)' : 'aprimorar equipamentos (Forja)');
+    add('pedra_protecao', 'garantir um aprimoramento sem risco (Forja)');
+  }
+  return USES[id] || [];
 }
 function pBag() {
   head('Bolsa'); const t = pTab.bag || 'eq';
   let h = tabs('bag', [['eq', 'Equipamento'], ['it', 'Itens'], ['mat', 'Materiais']]);
   if (t === 'eq') {
     h += '<div class="grid2"><section><h3>Equipado</h3><div class="slots">';
-    for (const [s, l] of SLOTS) { const it = itemByUid(P.eq[s]); h += `<button type="button" class="slot" data-uneq="${s}">${it ? ic(GEAR[it.key].icon) : '<span class="ico empty"></span>'}<span><i>${l}</i><b class="${it ? QUALITY[it.q][2] : ''}">${it ? esc(GEAR[it.key].name) + (it.plus ? ' +' + it.plus : '') : 'Vazio'}</b><small>${it ? stList(gearStats(it)) : 'Forje na vila'}</small></span></button>`; }
+    for (const [s, l] of SLOTS) { const it = itemByUid(P.eq[s]); h += `<button type="button" class="slot" data-uneq="${s}">${it ? ic(GEAR[it.key].icon, 'fr ' + (GEAR[it.key].unique ? 'fu' : 'f' + it.q)) : '<span class="ico empty"></span>'}<span><i>${l}</i><b class="${it ? QUALITY[it.q][2] : ''}">${it ? esc(GEAR[it.key].name) + (it.plus ? ' +' + it.plus : '') : 'Vazio'}</b><small>${it ? stList(gearStats(it)) : 'Forje na vila'}</small></span></button>`; }
     h += `</div><p class="note">Toque num item equipado para removê-lo. A arma não pode ficar vazia.</p><h3>Ferramentas</h3><div class="chips">${Object.entries(TOOLS).map(([k, T]) => `<span class="chip">${ic(T.icon)}${P.tools[k] ? `${T.name} ${T.tiers[P.tools[k] - 1]}` : `${T.name}: não tem`}</span>`).join('')}</div></section><section><h3>Guardados (${P.gear.filter(g => !Object.values(P.eq).includes(g.uid)).length})</h3><div class="cards">`;
     const free = P.gear.filter(g => !Object.values(P.eq).includes(g.uid)).sort((a, b) => GEAR[b.key].tier - GEAR[a.key].tier);
     if (!free.length) h += '<p class="note">Nada guardado. Forje equipamentos na vila ou derrote elites e chefes.</p>';
-    for (const it of free) { const g = GEAR[it.key], ok = (!g.cls || g.cls === P.cls) && P.lvl >= g.lvl; h += gearCard(it, btn('Equipar', `data-eq="${it.uid}"`, '', !ok) + (g.cost ? btn('Desmontar', `data-salv="${it.uid}"`, 'ghost') : '')); }
+    const inf = inferiorGear(); if (inf.length) h += `<div class="row">${btn(`Desmontar inferiores (${inf.length})`, 'data-salvinf="1"', 'ghost')}<span class="note">Comum ou Bom, 5+ níveis abaixo do seu. Nunca mexe em conjunto, único, aprimorado ou trancado.</span></div>`;
+    for (const it of free) { const g = GEAR[it.key], ok = (!g.cls || g.cls === P.cls) && P.lvl >= g.lvl; h += gearCard(it, btn('Equipar', `data-eq="${it.uid}"`, '', !ok) + (g.cost && !it.lock ? btn('Desmontar', `data-salv="${it.uid}"`, 'ghost') : '') + btn(it.lock ? 'Destrancar' : 'Trancar', `data-lock="${it.uid}"`, 'ghost sm')); }
     h += '</div></section></div>';
   } else if (t === 'it') {
     const keys = Object.keys(P.bag).filter(k => { const d = itemDef(k); return d && ['pot', 'dish', 'misc', 'seed'].includes(d.cat); });
@@ -3200,8 +3385,14 @@ function pBag() {
     for (const k of keys) { const d = itemDef(k); const act = d.cat === 'pot' ? btn('Usar', `data-use="${k}"`) : d.cat === 'dish' ? btn('Comer', `data-eat="${k}"`) : k === 'kit_fogueira' ? btn('Acender aqui', 'data-fire="1"') : ''; h += `<div class="card">${ic(d.icon, 'big')}<div class="cb"><h4>${esc(itemName(k))} ×${P.bag[k]}</h4><div class="meta">${esc(d.desc || (d.cat === 'dish' ? DISHES[d.dish].txt + ` · ${Math.round(DISHES[d.dish].dur * FOODQ[d.q][2] / 60)} min${d.q ? ` · efeito ×${FOODQ[d.q][1]}` : ''}` : d.cat === 'seed' ? 'Plante nos canteiros da Fazendeira Ana.' : ''))}</div><div class="row">${act}</div></div></div>`; }
     h += '</div>';
   } else {
-    const mats = Object.keys(P.bag).filter(k => { const d = itemDef(k); return d && (d.cat === 'mat' || d.cat === 'ing'); }).sort((a, b) => ITEMS[a].cat.localeCompare(ITEMS[b].cat) || ITEMS[a].name.localeCompare(ITEMS[b].name));
-    h += `<div class="chips mats">${mats.length ? mats.map(k => `<span class="chip">${ic(ITEMS[k].icon)}${esc(ITEMS[k].name)} ×${P.bag[k]}</span>`).join('') : '<p class="note">Colete recursos e derrote monstros.</p>'}</div>`;
+    const mats = Object.keys(P.bag).filter(k => { const d = itemDef(k); return d && (d.cat === 'mat' || d.cat === 'ing'); }).sort((a, b) => ITEMS[a].name.localeCompare(ITEMS[b].name));
+    if (!mats.length) h += '<p class="note">Colete recursos e derrote monstros.</p>';
+    const sel = pTab.mat && P.bag[pTab.mat] ? pTab.mat : null;
+    if (sel) { const d = ITEMS[sel], v = Math.floor(d.value * SELL), u = matUses(sel); h += `<div class="card matd">${ic(d.icon, 'big')}<div class="cb"><h4>${esc(d.name)} ×${P.bag[sel]}</h4><div class="meta"><b>Serve para:</b> ${u.length ? esc(u.slice(0, 6).join(' · ')) + (u.length > 6 ? ` e mais ${u.length - 6}` : '') : 'vender na loja'}</div>${d.desc ? `<div class="meta">${esc(d.desc)}</div>` : ''}<div class="row">${v >= 1 ? btn(`Vender 1 (${v})`, `data-sell="${sel}" data-v="${v}"`) + btn(`Vender tudo (${v * P.bag[sel]})`, `data-sellall="${sel}" data-v="${v}"`, 'ghost') : ''}${btn('Fechar', 'data-mat=""', 'ghost sm')}</div><p class="note">A loja paga 25% e compra até ${sellCap()} de ouro por dia (hoje ainda ${sellRoom()}).</p></div></div>`; }
+    for (const [gn, test] of MAT_GROUPS) {
+      const ks = mats.filter(k => matGroup(k) === gn); if (!ks.length) continue;
+      h += `<h3 class="mgrp">${gn}</h3><div class="chips mats">${ks.map(k => `<button type="button" class="chip${k === sel ? ' on' : ''}" data-mat="${k}">${ic(ITEMS[k].icon)}${esc(ITEMS[k].name)} ×${P.bag[k]}</button>`).join('')}</div>`;
+    }
   }
   $('pBody').innerHTML = h;
 }
@@ -3369,9 +3560,9 @@ function pShop() {
     }
     h += '</div>';
   } else if (t === 'sell') {
-    const room = sellRoom(); h += `<p class="note">O mercador paga 25% do valor e compra até ${sellCap()} de ouro por dia. Hoje ainda: <b>${room}</b>. Itens equipados não aparecem aqui.</p><div class="cards">`;
+    const room = sellRoom(), sp = surplusPlan(); h += `<p class="note">O mercador paga 25% do valor e compra até ${sellCap()} de ouro por dia. Hoje ainda: <b>${room}</b>. Itens equipados e trancados não aparecem aqui.</p><div class="row">${btn(`Vender excedente${sp.n ? ` (${sp.n} itens, ${sp.gold} de ouro)` : ''}`, 'data-surplus="1"', '', !sp.n)}<span class="note">Guarda 20 de cada material e vende o resto. Não vende relíquias de chefe.</span></div><div class="cards">`;
     for (const k of Object.keys(P.bag)) { const d = itemDef(k); if (!d) continue; const v = Math.floor(d.value * (1 + (d.q || 0) * .3) * SELL); if (v < 1) continue; h += `<div class="card">${ic(d.icon)}<div class="cb"><h4>${esc(itemName(k))} ×${P.bag[k]}</h4><div class="row">${btn(`Vender 1 (${v})`, `data-sell="${k}" data-v="${v}"`)}${btn(`Vender tudo (${v * P.bag[k]})`, `data-sellall="${k}" data-v="${v}"`, 'ghost')}</div></div></div>`; }
-    for (const it of P.gear.filter(g => !Object.values(P.eq).includes(g.uid))) { const v = gearValue(it); h += gearCard(it, btn(`Vender (${v})`, `data-sellg="${it.uid}" data-v="${v}"`)); }
+    for (const it of P.gear.filter(g => !Object.values(P.eq).includes(g.uid) && !g.lock)) { const v = gearValue(it); h += gearCard(it, btn(`Vender (${v})`, `data-sellg="${it.uid}" data-v="${v}"`)); }
     h += '</div>';
   } else {
     h += '<p class="note">Receitas compradas aparecem na cozinha.</p><div class="cards">';
@@ -3412,6 +3603,10 @@ function panelClick(e) {
   else if (d.eq) equip(+d.eq);
   else if (d.uneq) { if (d.uneq === 'arma') G.toast('A arma não pode ficar vazia.'); else if (P.eq[d.uneq]) { delete P.eq[d.uneq]; refreshHero(); calcStats(); } }
   else if (d.salv) salvage(+d.salv);
+  else if (d.mat !== undefined) { pTab.mat = d.mat || null; }
+  else if (d.lock) { const it = itemByUid(+d.lock); if (it) { it.lock = it.lock ? 0 : 1; G.toast(it.lock ? 'Trancado: não pode ser vendido nem desmontado.' : 'Destrancado.'); G.save(true); } }
+  else if (d.salvinf) { const l = inferiorGear(); if (l.length && confirm(`Desmontar ${l.length} peça(s)?\n\n${l.map(it => GEAR[it.key].name).join(', ')}\n\nVocê recebe parte dos materiais de volta.`)) salvageMany(l); }
+  else if (d.surplus) { const s = surplusPlan(); if (!s.n) G.toast(sellRoom() < 1 ? 'O mercador já gastou o que podia hoje.' : 'Nada passa de 20 unidades.'); else if (confirm(`Vender ${s.n} materiais por ${s.gold} de ouro?\nFicam 20 de cada um na bolsa.`)) sellSurplus(s); }
   else if (d.use) usePotion(d.use);
   else if (d.eat) eat(d.eat);
   else if (d.fire) { G.closeAll(); placeFire(); return; }
@@ -3457,7 +3652,7 @@ function panelClick(e) {
   else if (d.drop) dropContract(d.drop);
   else if (d.buy || d.buy5) { const k = d.buy || d.buy5, n = d.buy5 ? 5 : 1, p = +d.p * n; if (P.gold >= p) { P.gold -= p; if (k === 'vara_1') { P.tools.vara = Math.max(1, P.tools.vara || 0); G.toast('Comprou uma Vara de Pesca.'); } else addItem(k, n); sfx('coins'); } }
   else if (d.sell || d.sellall) { const k = d.sell || d.sellall, v = +d.v, n = Math.min(d.sellall ? P.bag[k] : 1, Math.floor(sellRoom() / v)); if (n < 1) G.toast('O mercador já gastou o que podia hoje. Volte amanhã.'); else if (takeItem(k, n)) { paySell(v * n); sfx('coins'); if (d.sellall && n < (P.bag[k] || 0) + n && P.bag[k]) G.toast(`Vendeu ${n}; o limite de hoje acabou.`); } }
-  else if (d.sellg) { const it = itemByUid(+d.sellg); if (+d.v > sellRoom()) G.toast('O mercador não tem ouro para isso hoje. Volte amanhã.'); else { for (const gm of it.gems || []) if (gm) addItem(gm, 1); P.gear = P.gear.filter(x => x !== it); paySell(+d.v); sfx('coins'); } }
+  else if (d.sellg) { const it = itemByUid(+d.sellg); if (!it || it.lock) G.toast('Item trancado.'); else if (+d.v > sellRoom()) G.toast('O mercador não tem ouro para isso hoje. Volte amanhã.'); else { for (const gm of it.gems || []) if (gm) addItem(gm, 1); P.gear = P.gear.filter(x => x !== it); paySell(+d.v); sfx('coins'); } }
   else if (d.rec) { if (P.gold >= +d.p) { P.gold -= +d.p; P.known.push(d.rec); G.toast(`Aprendeu: ${DISHES[d.rec].name}`); sfx('mastery'); } }
   else if (d.plant) { plant(pArg, d.plant); }
   else if (d.harv) harvest(pArg);
@@ -3669,6 +3864,7 @@ class Boot extends Phaser.Scene {
   create() {
     atlasImg = this.textures.get('atlas').getSourceImage();
     G.faceImg = this.textures.get('faces').getSourceImage(); G.skillImg = this.textures.get('skills').getSourceImage();
+    G.equipImg = this.textures.exists('equip') ? this.textures.get('equip').getSourceImage() : null;
     makeAnims(this);
     document.querySelectorAll('img[data-ic]').forEach(i => i.src = iconURL(i.dataset.ic));
     document.getElementById('loading').hidden = true;
@@ -3748,7 +3944,7 @@ class World extends Phaser.Scene {
     if (G.changing) return; // um canal (pedra-guia, voltar à vila) ou o renascimento trocou o mapa neste quadro
     if (!P.dead && !P.dash && !P.pull) for (const e of G.map.exits) { if (Math.hypot(P.x - (e.x * 16 + 8), P.y - (e.y * 16 + 8)) < 20) { G.gotoRegion(e.to, 'from:' + G.map.id); return; } }
     for (const s of this.npcSpr) { const dx = P.x - s.s.x, dy = P.y - s.s.y; if (dx * dx + dy * dy < 48 * 48) { const d = dirOf(Math.atan2(dy, dx), s.d); if (d !== s.d) { s.d = d; animate(s.s, d, false); } } }
-    fadeCanopy(this);
+    fadeCanopy(this, dt);
     if (G.boss && !G.boss.dead && G.boss.state !== 'idle' && G.boss.state !== 'return' && G.boss.dp < 260) G.music('boss'); else G.music(G.map.id);
     for (const f of G.fires) if (f.spr) { f.spr.setScale(1 + Math.sin(G.time * 12) * .05); if (f.t <= .1) { f.spr.destroy(); f.spr = null; } }
     updateWeather(this, dt);
@@ -3764,7 +3960,7 @@ class World extends Phaser.Scene {
     if ((this.saveT += dt) > 20) { this.saveT = 0; G.save(true); }
   }
 }
-G.zone = (a, b) => { const z = $('zoneT'); z.innerHTML = `<b>${esc(a)}</b><small>${esc(b)}</small>`; z.style.opacity = 1; clearTimeout(G.zoneT); G.zoneT = setTimeout(() => z.style.opacity = 0, 3000); };
+G.zone = (a, b) => { const z = $('zoneT'); z.innerHTML = `<b>${esc(a)}</b><small>${esc(b)}</small>`; z.style.opacity = 1; clearTimeout(G.zoneT); G.zoneT = setTimeout(() => z.style.opacity = 0, 2500); };
 /* Troca de mapa. Antes: G.scene = null + restart() dentro do update; o resto do quadro (updateSpawns)
    lia G.scene.cameras, lançava erro e o laço do Phaser parava: o jogo congelava. Agora a cena continua
    válida e uma trava (G.changing) faz o update parar até a cena nova ser criada. */
@@ -3781,12 +3977,21 @@ G.recall = () => {
   startChannel({ dur: 3, label: 'Voltando à vila…', icon: 'ND:43', done: () => { G.recallAt = G.time; G.gotoRegion('vila', 'way'); } });
 };
 G.respawn = () => { $('dead').hidden = true; P.dead = false; P.hp = Math.round(P.st.hp * .4); P.mp = Math.round(P.st.mp * .4); /* renasce com 40%: morrer deixa de ser cura grátis */ P.status = {}; P.stats.deaths++; G.toast(`Você acordou na vila. Perdeu ${P.lostGold || 0} de ouro${P.lostXp ? ` e ${fmt(P.lostXp)} de XP` : ''}.`); G.gotoRegion('vila', 'spawn'); };
+/* materiais juntados (ajuste 10/12/2026): Presa de Lobo vira Presa, Ectoplasma vira Essência Sombria (1 para 1) */
+function migrateBag() {
+  for (const [a, b] of Object.entries(MERGED)) if (P.bag[a]) { P.bag[b] = (P.bag[b] || 0) + P.bag[a]; delete P.bag[a]; }
+  for (const c of [...(P.contracts.active || []), ...(P.contracts.offers || []), ...(P.daily.list || [])]) { if (c && MERGED[c.target]) c.target = MERGED[c.target]; if (c && c.items) for (const [a, b] of Object.entries(MERGED)) if (c.items[a]) { c.items[b] = (c.items[b] || 0) + c.items[a]; delete c.items[a]; } }
+  P.gear = P.gear.filter(it => GEAR[it.key]); // peça que deixou de existir não quebra a bolsa
+  for (const s of Object.keys(P.eq)) if (!itemByUid(P.eq[s])) delete P.eq[s];
+  if (!P.eq.arma && P.gear[0]) P.eq.arma = P.gear[0].uid;
+}
 G.startGame = data => {
   const base = newPlayer(data.cls, data.name, data.diff || 'normal', data.slot || 0);
   P = Object.assign(base, JSON.parse(JSON.stringify(data)));
   for (const k of Object.keys(base)) if (P[k] === undefined || (typeof base[k] === 'object' && base[k] && !Array.isArray(base[k]) && (typeof P[k] !== 'object' || !P[k]))) P[k] = base[k];
   if (!itemByUid(P.eq.arma)) P.eq.arma = P.gear[0].uid;
   migrateTree(data.treeV);
+  migrateBag();
   Object.assign(P, { cds: {}, status: {}, sbuff: {}, inv: 0, dash: null, nextCrit: 0, combatT: 99, dead: false, face: 0, faceT: 0, atkAnim: 0, spin: 0, dodgeCd: 0, flashT: 0 });
   G.clock = P.clock || 60; G.bossDead = P.bossDead || {}; G.maps = {};
   calcStats(); P.hp = P.st.hp; P.mp = P.st.mp;
