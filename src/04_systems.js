@@ -358,19 +358,23 @@ function questsFor(npc) {
   const act = Object.keys(P.quests.active).map(questDef).filter(q => q && (q.giver === npc || q.obj.some(o => o.t === 'talk' && o.npc === npc)));
   return { av, act };
 }
+/* dificuldade que vale para a recompensa: a menor entre a de quando aceitou e a de agora (trocar para Pesadelo na vila antes de entregar pagava +78%) */
+function payDiff(d0) { const A = DIFFS[d0] || DIFFS[P.diff], B = DIFFS[P.diff]; return { xp: Math.min(A.xp, B.xp), gold: Math.min(A.gold, B.gold) }; }
+/* recompensa da missão: a mesma conta no painel e na entrega */
+function questPay(q, a) { const r = q.rew, D = payDiff(a && a.diff), ql = Math.max(1, q.lvl || P.lvl); return { xp: Math.round((r.xp || 0) * xpNeed(ql) / xpNeedOld(ql) * questStarMul(q) * (1 + (D.xp - 1) * .5)), gold: Math.round((r.gold || 0) * questStarMul(q) * (1 + (D.gold - 1) * .5)) }; }
 function questDone(id) { const q = questDef(id), a = P.quests.active[id]; return q && a && q.obj.every((o, i) => a.p[i] >= o.n); }
 function acceptQuest(id) {
   const q = questDef(id); if (q.lvl && P.lvl < q.lvl) return G.toast(`Requer nível ${q.lvl}.`);
-  P.quests.active[id] = { p: q.obj.map(o => o.t === 'reach' && P.visited[o.region] ? o.n : 0) };
+  P.quests.active[id] = { p: q.obj.map(o => o.t === 'reach' && P.visited[o.region] ? o.n : 0), diff: P.diff };
   if (q.giveTool) { P.tools[q.giveTool[0]] = Math.max(P.tools[q.giveTool[0]] || 0, q.giveTool[1]); G.toast(`Recebeu ${TOOLS[q.giveTool[0]].name}.`); }
   if (q.giveItems) for (const [k, v] of Object.entries(q.giveItems)) addItem(k, v);
   G.toast(`Missão aceita: ${q.title}`); sfx('quest'); G.save(true);
 }
 function turnInQuest(id) {
   const q = questDef(id); if (!questDone(id)) return;
+  const { xp, gold } = questPay(q, P.quests.active[id]);
   delete P.quests.active[id]; P.quests.done[id] = 1;
-  const r = q.rew, D = DIFFS[P.diff];
-  const ql = Math.max(1, q.lvl || P.lvl), xp = Math.round((r.xp || 0) * xpNeed(ql) / xpNeedOld(ql) * questStarMul(q) * (1 + (D.xp - 1) * .5)), gold = Math.round((r.gold || 0) * questStarMul(q) * (1 + (D.gold - 1) * .5));
+  const r = q.rew;
   P.gold += gold; if (r.items) for (const [k, v] of Object.entries(r.items)) addItem(k, v); if (r.rep) P.rep += r.rep; else P.rep += 5;
   if (r.pts) { P.points += r.pts; G.toast(`+${r.pts} pontos de habilidade! Abra a Árvore.`); }
   G.banner('Missão concluída', `${q.title} · +${fmt(xp)} XP · +${fmt(gold)} ouro`); sfx('questDone');
@@ -408,7 +412,8 @@ const maxStars = () => Math.min(5, 2 + repLevel());
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 function questStars(q) { const L = q.lvl || 1; let s = 1 + (L >= 5) + (L >= 11) + (L >= 17); if (q.obj.some(o => o.t === 'kill' && MOBS[o.mob] && MOBS[o.mob].boss)) s++; if (q.obj.length >= 3 || q.obj.some(o => o.t === 'elite' || (o.n || 0) >= 12)) s++; return clamp(s, 1, 5); }
 const questStarMul = q => [1, 1, 1.15, 1.3, 1.5, 1.8][questStars(q)];
-function genContract(mult = 1, st, daily) {
+function genContract(mult = 1, st, daily) { const c = genContract0(mult, st, daily); c.diff = P.diff; return c; }
+function genContract0(mult = 1, st, daily) {
   st = st || randi(1, maxStars());
   const regs = regionsForLevel(), regId = regs.length ? (st >= 3 ? regs[0] : pick(regs)) : 'campina', reg = REGIONS[regId];
   if (st >= 5 && reg.boss && !daily) return { id: Math.random().toString(36).slice(2, 8), t: 'cboss', target: reg.boss, n: 1, prog: 0, stars: 5, label: `Derrote ${MOBS[reg.boss].name}`, ...starReward(5, 4, mult, regId) };
@@ -416,7 +421,7 @@ function genContract(mult = 1, st, daily) {
   const tpl = pick(CONTRACTS), n = Math.max(1, Math.round(randi(tpl.n[0], tpl.n[1]) * [.6, .8, 1, 1.25, 1.5][st - 1]));
   let target = null, label = '';
   if (tpl.t === 'kill') { const sp = pick(reg.camps); target = sp[0]; label = tpl.label(MOBS[target].name.toLowerCase()); }
-  else if (tpl.t === 'gather') { const nk = pick(Object.keys(reg.nodes).filter(k => NODES[k].item && NODES[k].tier <= (P.tools[NODES[k].tool] || 0))); if (!nk) return genContract(mult); target = NODES[nk].item; label = tpl.label(ITEMS[target].name.toLowerCase()); }
+  else if (tpl.t === 'gather') { const nk = pick(Object.keys(reg.nodes).filter(k => NODES[k].item && NODES[k].tier <= (P.tools[NODES[k].tool] || 0))); if (!nk) return genContract(mult, st, daily); target = NODES[nk].item; label = tpl.label(ITEMS[target].name.toLowerCase()); }
   else if (tpl.t === 'craft') { const ok = Object.values(RECIPES).filter(r => !r.gear && !r.tool && r.lvl <= P.lvl && ['serraria', 'fornalha', 'tear', 'curtume', 'alquimia'].includes(r.station)); const r = pick(ok); target = r.out; label = tpl.label(ITEMS[target].name.toLowerCase()); }
   else if (tpl.t === 'cook') { target = pick(P.known.filter(k => k !== 'gororoba')); label = tpl.label(DISHES[target].name); }
   else label = tpl.label();
@@ -425,7 +430,7 @@ function genContract(mult = 1, st, daily) {
   return c;
 }
 /* recompensa em ouro e XP calculada na hora (nível atual e dificuldade); itens sorteados ao gerar */
-function contractPay(c) { const D = DIFFS[P.diff], M = STAR_MUL[c.stars || 1] * (c.mult || 1) * (c.nodeath ? 1.2 : 1), n = c.n; return { xp: Math.round(xpNeed(P.lvl) * (.06 + .012 * n) * M * (1 + (D.xp - 1) * .5)), gold: Math.round((15 + 6 * P.lvl) * (1 + n / 10) * M * (1 + (D.gold - 1) * .5)) }; }
+function contractPay(c) { const D = payDiff(c.diff), M = STAR_MUL[c.stars || 1] * (c.mult || 1) * (c.nodeath ? 1.2 : 1), n = c.n; return { xp: Math.round(xpNeed(P.lvl) * (.06 + .012 * n) * M * (1 + (D.xp - 1) * .5)), gold: Math.round((15 + 6 * P.lvl) * (1 + n / 10) * M * (1 + (D.gold - 1) * .5)) }; }
 function starReward(st, n, mult, regId) {
   const M = STAR_MUL[st] * mult, items = {};
   if (st === 3 && chance(.4)) items[randomGem(0)] = 1;
@@ -446,14 +451,14 @@ function acceptContract(id) {
   const C = P.contracts; if (C.active.length >= 3) return G.toast('Máximo de 3 contratos ativos.');
   const i = C.offers.findIndex(c => c.id === id); if (i < 0) return; const c = C.offers[i];
   if ((c.t === 'cboss' || c.t === 'cmini') && C.active.some(o => o.t === c.t)) return G.toast(c.t === 'cboss' ? 'Só um contrato de chefe por vez.' : 'Só um contrato de mini-chefe por vez.');
-  C.active.push(c); C.offers.splice(i, 1); sfx('quest'); // a vaga só é reposta no próximo ciclo de 15 min
+  c.diff = P.diff; C.active.push(c); C.offers.splice(i, 1); sfx('quest'); // a vaga só é reposta no próximo ciclo de 15 min
 }
 function dropContract(id) { const C = P.contracts; if (!C.active.some(c => c.id === id)) return; C.active = C.active.filter(c => c.id !== id); P.rep = Math.max(0, P.rep - 5); G.toast('Contrato abandonado: −5 de reputação.'); }
 function claimContract(c, daily) {
   if (c.prog < c.n) return; const pay = contractPay(c); c.xp = pay.xp; c.gold = pay.gold; P.gold += c.gold; P.rep += c.rep; gainXP(c.xp);
   for (const [k, v] of Object.entries(c.items || {})) addItem(k, v);
   if (c.setPiece) { const it = giveGear(setPieceFor(c.setPiece), 3); G.toast(`Recompensa: ${GEAR[it.key].name}`); }
-  if (daily) { c.claimed = 1; if (P.daily.list.every(x => x.claimed)) { P.daily.streak++; const b = 50 * P.daily.streak; P.gold += b; G.banner('Diárias completas!', `Sequência de ${P.daily.streak} dia(s): +${b} ouro`); } }
+  if (daily) { c.claimed = 1; if (P.daily.list.every(x => x.claimed)) { P.daily.streak++; const b = 50 * Math.min(7, P.daily.streak); /* teto de 7 dias (350): sem teto dava 1.500 no dia 30 */ P.gold += b; G.banner('Diárias completas!', `Sequência de ${P.daily.streak} dia(s): +${b} ouro`); } }
   else { P.contracts.active = P.contracts.active.filter(x => x !== c); P.contracts.done++; questProgress('contract', null, 1); }
   G.toast(`Contrato concluído: +${fmt(c.xp)} XP, +${c.gold} ouro`); sfx('questDone'); G.save(true);
 }
@@ -511,15 +516,24 @@ bus.on('discover', () => questProgress('discover', null, 1));
 
 /* ---------- save ---------- */
 const SKEY = s => 'pedravale2_slot_' + s;
-const RUNTIME = ['casting', 'castFx', 'quakeN', 'buf', 'heartT', 'fenixT', 'x', 'y', 'hp', 'mp', 'st', 'cds', 'dash', 'inv', 'status', 'sbuff', 'sprite', 'wpn', 'shadow', 'face', 'faceT', 'atkAnim', 'atkKind', 'spin', 'walk', 'dead', 'deadT', 'nextCrit', 'critBonus', 'combatT', 'dodgeCd', 'pull', 'flashT', 'stepT', 'hitWall', 'lostGold'];
+const RUNTIME = ['cdMax', 'dodgeMax', '_bak', 'casting', 'castFx', 'quakeN', 'buf', 'heartT', 'fenixT', 'x', 'y', 'hp', 'mp', 'st', 'cds', 'dash', 'inv', 'status', 'sbuff', 'sprite', 'wpn', 'shadow', 'face', 'faceT', 'atkAnim', 'atkKind', 'spin', 'walk', 'dead', 'deadT', 'nextCrit', 'critBonus', 'combatT', 'dodgeCd', 'pull', 'flashT', 'stepT', 'hitWall', 'lostGold'];
 function serialize() { const o = {}; for (const [k, v] of Object.entries(P)) if (!RUNTIME.includes(k)) o[k] = v; o.pos = [Math.round(P.x), Math.round(P.y)]; o.region = G.map ? G.map.id : P.region; o.clock = G.clock; o.bossDead = G.bossDead; o.savedAt = Date.now(); return o; }
 G.save = function (silent) {
   if (!P || G.mode !== 'play') return;
+  const prev = store.get(SKEY(P.slot)); if (prev) { try { JSON.parse(prev); store.set(SKEY(P.slot) + '_bak', prev); } catch (e) { } } // guarda o último save bom
   const ok = store.set(SKEY(P.slot), JSON.stringify(serialize()));
   cloudPush(P.slot, !silent || G.saveNow); // nuvem do Claude: no máximo a cada 20 s, na hora ao salvar manualmente ou sair
   if (!silent) G.toast(ok ? (CLOUD.state === 'on' ? 'Jogo salvo neste aparelho e na nuvem do Claude.' : 'Jogo salvo neste aparelho.') : 'O navegador bloqueou o salvamento. Use o código de save no Menu.');
 };
-function loadSlot(s) { try { const j = store.get(SKEY(s)); return j ? JSON.parse(j) : null; } catch (e) { return null; } }
+/* lê o espaço; se o save estiver danificado, usa a cópia de segurança (antes aparecia como "vazio" e "Novo jogo" gravava por cima) */
+const okSave = o => o && typeof o === 'object' && CLASSES[o.cls] && o.lvl > 0 ? o : null;
+function loadSlot(s) {
+  let o = null; try { const j = store.get(SKEY(s)); o = j ? okSave(JSON.parse(j)) : null; } catch (e) { o = null; }
+  if (o || !store.get(SKEY(s))) return o;
+  try { const b = store.get(SKEY(s) + '_bak'); o = b ? okSave(JSON.parse(b)) : null; } catch (e) { o = null; }
+  if (o) o._bak = 1; return o;
+}
+const slotUsed = s => !!store.get(SKEY(s));
 const encodeSave = o => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const decodeSave = s => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
 /* ---------- save em arquivo: backup no app Arquivos do iPhone (ou Downloads no PC), funciona sem internet ---------- */

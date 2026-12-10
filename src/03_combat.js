@@ -86,6 +86,7 @@ function hurtPlayer(m, mult, type, o = {}) {
   const atk = m ? m.atk * (m.buff > 0 ? 1.3 : 1) * (m.def.night && isNight() ? 1.3 : 1) * (m.weakT > 0 ? .8 : 1) * (rankOf('presenca') && Math.hypot(m.x - P.x, m.y - P.y) < 64 ? 1 - .03 * rankOf('presenca') : 1) : 1;
   let d = (m ? atk * mult : mult) * D.dmg * rand(.9, 1.1);
   d *= type === 'mag' ? 100 / (100 + P.st.res) : 100 / (100 + P.st.def * (P.sbuff.grito > 0 ? 1.3 : 1)); // Grito: +30% de DEF (o texto prometia e não existia)
+  if (P.cls === 'esp') d *= .85; // Guerreiro: linha de frente recebe 15% menos dano (robô 10/12: 7 quedas em 5 min no Pesadelo contra 0–2 das outras classes)
   if (P.sbuff.egide > 0) { P.egideAbs = (P.egideAbs || 0) + d * .6; d *= .4; if (m && !m.dead) hitMob(m, 0, 'fis', null, { flat: d * P.sbuff.egideRef, noCrit: 1 }); }
   if (P.st.shield > 0) { const ab = Math.min(P.mp, d * P.st.shield); P.mp -= ab; d -= ab; }
   d = Math.max(1, Math.round(d));
@@ -361,7 +362,7 @@ function fireCast(id, r, cost) {
   if (CAST[id](r) === false) return false;
   P.mp -= cost;
   const aspd = P.st.aspd * (P.sbuff.furia > 0 ? 1.2 : 1);
-  P.cds[id] = id === 'basic' ? CLASSES[P.cls].basic.cd / aspd * mCd('basic') : SK[id].cd * mCd(id) * (1 - Math.min(.4, P.st.cdr || 0));
+  P.cds[id] = id === 'basic' ? CLASSES[P.cls].basic.cd / aspd * mCd('basic') : SK[id].cd * mCd(id) * (1 - Math.min(.4, P.st.cdr || 0)); (P.cdMax = P.cdMax || {})[id] = P.cds[id]; // a barra do botão usa a recarga real
   gainMastery(id, 1);
   return true;
 }
@@ -381,7 +382,7 @@ function dodge() {
   const d = moveVec(); const a = d.m > .1 ? Math.atan2(d.y, d.x) : P.face + Math.PI;
   P.dash = { t: .22, a, speed: 240, roll: 1 }; P.inv = .3; P.status.root = 0;
   if (P.st.uq.sombra) { P.nextCrit = 2; P.critBonus = Math.max(P.critBonus || 0, .2); } // conjunto de couro completo
-  const leve = P.ranks.leve || 0; P.dodgeCd = 3.2 * (1 - .05 * leve) * (1 - .06 * rankOf('vento')); sfx('dash');
+  const leve = P.ranks.leve || 0; P.dodgeCd = P.dodgeMax = 3.2 * (1 - .05 * leve) * (1 - .06 * rankOf('vento')); sfx('dash');
 }
 function moveVec() {
   let x = G.joy.x, y = G.joy.y; const k = G.keys;

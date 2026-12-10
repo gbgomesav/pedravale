@@ -45,7 +45,7 @@ async function musURL(k) { // blob: evita problemas de mídia vinda do cache do 
 function musPlay() { if (!G.audioOk || !G.settings.music || !G.musKey) return; const p = musEl.play(); if (p && p.catch) p.catch(e => { G.audioErr = 'música: ' + (e.name || e.message); }); }
 G.music = async key => {
   if (!G.settings.music) { musEl.pause(); G.musKey = null; return; }
-  if (G.musKey === key) { if (musEl.paused) musPlay(); return; }
+  if (G.musKey === key) { if (musEl.paused && performance.now() - (G.musTry || 0) > 2000) { G.musTry = performance.now(); musPlay(); } return; }
   G.musKey = key; const url = await musURL(key); if (G.musKey !== key) return;
   musEl.src = url; musEl.volume = key === 'boss' ? .5 : .38; musPlay();
 };
@@ -141,7 +141,7 @@ class World extends Phaser.Scene {
     if (G.hitstop > 0) { G.hitstop -= dt; drawOverlay(0); return; }
     G.time += dt; P.play = (P.play || 0) + dt; G.clock += dt; if (G.potCd > 0) G.potCd -= dt;
     if (G.streak.t > 0) G.streak.t -= dt;
-    const night = isNight(); if (night && !this.wasNight) { G.bloodMoon = chance(.12); if (G.bloodMoon && G.map.id !== 'vila') G.toast('Lua de Sangue! Monstros mais ativos e +50% de XP.'); } this.wasNight = night;
+    const night = isNight(); if (night && !this.wasNight) { G.bloodMoon = chance(.12); if (G.bloodMoon && G.map.id !== 'vila') G.toast('Lua de Sangue! Monstros renascem duas vezes mais rápido e dão +50% de XP.'); } this.wasNight = night;
     G.tokens = G.mobs.reduce((n, m) => n + (!m.dead && m.state === 'wind' && !m.def.ranged ? 1 : 0), 0);
     updatePlayer(dt);
     for (const m of G.mobs) updateMob(m, dt);
@@ -150,7 +150,7 @@ class World extends Phaser.Scene {
     if ((this.nodeT -= dt) <= 0) { this.nodeT = 1; updateNodes(); G.drawPlots(); } if ((this.glT = (this.glT || 0) - dt) <= 0) { this.glT = 1.5; glintNodes(); }
     if ((this.interT -= dt) <= 0) { this.interT = .15; G.inter = findInteract(); }
     if (G.changing) return; // um canal (pedra-guia, voltar à vila) ou o renascimento trocou o mapa neste quadro
-    if (!P.dead) for (const e of G.map.exits) { if (Math.hypot(P.x - (e.x * 16 + 8), P.y - (e.y * 16 + 8)) < 20) { G.gotoRegion(e.to, 'from:' + G.map.id); return; } }
+    if (!P.dead && !P.dash && !P.pull) for (const e of G.map.exits) { if (Math.hypot(P.x - (e.x * 16 + 8), P.y - (e.y * 16 + 8)) < 20) { G.gotoRegion(e.to, 'from:' + G.map.id); return; } }
     for (const s of this.npcSpr) { const dx = P.x - s.s.x, dy = P.y - s.s.y; if (dx * dx + dy * dy < 48 * 48) { const d = dirOf(Math.atan2(dy, dx), s.d); if (d !== s.d) { s.d = d; animate(s.s, d, false); } } }
     fadeCanopy(this);
     if (G.boss && !G.boss.dead && G.boss.state !== 'idle' && G.boss.state !== 'return' && G.boss.dp < 260) G.music('boss'); else G.music(G.map.id);

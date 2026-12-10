@@ -26,6 +26,8 @@ function setupControls() {
   tz.addEventListener('pointerdown', e => {
     G.audioUnlock && G.audioUnlock();
     if (G.mode !== 'play') return;
+    /* PC: botão esquerdo do mouse ataca (segurar repete), direito esquiva; o joystick fica só para toque */
+    if (e.pointerType === 'mouse') { if (G.panel || !$('dialog').hidden) return; if (e.button === 2) dodge(); else if (e.button === 0) { G.atkHeld = true; tryCast('basic'); } return; }
     if (e.clientX < innerWidth * .46 && G.joy.id === null) { G.joy.id = e.pointerId; G.joy.x0 = e.clientX; G.joy.y0 = e.clientY; jb.classList.add('live'); jb.style.left = e.clientX + 'px'; jb.style.top = e.clientY + 'px'; jk.style.transform = ''; }
     tz.setPointerCapture(e.pointerId);
   });
@@ -35,7 +37,8 @@ function setupControls() {
     if (l > R) { dx *= R / l; dy *= R / l; } G.joy.x = dx / R; G.joy.y = dy / R; jk.style.transform = `translate(${dx}px,${dy}px)`;
   });
   const end = e => { if (e.pointerId === G.joy.id) { G.joy.id = null; G.joy.x = G.joy.y = 0; jb.classList.remove('live'); jb.style.left = jb.style.top = ''; jk.style.transform = ''; } };
-  tz.addEventListener('pointerup', end); tz.addEventListener('pointercancel', end);
+  tz.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0) G.atkHeld = false; end(e); }); tz.addEventListener('pointercancel', end);
+  tz.addEventListener('contextmenu', e => e.preventDefault());
   const hold = (el, down, up) => { el.addEventListener('pointerdown', e => { e.preventDefault(); G.audioUnlock && G.audioUnlock(); down(); }); if (up) ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, up)); };
   hold($('bAtk'), () => { G.atkHeld = true; tryCast('basic'); }, () => G.atkHeld = false);
   document.querySelectorAll('.sk').forEach((b, i) => hold(b, () => { const id = skillSlots()[i]; if (id) tryCast(id); }));
@@ -85,18 +88,21 @@ function updateHUD() {
     $('xpF').style.width = (P.lvl >= MAXL ? 100 : 100 * P.xp / xpNeed(P.lvl)) + '%'; $('lvB').textContent = P.lvl;
     const pts = P.points + P.free; const d = $('dotChar'); d.hidden = !pts; d.textContent = pts;
   }
-  const b = CLASSES[P.cls].basic; $('bAtk').style.setProperty('--cd', (P.cds.basic || 0) / (b.cd / P.st.aspd));
+  /* primeiros minutos: o botão Herói pisca e um aviso ensina a gastar o ponto de habilidade (as habilidades aparecem com cadeado) */
+  const learnHint = P.points > 0 && P.lvl <= 3; $('dotChar').parentElement.classList.toggle('pulse', learnHint);
+  if (learnHint && !G.ptsHint && (P.play || 0) > 8 && G.map.id !== 'vila') { G.ptsHint = 1; G.toast('Você tem ponto de habilidade: toque em Herói › Árvore e aprenda sua primeira habilidade.'); }
+  const b = CLASSES[P.cls].basic; $('bAtk').style.setProperty('--cd', (P.cds.basic || 0) / ((P.cdMax && P.cdMax.basic) || b.cd / P.st.aspd));
   const mlB = 'M' + mastery('basic').l; const emB = $('bAtk').querySelector('em'); if (emB.textContent !== mlB) emB.textContent = mlB;
   const slots = skillSlots();
   document.querySelectorAll('.sk').forEach((el, i) => {
     const id = slots[i]; if (!id) return;
     const r = rankOf(id), cd = P.cds[id] || 0, cost = skillCost(id);
-    el.style.setProperty('--cd', r ? cd / (SK[id].cd * mCd(id)) : 0);
+    el.style.setProperty('--cd', r ? cd / ((P.cdMax && P.cdMax[id]) || SK[id].cd * mCd(id)) : 0);
     el.classList.toggle('locked', !r); el.classList.toggle('nomp', !!r && P.mp < cost);
     const em = el.querySelector('em'), ml = r ? 'M' + mastery(id).l : ''; if (em.textContent !== ml) em.textContent = ml;
     const sm = el.querySelector('small'); if (sm.textContent !== String(cost)) sm.textContent = cost;
   });
-  $('bDodge').style.setProperty('--cd', Math.max(0, P.dodgeCd) / 3.2);
+  $('bDodge').style.setProperty('--cd', Math.max(0, P.dodgeCd) / (P.dodgeMax || 3.2));
   const ph = $('pH').querySelector('b'), pm = $('pM').querySelector('b'); ph.textContent = P.bag.pocao_vida || 0; pm.textContent = P.bag.pocao_energia || 0;
   $('pH').style.setProperty('--cd', Math.max(0, G.potCd || 0) / POT_CD); $('pM').style.setProperty('--cd', Math.max(0, G.potCd || 0) / POT_CD);
   // interação
@@ -116,8 +122,8 @@ function updateHUD() {
   const bb = $('bossbar'), bs = G.boss; const show = bs && !bs.dead && Math.hypot(bs.x - P.x, bs.y - P.y) < 260;
   bb.hidden = !show; if (show) { const bt = `${esc(bs.def.name)}${bs.invuln ? ' · protegido' : ''}${bs.soaked > 0 ? ' · encharcado' : ''} <span style="color:${MTYPE[bs.def.tp][1]}">● ${MTYPE[bs.def.tp][0]}</span>`; if ($('bossN').dataset.t !== bt) { $('bossN').dataset.t = bt; $('bossN').innerHTML = bt; } $('bossF').style.width = (100 * bs.hp / bs.maxhp) + '%'; $('bossP').style.width = bs.postureMax ? (100 * bs.posture / bs.postureMax) + '%' : '0%'; }
   // relógio e sequência
-  const night = isNight(); $('clock').innerHTML = ic(night ? 'flor_lunar' : 'T:93') + `<span>${esc(G.map.name)}</span>`;
-  const sk = $('streak'); if (G.streak.t > 0 && G.streak.n > 2) { sk.hidden = false; sk.textContent = `Sequência ×${G.streak.n}  +${Math.min(30, (G.streak.n - 1) * 2)}% XP`; } else sk.hidden = true;
+  const night = isNight(); $('clock').innerHTML = ic(night ? 'flor_lunar' : 'T:93') + `<span title="${esc(G.map.name)}">${esc(G.map.name.split(' ')[0])}</span>`;
+  const sk = $('streak'); if (G.streak.t > 0 && G.streak.n > 2) { sk.hidden = false; sk.textContent = `Sequência ×${G.streak.n}  +${Math.min(15, G.streak.n - 1)}% XP`; } else sk.hidden = true;
 }
 function renderTracker() {
   const lines = [];
@@ -154,7 +160,7 @@ function drawOverlay(dt) {
   const cam = G.scene.cameras.main, z = cam.zoom / G.dpr, wv = cam.worldView;
   const S = (wx, wy) => ({ x: (wx - wv.x) * z, y: (wy - wv.y) * z, ok: wx > wv.x - 40 && wx < wv.right + 40 && wy > wv.y - 40 && wy < wv.bottom + 60 });
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-  const font = s => `${Math.round(s * .85)}px Pixelify, monospace`;
+  const font = s => `${Math.round(Math.max(12, s * .85))}px Pixelify, monospace`; // mínimo 12 px na tela do celular
   const label = (t, X, Y, col, s = 16, stroke = '#1d1320') => { t = noLig(t); x.font = font(s); x.lineWidth = 4; x.strokeStyle = stroke; x.strokeText(t, X, Y); x.fillStyle = col; x.fillText(t, X, Y); };
   // NPCs e estações
   const m = G.map;
@@ -169,6 +175,7 @@ function drawOverlay(dt) {
   if (m.plots.length) m.plots.forEach((p, i) => { const st = plotState(i); if (st.empty || Math.hypot(p.x * 16 - P.x, p.y * 16 - P.y) > 90) return; const s = S(p.x * 16 + 8, p.y * 16); label(st.f >= 1 ? 'Pronto!' : `${Math.ceil(st.left / 60)} min`, s.x, s.y, st.f >= 1 ? '#7bd389' : '#fff3d6', 12); });
   // monstros: nome só do mais próximo (e de elites/raros) para não empilhar rótulos sobre o herói
   let near = null, nd = 120; for (const mb of G.mobs) { if (mb.dead || mb.state === 'hidden' || mb === G.boss) continue; const d = Math.hypot(mb.x - P.x, mb.y - P.y); if (d < nd) { nd = d; near = mb; } }
+  let nearE = null, ne = 230; for (const mb of G.mobs) { if (mb.dead || mb.state === 'hidden' || !mb.elite) continue; const d = Math.hypot(mb.x - P.x, mb.y - P.y); if (d < ne) { ne = d; nearE = mb; } } // só o elite mais próximo ganha nome (vários empilhavam)
   for (const mb of G.mobs) {
     if (mb.dead || !mb.sprite.visible || mb.state === 'hidden') continue; const d = Math.hypot(mb.x - P.x, mb.y - P.y); if (d > 230 || mb === G.boss) continue;
     if (!(mb.hp < mb.maxhp || mb.state !== 'idle' || d < 90 || mb.elite || mb.def.rare)) continue;
@@ -177,7 +184,7 @@ function drawOverlay(dt) {
     x.fillStyle = 'rgba(20,14,22,.85)'; x.fillRect(s.x - w / 2 - 1, s.y - 1, w + 2, 6);
     x.fillStyle = mb.state === 'wind' ? '#feae34' : '#e84537'; x.fillRect(s.x - w / 2, s.y, w * f, 4);
     if (mb.postureMax) { x.fillStyle = '#c0cbdc'; x.fillRect(s.x - w / 2, s.y + 5, w * mb.posture / mb.postureMax, 2); }
-    if (mb === near || mb.elite || mb.def.rare) { const dl = mb.lvl - P.lvl, col = mb.elite || mb.def.rare ? '#feae34' : dl >= 5 ? '#ff6a5a' : dl >= 3 ? '#ffb547' : dl <= -4 ? '#9a9aa6' : '#fff3d6'; const tx = `${mb.def.name} ${mb.lvl}${mb.elite ? ' · ' + Object.keys(mb.elite).map(a => AFFIX[a][0]).join(', ') : ''}`; label(tx, s.x, s.y - 3, col, 13); x.font = font(13); const tw = x.measureText(noLig(tx)).width; x.fillStyle = '#1d1320'; x.fillRect(s.x - tw / 2 - 11, s.y - 12, 8, 8); x.fillStyle = MTYPE[(mb.soaked > 0 ? 'agua' : mb.def.tp)][1]; x.fillRect(s.x - tw / 2 - 10, s.y - 11, 6, 6); }
+    if (mb === near || mb === nearE || mb.def.rare) { const dl = mb.lvl - P.lvl, col = mb.elite || mb.def.rare ? '#feae34' : dl >= 5 ? '#ff6a5a' : dl >= 3 ? '#ffb547' : dl <= -4 ? '#9a9aa6' : '#fff3d6'; const tx = `${mb.def.name} ${mb.lvl}${mb.elite ? ' · ' + Object.keys(mb.elite).map(a => AFFIX[a][0]).join(', ') : ''}`; label(tx, s.x, s.y - 3, col, 13); x.font = font(13); const tw = x.measureText(noLig(tx)).width; x.fillStyle = '#1d1320'; x.fillRect(s.x - tw / 2 - 11, s.y - 12, 8, 8); x.fillStyle = MTYPE[(mb.soaked > 0 ? 'agua' : mb.def.tp)][1]; x.fillRect(s.x - tw / 2 - 10, s.y - 11, 6, 6); }
   }
   // números flutuantes
   if (G.settings.nums) for (let i = G.floats.length - 1; i >= 0; i--) {
@@ -251,9 +258,13 @@ function renderPanel() {
 const tabs = (key, list) => { const cur = pTab[key] || list[0][0]; pTab[key] = cur; return `<div class="tabs">${list.map(([k, l]) => `<button type="button" class="tab${cur === k ? ' on' : ''}" data-tab="${key}:${k}">${l}</button>`).join('')}</div>`; };
 const head = (t, sub) => { $('pTitle').textContent = t; $('pSub').innerHTML = sub || `${ic('T:93')} ${fmt(P.gold)}`; };
 const matChips = (cost, mult = 1) => Object.entries(cost).map(([k, v]) => { const h = P.bag[k] || 0, n = v * mult; return `<span class="chip${h < n ? ' miss' : ''}">${ic(ITEMS[k].icon)}${esc(ITEMS[k].name)} ${h}/${n}</span>`; }).join('');
+/* diferença de atributos entre dois itens (verde sobe, vermelho desce) */
+const statDiff = (s, cs) => [...new Set([...Object.keys(s), ...Object.keys(cs)])].map(k => { const v = (s[k] || 0) - (cs[k] || 0); if (Math.abs(v) < .001) return ''; return `<span class="${v > 0 ? 'up' : 'dn'}">${v > 0 ? '+' : ''}${['crit', 'spd', 'ls'].includes(k) ? (v * 100).toFixed(1) + '%' : k === 'mpr' ? v.toFixed(1) : Math.round(v)} ${stName[k]}</span>`; }).join(' ');
+/* forja: compara a peça (qualidade Comum, sem aprimoramento) com a equipada no mesmo espaço */
+const forgeCmp = g => { const cur = itemByUid(P.eq[g.slot]); if (!cur) return '<div class="sts small"><span class="up">Espaço vazio: qualquer peça ajuda</span></div>'; const d = statDiff(g.st, gearStats(cur)); return `<div class="sts small">Comum × equipado: ${d || 'igual'}</div>`; };
 function gearCard(it, actions) {
   const g = GEAR[it.key], cur = itemByUid(P.eq[g.slot]); const s = gearStats(it), cs = cur && cur !== it ? gearStats(cur) : null;
-  const diff = cs ? [...new Set([...Object.keys(s), ...Object.keys(cs)])].map(k => { const v = (s[k] || 0) - (cs[k] || 0); if (Math.abs(v) < .001) return ''; return `<span class="${v > 0 ? 'up' : 'dn'}">${v > 0 ? '+' : ''}${['crit', 'spd', 'ls'].includes(k) ? (v * 100).toFixed(1) + '%' : k === 'mpr' ? v.toFixed(1) : Math.round(v)} ${stName[k]}</span>`; }).join(' ') : '';
+  const diff = cs ? statDiff(s, cs) : '';
   const ns = socketCount(it), gems = ns ? `<div class="chips">${[...Array(ns).keys()].map(i => { const gm = it.gems && it.gems[i]; return gm ? `<span class="chip">${ic(ITEMS[gm].icon)}${esc(ITEMS[gm].name)}</span>` : '<span class="chip miss">◇ encaixe livre</span>'; }).join('')}</div>` : '';
   const extra = (g.unique ? `<div class="meta uq">Único de ${esc(MOBS[g.unique].name)}: ${esc(UNIQ_FX[g.fx])}</div>` : '') + (it.perks && it.perks.length ? `<div class="meta">${it.perks.map((p, i) => (it.plus || 0) >= 3 * (i + 1) ? `<b>${PERKS[p].name}</b> ${PERKS[p].desc}` : `<s>${PERKS[p].name}</s> (inativo até +${3 * (i + 1)})`).join(' · ')}</div>` : '') + (g.set ? `<div class="meta set">${esc(setName(g.set))}: 2 peças ${stList(SET_FAM[g.setFam].b2(g.tier))} · 3 peças ${stList(Object.fromEntries(Object.entries(SET_FAM[g.setFam].b3(g.tier)).filter(([k]) => k !== 'setPerk')))}, ${esc(SET_FAM[g.setFam].perk)}</div>` : '');
   return `<div class="card">${ic(g.icon, 'big')}<div class="cb"><h4 class="${g.unique ? 'qu' : QUALITY[it.q][2]}">${esc(g.name)}${it.plus ? ' +' + it.plus : ''}</h4><div class="meta">${QUALITY[it.q][0]} · ${SLOTS.find(s => s[0] === g.slot)[1]} · Nv ${g.lvl}${g.cls ? ' · ' + CLASSES[g.cls].name : ''}</div><div class="sts">${stList(s)}</div>${diff ? `<div class="sts small">${diff}</div>` : ''}${gems}${extra}<div class="row">${actions}</div></div></div>`;
@@ -340,7 +351,7 @@ function pQuests() {
   let h = '';
   const act = Object.keys(P.quests.active);
   h += '<h3>Em andamento</h3>' + (act.length ? '' : '<p class="note">Nenhuma missão ativa. Procure NPCs com "!" na vila.</p>');
-  for (const id of act) { const q = questDef(id), a = P.quests.active[id]; h += `<div class="card">${ic(NPCS[q.giver].spr, 'big')}<div class="cb"><h4><span class="stars">${stars(questStars(q))}</span> ${esc(q.title)}${q.ch ? ` <span class="tag">Cap. ${q.ch}</span>` : ''}</h4><div class="meta">${esc(NPCS[q.giver].name)}</div>${q.obj.map((o, i) => `<div class="obj${a.p[i] >= o.n ? ' ok' : ''}">${a.p[i] >= o.n ? '✔' : '•'} ${esc(o.label)} ${a.p[i]}/${o.n}</div>`).join('')}<div class="sts small">Recompensa: ${fmt(q.rew.xp || 0)} XP · ${fmt(q.rew.gold || 0)} ouro${q.rew.items ? ' · itens' : ''}</div></div></div>`; }
+  for (const id of act) { const q = questDef(id), a = P.quests.active[id]; h += `<div class="card">${ic(NPCS[q.giver].spr, 'big')}<div class="cb"><h4><span class="stars">${stars(questStars(q))}</span> ${esc(q.title)}${q.ch ? ` <span class="tag">Cap. ${q.ch}</span>` : ''}</h4><div class="meta">${esc(NPCS[q.giver].name)}</div>${q.obj.map((o, i) => `<div class="obj${a.p[i] >= o.n ? ' ok' : ''}">${a.p[i] >= o.n ? '✔' : '•'} ${esc(o.label)} ${a.p[i]}/${o.n}</div>`).join('')}<div class="sts small">Recompensa: ${(qp => `${fmt(qp.xp)} XP · ${fmt(qp.gold)} ouro`)(questPay(q, a))}${q.rew.items ? ' · itens' : ''}</div></div></div>`; }
   h += '<h3>Contratos ativos</h3>' + (P.contracts.active.length ? P.contracts.active.map(c => { const p = contractPay(c); return `<div class="obj${c.prog >= c.n ? ' ok' : ''}">• ${esc(c.label)} ${c.prog}/${c.n} · ${fmt(p.xp)} XP · ${p.gold} ouro</div>`; }).join('') : '<p class="note">Pegue contratos no quadro do Guarda Rui.</p>');
   const avail = QUESTS.filter(q => questAvailable(q));
   h += '<h3>Disponíveis</h3>' + (avail.length ? avail.map(q => `<div class="obj">${q.lvl && q.lvl > P.lvl ? '🔒' : '!'} ${esc(q.title)} · ${esc(NPCS[q.giver].name)}${q.lvl && q.lvl > P.lvl ? ` (nível ${q.lvl})` : ''}</div>`).join('') : '<p class="note">Nada novo por enquanto.</p>');
@@ -352,7 +363,7 @@ function pMap() {
   let h = '<p class="note">Toque numa pedra-guia ativada para viajar. Ative pedras-guia tocando nelas em cada região.</p><div class="cards">';
   for (const [k, R] of Object.entries(REGIONS)) {
     const on = P.ways[k], here = G.map.id === k;
-    h += `<div class="card"><div class="cb"><h4>${esc(R.name)}${here ? ' <span class="tag">você está aqui</span>' : ''}${k === 'vila' && !here && (Object.keys(P.quests.active).some(id => questDef(id) && questDone(id)) || contractReady()) ? ' <span class="tag ok">Entregar missão</span>' : ''}</h4><div class="meta">${esc(R.sub)}${R.boss ? ' · chefe: ' + MOBS[R.boss].name + (G.bossDead[R.boss] && Date.now() - G.bossDead[R.boss] < 240000 ? ' (derrotado, volta em breve)' : '') : ''}</div><div class="sts small">Saídas: ${Object.entries(EXITS[k]).map(([d, to]) => ({ n: 'norte', s: 'sul', e: 'leste', w: 'oeste' }[d] + ' → ' + REGIONS[to].name)).join(' · ')}</div><div class="row">${btn(on ? 'Viajar' : 'Pedra-guia não ativada', `data-travel="${k}"`, '', !on || here)}</div></div></div>`;
+    h += `<div class="card"><div class="cb"><h4>${esc(R.name)}${here ? ' <span class="tag">você está aqui</span>' : ''}${k === 'vila' && !here && (Object.keys(P.quests.active).some(id => questDef(id) && questDone(id)) || contractReady()) ? ' <span class="tag ok">Entregar missão</span>' : ''}</h4><div class="meta">${esc(R.sub)}${R.boss ? ' · chefe: ' + MOBS[R.boss].name + (G.bossDead[R.boss] && Date.now() - G.bossDead[R.boss] < BOSS_RESPAWN ? ` (derrotado, volta em ${Math.max(1, Math.ceil((BOSS_RESPAWN - (Date.now() - G.bossDead[R.boss])) / 60000))} min)` : '') : ''}</div><div class="sts small">Saídas: ${Object.entries(EXITS[k]).map(([d, to]) => ({ n: 'norte', s: 'sul', e: 'leste', w: 'oeste' }[d] + ' → ' + REGIONS[to].name)).join(' · ')}</div><div class="row">${btn(on ? 'Viajar' : 'Pedra-guia não ativada', `data-travel="${k}"`, '', !on || here)}</div></div></div>`;
   }
   h += '</div>'; $('pBody').innerHTML = h;
 }
@@ -383,7 +394,7 @@ function pStation() {
       for (const k of P.known) { const d = DISHES[k]; if (k === 'gororoba') continue; if (isFire && !d.simple && Object.keys(d.ing).length > 2) continue; const ok = canCookDish(k); h += `<div class="card">${ic(d.icon, 'big')}<div class="cb"><h4>${esc(d.name)} <span class="tag">${d.slot === 'food' ? 'comida' : 'bebida'}</span></h4><div class="meta">${esc(d.txt)} · ${Math.round(d.dur / 60)} min</div><div class="chips">${Object.entries(d.ing).map(([i, n]) => `<span class="chip${(P.bag[i] || 0) < n ? ' miss' : ''}">${ic(ITEMS[i].icon)}${esc(ITEMS[i].name)} ${P.bag[i] || 0}/${n}</span>`).join('')}</div><div class="row">${btn('Cozinhar', `data-cook="${k}"`, '', !ok)}${btn('Com capricho', `data-cookmg="${k}"`, 'ghost', !ok)}</div></div></div>`; }
       h += '</div>';
     } else {
-      const ings = Object.keys(P.bag).filter(k => ITEMS[k] && (ITEMS[k].cat === 'ing' || ['po_osso', 'cristal_lodo'].includes(k)));
+      const ings = Object.keys(P.bag).filter(k => ITEMS[k] && (ITEMS[k].cat === 'ing' || ['po_osso', 'cristal_lodo', 'cera', 'seiva'].includes(k)));
       G.pan = G.pan || [];
       h += `<p class="note">Escolha de 1 a 6 ingredientes diferentes e cozinhe. Se a combinação existir, você descobre a receita. Se não, sai gororoba.</p><div class="chips pan">${G.pan.map(k => `<button type="button" class="chip on" data-panrm="${k}">${ic(ITEMS[k].icon)}${esc(ITEMS[k].name)} ✕</button>`).join('') || '<span class="note">Panela vazia.</span>'}</div><div class="row">${btn('Cozinhar na panela', 'data-pango="1"', '', !G.pan.length)}${btn('Esvaziar', 'data-panclr="1"', 'ghost', !G.pan.length)}</div><h3>Seus ingredientes</h3><div class="chips">${ings.map(k => `<button type="button" class="chip" data-panadd="${k}" ${G.pan.includes(k) || G.pan.length >= 6 ? 'disabled' : ''}>${ic(ITEMS[k].icon)}${esc(ITEMS[k].name)} ×${P.bag[k]}</button>`).join('') || '<span class="note">Sem ingredientes. Carnes, peixes, ervas, frutas, cogumelos; farinha, leite, ovos e sal na loja.</span>'}</div><p class="note">Receitas descobertas: ${P.known.length - 0} de ${Object.keys(DISHES).length - 1}.</p>`;
     }
@@ -414,7 +425,7 @@ function pStation() {
     if (cats && cat !== 'all') { const g = GEAR[r.out]; const c = r.tool || r.out === 'kit_fogueira' ? 'tool' : g ? (g.slot === 'arma' ? 'arma' : ['anel', 'amuleto'].includes(g.slot) ? 'acc' : 'armor') : 'tool'; if (c !== cat) continue; }
     const g = GEAR[r.out], it = ITEMS[r.out], name = g ? g.name : r.tool ? `${TOOLS[r.tool].name} ${TOOLS[r.tool].tiers[r.tier - 1]}` : it.name, icon = g ? g.icon : r.tool ? TOOLS[r.tool].icon : it.icon;
     const ok = canCraft(r), proc = !r.gear && !r.tool;
-    h += `<div class="card">${ic(icon, 'big')}<div class="cb"><h4>${esc(name)}${r.qty > 1 ? ' ×' + r.qty : ''}</h4><div class="meta">Requer nível ${r.lvl}${P.lvl < r.lvl ? ` <span class="dn">(você é ${P.lvl})</span>` : ''}${g ? ' · ' + stList(g.st) : it && it.desc ? ' · ' + esc(it.desc) : ''}</div><div class="chips">${matChips(r.cost)}${r.gold ? `<span class="chip${P.gold < r.gold ? ' miss' : ''}">${ic('T:93')}${r.gold}</span>` : ''}</div><div class="row">${btn(g ? 'Forjar' : r.tool ? 'Fazer' : 'Produzir', `data-craft="${r.id}"`, '', !ok)}${proc ? btn('×5', `data-craft5="${r.id}"`, 'ghost', !canCraft(r, 5)) + btn('Tudo', `data-craftall="${r.id}"`, 'ghost', !ok) : ''}</div></div></div>`;
+    h += `<div class="card">${ic(icon, 'big')}<div class="cb"><h4>${esc(name)}${r.qty > 1 ? ' ×' + r.qty : ''}</h4><div class="meta">Requer nível ${r.lvl}${P.lvl < r.lvl ? ` <span class="dn">(você é ${P.lvl})</span>` : ''}${g ? ' · ' + stList(g.st) : it && it.desc ? ' · ' + esc(it.desc) : ''}</div>${g ? forgeCmp(g) : ''}<div class="chips">${matChips(r.cost)}${r.gold ? `<span class="chip${P.gold < r.gold ? ' miss' : ''}">${ic('T:93')}${r.gold}</span>` : ''}</div><div class="row">${btn(g ? 'Forjar' : r.tool ? 'Fazer' : 'Produzir', `data-craft="${r.id}"`, '', !ok)}${proc ? btn('×5', `data-craft5="${r.id}"`, 'ghost', !canCraft(r, 5)) + btn('Tudo', `data-craftall="${r.id}"`, 'ghost', !ok) : ''}</div></div></div>`;
   }
   h += '</div>';
   $('pBody').innerHTML = h;
@@ -598,18 +609,19 @@ function dialogClick(e) {
 /* ---------- tela inicial ---------- */
 let newSel = { cls: null, diff: 'normal', slot: 0 };
 function renderTitle() {
-  const t = $('title'); t.hidden = false; const free = [0, 1, 2].find(i => !loadSlot(i));
+  const t = $('title'); t.hidden = false; const free = [0, 1, 2].find(i => !slotUsed(i));
   let h = `<div class="twrap"><div class="logo"><small>RPG de ação em pixel art</small><h1>Crônicas de Pedravale</h1><p>Proteja a vila, cace monstros com mecânicas próprias, colete recursos, forje equipamentos e cozinhe pratos que dão poderes.</p></div><div class="tmain">${btn('Novo jogo', free === undefined ? 'data-newfull="1"' : `data-new="${free}"`, 'big')}${btn('Carregar jogo', 'data-load="1"', 'big')}</div><input type="file" id="saveFile" accept=".json,.txt,application/json,text/plain" class="fpick" tabindex="-1" aria-hidden="true"><p class="note" id="loadMsg">${G.loadMsg ? esc(G.loadMsg) : ''}</p>`;
   if (G.pendingLoad && !loadSlot(G.pendingLoad.slot)) G.pendingLoad = null;
   if (G.pendingLoad) { const pl = G.pendingLoad, cur = loadSlot(pl.slot); h += `<div class="sc"><div class="cb"><h4>Substituir o save deste aparelho?</h4><div class="meta">Neste aparelho: ${esc(cur.name)}, nível ${cur.lvl}, salvo em ${new Date(cur.savedAt).toLocaleString('pt-BR')}.</div><div class="meta">No arquivo: ${esc(pl.o.name)}, nível ${pl.o.lvl}, salvo em ${pl.o.savedAt ? new Date(pl.o.savedAt).toLocaleString('pt-BR') : 'data desconhecida'}.</div><div class="meta">O save deste aparelho é mais recente que o do arquivo.</div><div class="row">${btn('Carregar o arquivo mesmo assim', 'data-loadok="1"')}${btn('Cancelar', 'data-loadno="1"', 'ghost')}</div></div></div>`; }
   h += `<h2>Salvos neste aparelho</h2><div class="slots3">`;
   for (let s = 0; s < 3; s++) {
     const d = loadSlot(s);
-    h += d ? `<div class="sc">${ic(CLASSES[d.cls].sprite, 'big')}<div class="cb"><h4>${esc(d.name)}</h4><div class="meta">${CLASSES[d.cls].name} · nível ${d.lvl} · ${DIFFS[d.diff].name}</div><div class="meta">${esc(REGIONS[d.region] ? REGIONS[d.region].name : '')} · ${Math.floor((d.play || 0) / 60)} min de jogo</div><div class="row">${btn('Jogar', `data-play="${s}"`)}${btn(G.delConfirm === s ? 'Confirmar exclusão' : 'Apagar', `data-del="${s}"`, 'ghost')}</div></div></div>`
+    h += d ? `<div class="sc">${ic(CLASSES[d.cls].sprite, 'big')}<div class="cb"><h4>${esc(d.name)}</h4><div class="meta">${CLASSES[d.cls].name} · nível ${d.lvl} · ${DIFFS[d.diff].name}</div><div class="meta">${esc(REGIONS[d.region] ? REGIONS[d.region].name : '')} · ${Math.floor((d.play || 0) / 60)} min de jogo</div>${d._bak ? '<div class="meta">O último save estava danificado: recuperado da cópia de segurança.</div>' : ''}<div class="row">${btn('Jogar', `data-play="${s}"`)}${btn(G.delConfirm === s ? 'Confirmar exclusão' : 'Apagar', `data-del="${s}"`, 'ghost')}</div></div></div>`
+      : slotUsed(s) ? `<div class="sc"><div class="cb"><h4>Espaço ${s + 1} danificado</h4><div class="meta">O save deste espaço não pôde ser lido e não há cópia de segurança. Use "Carregar jogo" com um arquivo salvo ou apague o espaço.</div><div class="row">${btn(G.delConfirm === s ? 'Confirmar exclusão' : 'Apagar', `data-del="${s}"`, 'ghost')}</div></div></div>`
       : `<div class="sc empty"><div class="cb"><h4>Espaço ${s + 1} vazio</h4><div class="meta">Use "Novo jogo" ou "Carregar jogo".</div></div></div>`;
   }
   h += `</div>${CLOUD.state !== 'off' || window.claude ? `<p class="note" id="cloudSt">${esc(CLOUD.label())}</p>` : ''}<p class="note">O jogo salva sozinho neste aparelho, mesmo sem internet. Para ter uma cópia de segurança, use Menu › Salvar em arquivo.</p><div class="row">${btn('Colar código de save', 'data-imp="1"', 'ghost')}</div><div id="impBox" hidden><textarea id="impTxt" placeholder="Cole aqui o código de save"></textarea><div class="row">${btn('Carregar no primeiro espaço livre', 'data-impgo="1"')}<span class="note" id="impMsg"></span></div></div>
-  <div class="howto"><div><b>Celular</b>Arraste no lado esquerdo para andar. Botões à direita: ataque, habilidades, esquiva, interação e poções. Funciona melhor com o celular deitado.</div><div><b>Teclado</b>WASD andar · Espaço atacar · 1–5 habilidades · Shift esquiva · E interagir · B bolsa · C personagem · Q missões · M mapa</div><div><b>Créditos</b>Arte, fontes e sons de Ninja Adventure, de Pixel-boy e AAA (CC0), e Kenney (kenney.nl, CC0). Motor Phaser.</div></div></div>`;
+  <div class="howto"><div><b>Celular</b>Arraste no lado esquerdo para andar. Botões à direita: ataque, habilidades, esquiva, interação e poções. Funciona melhor com o celular deitado.</div><div><b>Teclado</b>WASD andar · Espaço atacar · 1–5 habilidades · Shift esquiva · E interagir · B bolsa · C personagem · Q missões · M mapa · Mouse: clique esquerdo ataca, direito esquiva</div><div><b>Créditos</b>Arte, fontes e sons de Ninja Adventure, de Pixel-boy e AAA (CC0), e Kenney (kenney.nl, CC0). Motor Phaser.</div></div></div>`;
   t.innerHTML = h;
   $('saveFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) loadSaveFile(f); };
 }
@@ -621,7 +633,7 @@ async function loadSaveFile(f) {
   const slots = [0, 1, 2].map(loadSlot);
   let s = o.cid ? slots.findIndex(d => d && d.cid === o.cid) : -1;
   if (s < 0) s = slots.findIndex(d => d && !d.cid && !o.cid && d.name === o.name && d.cls === o.cls);
-  if (s < 0) s = slots.findIndex(d => !d);
+  if (s < 0) s = [0, 1, 2].findIndex(i => !slotUsed(i));
   if (s < 0) return setLoadMsg('Os 3 espaços deste aparelho estão ocupados. Apague um personagem abaixo e carregue de novo.');
   const cur = slots[s];
   if (cur && (cur.savedAt || 0) > (o.savedAt || 0)) { G.pendingLoad = { o, slot: s }; G.loadMsg = ''; renderTitle(); return; }
@@ -640,20 +652,20 @@ function renderNew() {
   }
   h += `</div><h2>Nome</h2><input id="nmIn" maxlength="16" placeholder="${newSel.cls ? CLASSES[newSel.cls].name : 'Seu nome'}" value="${esc(newSel.name || '')}"><h2>Dificuldade</h2><div class="diffs">`;
   for (const [k, d] of Object.entries(DIFFS)) h += `<button type="button" class="dif${newSel.diff === k ? ' on' : ''}" data-dif="${k}"><b>${d.name}</b><small>${esc(d.desc)}</small><i>XP ×${d.xp} · ouro ×${d.gold} · drops ×${d.drop}</i></button>`;
-  h += `</div><div class="row">${btn('Começar aventura', 'data-start="1"', 'big', !newSel.cls)}${btn('Voltar', 'data-back="1"', 'ghost')}</div></div>`;
+  h += `</div><p class="note">Em qualquer dificuldade, cair custa 10% do ouro que você leva.</p><div class="row">${btn('Começar aventura', 'data-start="1"', 'big', !newSel.cls)}${btn('Voltar', 'data-back="1"', 'ghost')}</div></div>`;
   t.innerHTML = h;
 }
 function titleClick(e) {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset; G.audioUnlock && G.audioUnlock(); sfx('click');
   if (d.play) { G.startGame(loadSlot(+d.play)); return; }
-  if (d.del) { const s = +d.del; if (G.delConfirm === s) { store.del(SKEY(s)); cloudDelete(s); G.delConfirm = null; } else G.delConfirm = s; renderTitle(); return; }
+  if (d.del) { const s = +d.del; if (G.delConfirm === s) { store.del(SKEY(s)); store.del(SKEY(s) + '_bak'); cloudDelete(s); G.delConfirm = null; } else G.delConfirm = s; renderTitle(); return; }
   if (d.new) { newSel = { cls: null, diff: 'normal', slot: +d.new }; renderNew(); return; }
   if (d.load) { setLoadMsg(''); $('saveFile').click(); return; }
   if (d.loadok) { const pl = G.pendingLoad; if (pl) applyLoad(pl.o, pl.slot); return; }
   if (d.loadno) { G.pendingLoad = null; renderTitle(); return; }
   if (d.newfull) { setLoadMsg('Os 3 espaços deste aparelho estão ocupados. Apague um personagem abaixo para começar outro.'); return; }
   if (d.imp) { $('impBox').hidden = !$('impBox').hidden; return; }
-  if (d.impgo) { try { const o = decodeSave($('impTxt').value); if (!o || !CLASSES[o.cls] || !o.lvl) throw 0; let s = [0, 1, 2].find(i => !loadSlot(i)); if (s === undefined) { $('impMsg').textContent = 'Todos os espaços estão ocupados. Apague um.'; return; } o.slot = s; o.savedAt = Date.now(); store.set(SKEY(s), JSON.stringify(o)); cloudPush(s, true); renderTitle(); } catch (err) { $('impMsg').textContent = 'Código inválido.'; } return; }
+  if (d.impgo) { try { const o = decodeSave($('impTxt').value); if (!o || !CLASSES[o.cls] || !o.lvl) throw 0; let s = [0, 1, 2].find(i => !slotUsed(i)); if (s === undefined) { $('impMsg').textContent = 'Todos os espaços estão ocupados. Apague um.'; return; } o.slot = s; o.savedAt = Date.now(); store.set(SKEY(s), JSON.stringify(o)); cloudPush(s, true); renderTitle(); } catch (err) { $('impMsg').textContent = 'Código inválido.'; } return; }
   if (d.cls) { newSel.name = $('nmIn') ? $('nmIn').value : ''; newSel.cls = d.cls; renderNew(); return; }
   if (d.dif) { newSel.name = $('nmIn') ? $('nmIn').value : ''; newSel.diff = d.dif; renderNew(); return; }
   if (d.back) { G.loadMsg = ''; renderTitle(); return; }

@@ -489,8 +489,10 @@ function updateWeather(scene, dt) {
   w.t -= dt;
   if (w.t <= 0) { w.t = rand(90, 200); w.rain = ['campina', 'bosque', 'pantano'].includes(m.biome) && chance(m.biome === 'pantano' ? .5 : .25) ? 1 : 0; }
   const v = cam.worldView;
-  if (w.rain && m.biome !== 'mina' && m.biome !== 'vila' || (w.rain && m.biome === 'vila')) {
-    for (let k = 0; k < 3; k++) {
+  /* gotas por segundo (antes 3 por quadro: no iPhone de 120 Hz o dobro); só chove onde a chuva pode começar (antes continuava na vila e nas ruínas) */
+  if (w.rain && ['campina', 'bosque', 'pantano'].includes(m.biome)) {
+    w.acc = (w.acc || 0) + dt * 180; const nd = Math.min(6, Math.floor(w.acc)); w.acc -= nd;
+    for (let k = 0; k < nd; k++) {
       const r = scene.add.rectangle(v.x + Math.random() * v.width, v.y - 4, 1, 5, 0xbfd8ff).setDepth(4e5).setAlpha(.55);
       G.parts.push({ o: r, vx: -20, vy: 260, g: 0, t: 0, life: v.height / 260 });
     }

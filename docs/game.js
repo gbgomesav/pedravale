@@ -3,7 +3,7 @@ const ATLAS = {"cols":64,"tile":16,"count":3680,"offsets":{"T":0,"D":132,"F":264
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = 'eda61829';
+const BUILD = '05bf7a76';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -75,7 +75,7 @@ const ATTRS = {
 const EL = { fogo: ['Fogo', '#ff8a3a'], gelo: ['Gelo (água)', '#9fe2ff'], raio: ['Raio', '#ffe45c'], arcano: ['Arcano', '#b9a7ff'], veneno: ['Veneno', '#9be15d'], sombra: ['Sombra', '#b07ad8'] };
 
 const CLASSES = {
-  esp: { name: 'Guerreiro', sprite: 'D:96', res: 'Vigor', css: '#e0634c', passive: ['Vigor de Batalha', 'Recupera 0,4% da vida por segundo, mesmo em combate, e 2% a cada abate. +25% de dano em chefes.', 'vida volta em combate'], desc: 'Linha de frente. Muita vida e defesa, golpes em área e investidas. Dano físico.',
+  esp: { name: 'Guerreiro', sprite: 'D:96', res: 'Vigor', css: '#e0634c', passive: ['Vigor de Batalha', 'Recupera 0,4% da vida por segundo, mesmo em combate, e 2% a cada abate. Recebe 15% menos dano. +25% de dano em chefes.', 'vida volta em combate'], desc: 'Linha de frente. Muita vida e defesa, golpes em área e investidas. Dano físico.',
     base: { FOR: 8, INT: 2, DES: 4, VIT: 7, ESP: 3 }, grow: { FOR: 1, VIT: 1 }, atkW: { FOR: 2, DES: .5 }, armor: 'placas',
     basic: { name: 'Golpe', icon: 'D:104', kind: 'melee', range: 22, cd: .5, mult: 1, dmg: 'fis' },
     slots: ['investida', 'giro', 'grito', 'sismo'], cp: 'vigor', branches: ['Cavaleiro', 'Berserker', 'Comandante'] },
@@ -222,6 +222,10 @@ const DISHES = {
   caldo_osso: { name: 'Caldo de Osso', icon: 'caldo', slot: 'drink', ing: { po_osso: 1, cenoura: 1, sal: 1 }, dur: 600, fx: { immSlow: 1, hpP: .08 }, txt: 'Imunidade a lentidão e congelamento, +8% de vida' },
   suco_frutas: { name: 'Suco de Frutas', icon: 'suco', slot: 'drink', ing: { fruta: 3 }, dur: 600, fx: { mprP: .25 }, txt: '+25% de regeneração de energia', simple: 1 },
   infusao_lunar: { name: 'Infusão Lunar', icon: 'infusao', slot: 'drink', ing: { flor_lunar: 1, mel: 1 }, dur: 600, fx: { crit: .08 }, txt: '+8% de crítico' },
+  moqueca_brejo: { name: 'Moqueca do Brejo', icon: 'sopa_pantano', slot: 'food', ing: { bagre: 1, pimenta: 1, junco: 1 }, dur: 600, fx: { resP: .12, immPoison: 1 }, txt: '+12% de RES e imunidade a veneno' },
+  peixe_cego_brasa: { name: 'Peixe-cego na Brasa', icon: 'peixe_assado', slot: 'food', ing: { peixe_cego: 1, sal: 1, raiz: 1 }, dur: 600, fx: { crit: .06, defP: .1 }, txt: '+6% de crítico e +10% de DEF' },
+  hidromel: { name: 'Hidromel', icon: 'infusao', slot: 'drink', ing: { cera: 1, mel: 1 }, dur: 600, fx: { mprP: .2, regen: .001 }, txt: '+20% de regeneração de energia e regeneração de vida leve' },
+  tonico_seiva: { name: 'Tônico de Seiva', icon: 'cha', slot: 'drink', ing: { seiva: 2, erva_doce: 1 }, dur: 600, fx: { hpP: .1, regen: .0015 }, txt: '+10% de vida máxima e regeneração' },
   gororoba: { name: 'Gororoba', icon: 'gororoba', slot: 'food', ing: {}, dur: 120, fx: { regen: .0005 }, txt: 'Regeneração mínima. Pelo menos enche a barriga.' }
 };
 Object.entries(DISHES).forEach(([k, d]) => itm(k, d.name, d.icon, 'dish', 10 + Object.values(d.ing).reduce((a, b) => a + b, 0) * 6, { dish: k }));
@@ -330,6 +334,9 @@ rec('couro_escama', 'curtume', 'couro_escama', { escama: 2 }, { lvl: 12 }); rec(
 rec('pocao_vida', 'alquimia', 'pocao_vida', { gel: 2, erva_doce: 1 }); rec('pocao_energia', 'alquimia', 'pocao_energia', { gel: 2, fruta: 1 });
 rec('antidoto', 'alquimia', 'antidoto', { raiz: 1, gel: 1 }, { lvl: 6 }); rec('pocao_maior', 'alquimia', 'pocao_maior', { cristal_lodo: 1, erva_doce: 2, flor_lunar: 1 }, { lvl: 14 });
 rec('kit_fogueira', 'bancada', 'kit_fogueira', { madeira: 3, pedra: 1 });
+/* receitas alternativas que dão uso a restos de monstro (antes não serviam para nada) */
+rec('antidoto_ferrao', 'alquimia', 'antidoto', { ferrao: 2, erva_doce: 1 }, { lvl: 6 }); rec('energia_asa', 'alquimia', 'pocao_energia', { asa: 2, fruta: 1 });
+rec('energia_cristal', 'alquimia', 'pocao_energia', { cristal_mana: 1, gel: 1 }, { qty: 3 }); rec('maior_coroa', 'alquimia', 'pocao_maior', { coroa_gosma: 1, gel: 2 }, { qty: 3 });
 for (const [k, g] of Object.entries(GEAR)) if (g.cost) rec(k, g.station, k, g.cost, { gold: g.gold, lvl: g.lvl, gear: 1 });
 for (const [tk, T] of Object.entries(TOOLS)) for (const t of [2, 3]) rec(`${tk}_${t}`, tk === 'vara' ? 'bancada' : 'forja', `${tk}_${t}`, tk === 'vara' ? (t === 2 ? { tabua_carvalho: 2, teia: 3 } : { tabua_antiga: 2, lingote_prata: 1 }) : TOOL_COST[t], { gold: t * 40, lvl: t === 2 ? 6 : 12, tool: tk, tier: t });
 
@@ -394,10 +401,10 @@ const REGIONS = {
   vila: { name: 'Vila de Pedravale', sub: 'Zona segura', lv: [1, 1], w: 52, h: 40, safe: 1, music: 0 },
   campina: { name: 'Campina dos Ventos', sub: 'Nível 1 a 6', lv: [1, 6], w: 84, h: 60, biome: 'campina', boss: 'rei_gosma',
     camps: [['gosma', 4, 1, 3, 5], ['gosma', 3, 2, 4, 3, 'gosma_grande'], ['rato', 3, 1, 3, 3], ['javali', 3, 3, 6, 4], ['vespa', 3, 3, 6, 3, 'ninho']],
-    nodes: { arvore: 40, pedra: 14, cobre: 8, erva_doce: 14, algodao: 12, frutas: 8, cogumelo_n: 6, pesca_lago: 3 }, rare: 'ciclope' },
+    nodes: { arvore: 40, pedra: 14, cobre: 8, erva_doce: 14, algodao: 12, frutas: 8, cogumelo_n: 6, pesca_lago: 3 } },
   bosque: { name: 'Bosque Sombrio', sub: 'Nível 7 a 12', lv: [7, 12], w: 84, h: 64, biome: 'bosque', boss: 'mae_aranha',
     camps: [['lobo', 3, 7, 10, 4, 'lobo_alfa'], ['cogumelo', 3, 7, 11, 3], ['aranha', 4, 7, 12, 4], ['duende', 1, 7, 12, 2], ['lobo', 4, 8, 12, 3]],
-    nodes: { carvalho: 60, cobre: 10, erva_doce: 8, linho: 14, frutas: 12, cogumelo_n: 14, toco: 7 }, rare: 'ciclope', dark: .25 },
+    nodes: { carvalho: 60, cobre: 10, erva_doce: 8, linho: 14, frutas: 12, cogumelo_n: 14, toco: 7 }, dark: .25 },
   mina: { name: 'Mina Abandonada', sub: 'Nível 10 a 16', lv: [10, 16], w: 72, h: 56, biome: 'mina', boss: 'golem_antigo',
     camps: [['morcego', 4, 10, 15, 4], ['golem', 2, 11, 16, 3], ['lodo', 3, 10, 15, 4], ['toupeira', 2, 11, 16, 3]],
     nodes: { pedra: 14, ferro: 18, prata: 10, cristal: 8, pesca_mina: 2 }, dark: .82 },
@@ -406,7 +413,7 @@ const REGIONS = {
     nodes: { arvore_escura: 34, junco: 16, raiz: 12, pimenta: 10, pesca_brejo: 4 }, dark: .2 },
   ruinas: { name: 'Ruínas de Pedra', sub: 'Nível 18 a 25', lv: [18, 25], w: 84, h: 64, biome: 'ruinas', boss: 'lich',
     camps: [['esq_escudo', 2, 18, 24, 4, 'esq_arco'], ['espectro', 3, 19, 25, 3], ['necro', 1, 20, 25, 3, 'esq_escudo'], ['esq_arco', 3, 18, 24, 3]],
-    nodes: { arvore_antiga: 24, runico: 12, flor_lunar: 10, pedra: 10 }, rare: 'demonio', dark: .3 }
+    nodes: { arvore_antiga: 24, runico: 12, flor_lunar: 10, pedra: 10 }, dark: .3 }
 };
 const EXITS = { vila: { e: 'campina' }, campina: { w: 'vila', n: 'bosque' }, bosque: { s: 'campina', w: 'mina', e: 'pantano' }, mina: { e: 'bosque' }, pantano: { w: 'bosque', n: 'ruinas' }, ruinas: { s: 'pantano' } };
 const NODES = {
@@ -1282,8 +1289,10 @@ function updateWeather(scene, dt) {
   w.t -= dt;
   if (w.t <= 0) { w.t = rand(90, 200); w.rain = ['campina', 'bosque', 'pantano'].includes(m.biome) && chance(m.biome === 'pantano' ? .5 : .25) ? 1 : 0; }
   const v = cam.worldView;
-  if (w.rain && m.biome !== 'mina' && m.biome !== 'vila' || (w.rain && m.biome === 'vila')) {
-    for (let k = 0; k < 3; k++) {
+  /* gotas por segundo (antes 3 por quadro: no iPhone de 120 Hz o dobro); só chove onde a chuva pode começar (antes continuava na vila e nas ruínas) */
+  if (w.rain && ['campina', 'bosque', 'pantano'].includes(m.biome)) {
+    w.acc = (w.acc || 0) + dt * 180; const nd = Math.min(6, Math.floor(w.acc)); w.acc -= nd;
+    for (let k = 0; k < nd; k++) {
       const r = scene.add.rectangle(v.x + Math.random() * v.width, v.y - 4, 1, 5, 0xbfd8ff).setDepth(4e5).setAlpha(.55);
       G.parts.push({ o: r, vx: -20, vy: 260, g: 0, t: 0, life: v.height / 260 });
     }
@@ -1391,6 +1400,7 @@ function hurtPlayer(m, mult, type, o = {}) {
   const atk = m ? m.atk * (m.buff > 0 ? 1.3 : 1) * (m.def.night && isNight() ? 1.3 : 1) * (m.weakT > 0 ? .8 : 1) * (rankOf('presenca') && Math.hypot(m.x - P.x, m.y - P.y) < 64 ? 1 - .03 * rankOf('presenca') : 1) : 1;
   let d = (m ? atk * mult : mult) * D.dmg * rand(.9, 1.1);
   d *= type === 'mag' ? 100 / (100 + P.st.res) : 100 / (100 + P.st.def * (P.sbuff.grito > 0 ? 1.3 : 1)); // Grito: +30% de DEF (o texto prometia e não existia)
+  if (P.cls === 'esp') d *= .85; // Guerreiro: linha de frente recebe 15% menos dano (robô 10/12: 7 quedas em 5 min no Pesadelo contra 0–2 das outras classes)
   if (P.sbuff.egide > 0) { P.egideAbs = (P.egideAbs || 0) + d * .6; d *= .4; if (m && !m.dead) hitMob(m, 0, 'fis', null, { flat: d * P.sbuff.egideRef, noCrit: 1 }); }
   if (P.st.shield > 0) { const ab = Math.min(P.mp, d * P.st.shield); P.mp -= ab; d -= ab; }
   d = Math.max(1, Math.round(d));
@@ -1666,7 +1676,7 @@ function fireCast(id, r, cost) {
   if (CAST[id](r) === false) return false;
   P.mp -= cost;
   const aspd = P.st.aspd * (P.sbuff.furia > 0 ? 1.2 : 1);
-  P.cds[id] = id === 'basic' ? CLASSES[P.cls].basic.cd / aspd * mCd('basic') : SK[id].cd * mCd(id) * (1 - Math.min(.4, P.st.cdr || 0));
+  P.cds[id] = id === 'basic' ? CLASSES[P.cls].basic.cd / aspd * mCd('basic') : SK[id].cd * mCd(id) * (1 - Math.min(.4, P.st.cdr || 0)); (P.cdMax = P.cdMax || {})[id] = P.cds[id]; // a barra do botão usa a recarga real
   gainMastery(id, 1);
   return true;
 }
@@ -1686,7 +1696,7 @@ function dodge() {
   const d = moveVec(); const a = d.m > .1 ? Math.atan2(d.y, d.x) : P.face + Math.PI;
   P.dash = { t: .22, a, speed: 240, roll: 1 }; P.inv = .3; P.status.root = 0;
   if (P.st.uq.sombra) { P.nextCrit = 2; P.critBonus = Math.max(P.critBonus || 0, .2); } // conjunto de couro completo
-  const leve = P.ranks.leve || 0; P.dodgeCd = 3.2 * (1 - .05 * leve) * (1 - .06 * rankOf('vento')); sfx('dash');
+  const leve = P.ranks.leve || 0; P.dodgeCd = P.dodgeMax = 3.2 * (1 - .05 * leve) * (1 - .06 * rankOf('vento')); sfx('dash');
 }
 function moveVec() {
   let x = G.joy.x, y = G.joy.y; const k = G.keys;
@@ -2629,19 +2639,23 @@ function questsFor(npc) {
   const act = Object.keys(P.quests.active).map(questDef).filter(q => q && (q.giver === npc || q.obj.some(o => o.t === 'talk' && o.npc === npc)));
   return { av, act };
 }
+/* dificuldade que vale para a recompensa: a menor entre a de quando aceitou e a de agora (trocar para Pesadelo na vila antes de entregar pagava +78%) */
+function payDiff(d0) { const A = DIFFS[d0] || DIFFS[P.diff], B = DIFFS[P.diff]; return { xp: Math.min(A.xp, B.xp), gold: Math.min(A.gold, B.gold) }; }
+/* recompensa da missão: a mesma conta no painel e na entrega */
+function questPay(q, a) { const r = q.rew, D = payDiff(a && a.diff), ql = Math.max(1, q.lvl || P.lvl); return { xp: Math.round((r.xp || 0) * xpNeed(ql) / xpNeedOld(ql) * questStarMul(q) * (1 + (D.xp - 1) * .5)), gold: Math.round((r.gold || 0) * questStarMul(q) * (1 + (D.gold - 1) * .5)) }; }
 function questDone(id) { const q = questDef(id), a = P.quests.active[id]; return q && a && q.obj.every((o, i) => a.p[i] >= o.n); }
 function acceptQuest(id) {
   const q = questDef(id); if (q.lvl && P.lvl < q.lvl) return G.toast(`Requer nível ${q.lvl}.`);
-  P.quests.active[id] = { p: q.obj.map(o => o.t === 'reach' && P.visited[o.region] ? o.n : 0) };
+  P.quests.active[id] = { p: q.obj.map(o => o.t === 'reach' && P.visited[o.region] ? o.n : 0), diff: P.diff };
   if (q.giveTool) { P.tools[q.giveTool[0]] = Math.max(P.tools[q.giveTool[0]] || 0, q.giveTool[1]); G.toast(`Recebeu ${TOOLS[q.giveTool[0]].name}.`); }
   if (q.giveItems) for (const [k, v] of Object.entries(q.giveItems)) addItem(k, v);
   G.toast(`Missão aceita: ${q.title}`); sfx('quest'); G.save(true);
 }
 function turnInQuest(id) {
   const q = questDef(id); if (!questDone(id)) return;
+  const { xp, gold } = questPay(q, P.quests.active[id]);
   delete P.quests.active[id]; P.quests.done[id] = 1;
-  const r = q.rew, D = DIFFS[P.diff];
-  const ql = Math.max(1, q.lvl || P.lvl), xp = Math.round((r.xp || 0) * xpNeed(ql) / xpNeedOld(ql) * questStarMul(q) * (1 + (D.xp - 1) * .5)), gold = Math.round((r.gold || 0) * questStarMul(q) * (1 + (D.gold - 1) * .5));
+  const r = q.rew;
   P.gold += gold; if (r.items) for (const [k, v] of Object.entries(r.items)) addItem(k, v); if (r.rep) P.rep += r.rep; else P.rep += 5;
   if (r.pts) { P.points += r.pts; G.toast(`+${r.pts} pontos de habilidade! Abra a Árvore.`); }
   G.banner('Missão concluída', `${q.title} · +${fmt(xp)} XP · +${fmt(gold)} ouro`); sfx('questDone');
@@ -2679,7 +2693,8 @@ const maxStars = () => Math.min(5, 2 + repLevel());
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 function questStars(q) { const L = q.lvl || 1; let s = 1 + (L >= 5) + (L >= 11) + (L >= 17); if (q.obj.some(o => o.t === 'kill' && MOBS[o.mob] && MOBS[o.mob].boss)) s++; if (q.obj.length >= 3 || q.obj.some(o => o.t === 'elite' || (o.n || 0) >= 12)) s++; return clamp(s, 1, 5); }
 const questStarMul = q => [1, 1, 1.15, 1.3, 1.5, 1.8][questStars(q)];
-function genContract(mult = 1, st, daily) {
+function genContract(mult = 1, st, daily) { const c = genContract0(mult, st, daily); c.diff = P.diff; return c; }
+function genContract0(mult = 1, st, daily) {
   st = st || randi(1, maxStars());
   const regs = regionsForLevel(), regId = regs.length ? (st >= 3 ? regs[0] : pick(regs)) : 'campina', reg = REGIONS[regId];
   if (st >= 5 && reg.boss && !daily) return { id: Math.random().toString(36).slice(2, 8), t: 'cboss', target: reg.boss, n: 1, prog: 0, stars: 5, label: `Derrote ${MOBS[reg.boss].name}`, ...starReward(5, 4, mult, regId) };
@@ -2687,7 +2702,7 @@ function genContract(mult = 1, st, daily) {
   const tpl = pick(CONTRACTS), n = Math.max(1, Math.round(randi(tpl.n[0], tpl.n[1]) * [.6, .8, 1, 1.25, 1.5][st - 1]));
   let target = null, label = '';
   if (tpl.t === 'kill') { const sp = pick(reg.camps); target = sp[0]; label = tpl.label(MOBS[target].name.toLowerCase()); }
-  else if (tpl.t === 'gather') { const nk = pick(Object.keys(reg.nodes).filter(k => NODES[k].item && NODES[k].tier <= (P.tools[NODES[k].tool] || 0))); if (!nk) return genContract(mult); target = NODES[nk].item; label = tpl.label(ITEMS[target].name.toLowerCase()); }
+  else if (tpl.t === 'gather') { const nk = pick(Object.keys(reg.nodes).filter(k => NODES[k].item && NODES[k].tier <= (P.tools[NODES[k].tool] || 0))); if (!nk) return genContract(mult, st, daily); target = NODES[nk].item; label = tpl.label(ITEMS[target].name.toLowerCase()); }
   else if (tpl.t === 'craft') { const ok = Object.values(RECIPES).filter(r => !r.gear && !r.tool && r.lvl <= P.lvl && ['serraria', 'fornalha', 'tear', 'curtume', 'alquimia'].includes(r.station)); const r = pick(ok); target = r.out; label = tpl.label(ITEMS[target].name.toLowerCase()); }
   else if (tpl.t === 'cook') { target = pick(P.known.filter(k => k !== 'gororoba')); label = tpl.label(DISHES[target].name); }
   else label = tpl.label();
@@ -2696,7 +2711,7 @@ function genContract(mult = 1, st, daily) {
   return c;
 }
 /* recompensa em ouro e XP calculada na hora (nível atual e dificuldade); itens sorteados ao gerar */
-function contractPay(c) { const D = DIFFS[P.diff], M = STAR_MUL[c.stars || 1] * (c.mult || 1) * (c.nodeath ? 1.2 : 1), n = c.n; return { xp: Math.round(xpNeed(P.lvl) * (.06 + .012 * n) * M * (1 + (D.xp - 1) * .5)), gold: Math.round((15 + 6 * P.lvl) * (1 + n / 10) * M * (1 + (D.gold - 1) * .5)) }; }
+function contractPay(c) { const D = payDiff(c.diff), M = STAR_MUL[c.stars || 1] * (c.mult || 1) * (c.nodeath ? 1.2 : 1), n = c.n; return { xp: Math.round(xpNeed(P.lvl) * (.06 + .012 * n) * M * (1 + (D.xp - 1) * .5)), gold: Math.round((15 + 6 * P.lvl) * (1 + n / 10) * M * (1 + (D.gold - 1) * .5)) }; }
 function starReward(st, n, mult, regId) {
   const M = STAR_MUL[st] * mult, items = {};
   if (st === 3 && chance(.4)) items[randomGem(0)] = 1;
@@ -2717,14 +2732,14 @@ function acceptContract(id) {
   const C = P.contracts; if (C.active.length >= 3) return G.toast('Máximo de 3 contratos ativos.');
   const i = C.offers.findIndex(c => c.id === id); if (i < 0) return; const c = C.offers[i];
   if ((c.t === 'cboss' || c.t === 'cmini') && C.active.some(o => o.t === c.t)) return G.toast(c.t === 'cboss' ? 'Só um contrato de chefe por vez.' : 'Só um contrato de mini-chefe por vez.');
-  C.active.push(c); C.offers.splice(i, 1); sfx('quest'); // a vaga só é reposta no próximo ciclo de 15 min
+  c.diff = P.diff; C.active.push(c); C.offers.splice(i, 1); sfx('quest'); // a vaga só é reposta no próximo ciclo de 15 min
 }
 function dropContract(id) { const C = P.contracts; if (!C.active.some(c => c.id === id)) return; C.active = C.active.filter(c => c.id !== id); P.rep = Math.max(0, P.rep - 5); G.toast('Contrato abandonado: −5 de reputação.'); }
 function claimContract(c, daily) {
   if (c.prog < c.n) return; const pay = contractPay(c); c.xp = pay.xp; c.gold = pay.gold; P.gold += c.gold; P.rep += c.rep; gainXP(c.xp);
   for (const [k, v] of Object.entries(c.items || {})) addItem(k, v);
   if (c.setPiece) { const it = giveGear(setPieceFor(c.setPiece), 3); G.toast(`Recompensa: ${GEAR[it.key].name}`); }
-  if (daily) { c.claimed = 1; if (P.daily.list.every(x => x.claimed)) { P.daily.streak++; const b = 50 * P.daily.streak; P.gold += b; G.banner('Diárias completas!', `Sequência de ${P.daily.streak} dia(s): +${b} ouro`); } }
+  if (daily) { c.claimed = 1; if (P.daily.list.every(x => x.claimed)) { P.daily.streak++; const b = 50 * Math.min(7, P.daily.streak); /* teto de 7 dias (350): sem teto dava 1.500 no dia 30 */ P.gold += b; G.banner('Diárias completas!', `Sequência de ${P.daily.streak} dia(s): +${b} ouro`); } }
   else { P.contracts.active = P.contracts.active.filter(x => x !== c); P.contracts.done++; questProgress('contract', null, 1); }
   G.toast(`Contrato concluído: +${fmt(c.xp)} XP, +${c.gold} ouro`); sfx('questDone'); G.save(true);
 }
@@ -2782,15 +2797,24 @@ bus.on('discover', () => questProgress('discover', null, 1));
 
 /* ---------- save ---------- */
 const SKEY = s => 'pedravale2_slot_' + s;
-const RUNTIME = ['casting', 'castFx', 'quakeN', 'buf', 'heartT', 'fenixT', 'x', 'y', 'hp', 'mp', 'st', 'cds', 'dash', 'inv', 'status', 'sbuff', 'sprite', 'wpn', 'shadow', 'face', 'faceT', 'atkAnim', 'atkKind', 'spin', 'walk', 'dead', 'deadT', 'nextCrit', 'critBonus', 'combatT', 'dodgeCd', 'pull', 'flashT', 'stepT', 'hitWall', 'lostGold'];
+const RUNTIME = ['cdMax', 'dodgeMax', '_bak', 'casting', 'castFx', 'quakeN', 'buf', 'heartT', 'fenixT', 'x', 'y', 'hp', 'mp', 'st', 'cds', 'dash', 'inv', 'status', 'sbuff', 'sprite', 'wpn', 'shadow', 'face', 'faceT', 'atkAnim', 'atkKind', 'spin', 'walk', 'dead', 'deadT', 'nextCrit', 'critBonus', 'combatT', 'dodgeCd', 'pull', 'flashT', 'stepT', 'hitWall', 'lostGold'];
 function serialize() { const o = {}; for (const [k, v] of Object.entries(P)) if (!RUNTIME.includes(k)) o[k] = v; o.pos = [Math.round(P.x), Math.round(P.y)]; o.region = G.map ? G.map.id : P.region; o.clock = G.clock; o.bossDead = G.bossDead; o.savedAt = Date.now(); return o; }
 G.save = function (silent) {
   if (!P || G.mode !== 'play') return;
+  const prev = store.get(SKEY(P.slot)); if (prev) { try { JSON.parse(prev); store.set(SKEY(P.slot) + '_bak', prev); } catch (e) { } } // guarda o último save bom
   const ok = store.set(SKEY(P.slot), JSON.stringify(serialize()));
   cloudPush(P.slot, !silent || G.saveNow); // nuvem do Claude: no máximo a cada 20 s, na hora ao salvar manualmente ou sair
   if (!silent) G.toast(ok ? (CLOUD.state === 'on' ? 'Jogo salvo neste aparelho e na nuvem do Claude.' : 'Jogo salvo neste aparelho.') : 'O navegador bloqueou o salvamento. Use o código de save no Menu.');
 };
-function loadSlot(s) { try { const j = store.get(SKEY(s)); return j ? JSON.parse(j) : null; } catch (e) { return null; } }
+/* lê o espaço; se o save estiver danificado, usa a cópia de segurança (antes aparecia como "vazio" e "Novo jogo" gravava por cima) */
+const okSave = o => o && typeof o === 'object' && CLASSES[o.cls] && o.lvl > 0 ? o : null;
+function loadSlot(s) {
+  let o = null; try { const j = store.get(SKEY(s)); o = j ? okSave(JSON.parse(j)) : null; } catch (e) { o = null; }
+  if (o || !store.get(SKEY(s))) return o;
+  try { const b = store.get(SKEY(s) + '_bak'); o = b ? okSave(JSON.parse(b)) : null; } catch (e) { o = null; }
+  if (o) o._bak = 1; return o;
+}
+const slotUsed = s => !!store.get(SKEY(s));
 const encodeSave = o => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const decodeSave = s => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
 /* ---------- save em arquivo: backup no app Arquivos do iPhone (ou Downloads no PC), funciona sem internet ---------- */
@@ -2907,6 +2931,8 @@ function setupControls() {
   tz.addEventListener('pointerdown', e => {
     G.audioUnlock && G.audioUnlock();
     if (G.mode !== 'play') return;
+    /* PC: botão esquerdo do mouse ataca (segurar repete), direito esquiva; o joystick fica só para toque */
+    if (e.pointerType === 'mouse') { if (G.panel || !$('dialog').hidden) return; if (e.button === 2) dodge(); else if (e.button === 0) { G.atkHeld = true; tryCast('basic'); } return; }
     if (e.clientX < innerWidth * .46 && G.joy.id === null) { G.joy.id = e.pointerId; G.joy.x0 = e.clientX; G.joy.y0 = e.clientY; jb.classList.add('live'); jb.style.left = e.clientX + 'px'; jb.style.top = e.clientY + 'px'; jk.style.transform = ''; }
     tz.setPointerCapture(e.pointerId);
   });
@@ -2916,7 +2942,8 @@ function setupControls() {
     if (l > R) { dx *= R / l; dy *= R / l; } G.joy.x = dx / R; G.joy.y = dy / R; jk.style.transform = `translate(${dx}px,${dy}px)`;
   });
   const end = e => { if (e.pointerId === G.joy.id) { G.joy.id = null; G.joy.x = G.joy.y = 0; jb.classList.remove('live'); jb.style.left = jb.style.top = ''; jk.style.transform = ''; } };
-  tz.addEventListener('pointerup', end); tz.addEventListener('pointercancel', end);
+  tz.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0) G.atkHeld = false; end(e); }); tz.addEventListener('pointercancel', end);
+  tz.addEventListener('contextmenu', e => e.preventDefault());
   const hold = (el, down, up) => { el.addEventListener('pointerdown', e => { e.preventDefault(); G.audioUnlock && G.audioUnlock(); down(); }); if (up) ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, up)); };
   hold($('bAtk'), () => { G.atkHeld = true; tryCast('basic'); }, () => G.atkHeld = false);
   document.querySelectorAll('.sk').forEach((b, i) => hold(b, () => { const id = skillSlots()[i]; if (id) tryCast(id); }));
@@ -2966,18 +2993,21 @@ function updateHUD() {
     $('xpF').style.width = (P.lvl >= MAXL ? 100 : 100 * P.xp / xpNeed(P.lvl)) + '%'; $('lvB').textContent = P.lvl;
     const pts = P.points + P.free; const d = $('dotChar'); d.hidden = !pts; d.textContent = pts;
   }
-  const b = CLASSES[P.cls].basic; $('bAtk').style.setProperty('--cd', (P.cds.basic || 0) / (b.cd / P.st.aspd));
+  /* primeiros minutos: o botão Herói pisca e um aviso ensina a gastar o ponto de habilidade (as habilidades aparecem com cadeado) */
+  const learnHint = P.points > 0 && P.lvl <= 3; $('dotChar').parentElement.classList.toggle('pulse', learnHint);
+  if (learnHint && !G.ptsHint && (P.play || 0) > 8 && G.map.id !== 'vila') { G.ptsHint = 1; G.toast('Você tem ponto de habilidade: toque em Herói › Árvore e aprenda sua primeira habilidade.'); }
+  const b = CLASSES[P.cls].basic; $('bAtk').style.setProperty('--cd', (P.cds.basic || 0) / ((P.cdMax && P.cdMax.basic) || b.cd / P.st.aspd));
   const mlB = 'M' + mastery('basic').l; const emB = $('bAtk').querySelector('em'); if (emB.textContent !== mlB) emB.textContent = mlB;
   const slots = skillSlots();
   document.querySelectorAll('.sk').forEach((el, i) => {
     const id = slots[i]; if (!id) return;
     const r = rankOf(id), cd = P.cds[id] || 0, cost = skillCost(id);
-    el.style.setProperty('--cd', r ? cd / (SK[id].cd * mCd(id)) : 0);
+    el.style.setProperty('--cd', r ? cd / ((P.cdMax && P.cdMax[id]) || SK[id].cd * mCd(id)) : 0);
     el.classList.toggle('locked', !r); el.classList.toggle('nomp', !!r && P.mp < cost);
     const em = el.querySelector('em'), ml = r ? 'M' + mastery(id).l : ''; if (em.textContent !== ml) em.textContent = ml;
     const sm = el.querySelector('small'); if (sm.textContent !== String(cost)) sm.textContent = cost;
   });
-  $('bDodge').style.setProperty('--cd', Math.max(0, P.dodgeCd) / 3.2);
+  $('bDodge').style.setProperty('--cd', Math.max(0, P.dodgeCd) / (P.dodgeMax || 3.2));
   const ph = $('pH').querySelector('b'), pm = $('pM').querySelector('b'); ph.textContent = P.bag.pocao_vida || 0; pm.textContent = P.bag.pocao_energia || 0;
   $('pH').style.setProperty('--cd', Math.max(0, G.potCd || 0) / POT_CD); $('pM').style.setProperty('--cd', Math.max(0, G.potCd || 0) / POT_CD);
   // interação
@@ -2997,8 +3027,8 @@ function updateHUD() {
   const bb = $('bossbar'), bs = G.boss; const show = bs && !bs.dead && Math.hypot(bs.x - P.x, bs.y - P.y) < 260;
   bb.hidden = !show; if (show) { const bt = `${esc(bs.def.name)}${bs.invuln ? ' · protegido' : ''}${bs.soaked > 0 ? ' · encharcado' : ''} <span style="color:${MTYPE[bs.def.tp][1]}">● ${MTYPE[bs.def.tp][0]}</span>`; if ($('bossN').dataset.t !== bt) { $('bossN').dataset.t = bt; $('bossN').innerHTML = bt; } $('bossF').style.width = (100 * bs.hp / bs.maxhp) + '%'; $('bossP').style.width = bs.postureMax ? (100 * bs.posture / bs.postureMax) + '%' : '0%'; }
   // relógio e sequência
-  const night = isNight(); $('clock').innerHTML = ic(night ? 'flor_lunar' : 'T:93') + `<span>${esc(G.map.name)}</span>`;
-  const sk = $('streak'); if (G.streak.t > 0 && G.streak.n > 2) { sk.hidden = false; sk.textContent = `Sequência ×${G.streak.n}  +${Math.min(30, (G.streak.n - 1) * 2)}% XP`; } else sk.hidden = true;
+  const night = isNight(); $('clock').innerHTML = ic(night ? 'flor_lunar' : 'T:93') + `<span title="${esc(G.map.name)}">${esc(G.map.name.split(' ')[0])}</span>`;
+  const sk = $('streak'); if (G.streak.t > 0 && G.streak.n > 2) { sk.hidden = false; sk.textContent = `Sequência ×${G.streak.n}  +${Math.min(15, G.streak.n - 1)}% XP`; } else sk.hidden = true;
 }
 function renderTracker() {
   const lines = [];
@@ -3035,7 +3065,7 @@ function drawOverlay(dt) {
   const cam = G.scene.cameras.main, z = cam.zoom / G.dpr, wv = cam.worldView;
   const S = (wx, wy) => ({ x: (wx - wv.x) * z, y: (wy - wv.y) * z, ok: wx > wv.x - 40 && wx < wv.right + 40 && wy > wv.y - 40 && wy < wv.bottom + 60 });
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-  const font = s => `${Math.round(s * .85)}px Pixelify, monospace`;
+  const font = s => `${Math.round(Math.max(12, s * .85))}px Pixelify, monospace`; // mínimo 12 px na tela do celular
   const label = (t, X, Y, col, s = 16, stroke = '#1d1320') => { t = noLig(t); x.font = font(s); x.lineWidth = 4; x.strokeStyle = stroke; x.strokeText(t, X, Y); x.fillStyle = col; x.fillText(t, X, Y); };
   // NPCs e estações
   const m = G.map;
@@ -3050,6 +3080,7 @@ function drawOverlay(dt) {
   if (m.plots.length) m.plots.forEach((p, i) => { const st = plotState(i); if (st.empty || Math.hypot(p.x * 16 - P.x, p.y * 16 - P.y) > 90) return; const s = S(p.x * 16 + 8, p.y * 16); label(st.f >= 1 ? 'Pronto!' : `${Math.ceil(st.left / 60)} min`, s.x, s.y, st.f >= 1 ? '#7bd389' : '#fff3d6', 12); });
   // monstros: nome só do mais próximo (e de elites/raros) para não empilhar rótulos sobre o herói
   let near = null, nd = 120; for (const mb of G.mobs) { if (mb.dead || mb.state === 'hidden' || mb === G.boss) continue; const d = Math.hypot(mb.x - P.x, mb.y - P.y); if (d < nd) { nd = d; near = mb; } }
+  let nearE = null, ne = 230; for (const mb of G.mobs) { if (mb.dead || mb.state === 'hidden' || !mb.elite) continue; const d = Math.hypot(mb.x - P.x, mb.y - P.y); if (d < ne) { ne = d; nearE = mb; } } // só o elite mais próximo ganha nome (vários empilhavam)
   for (const mb of G.mobs) {
     if (mb.dead || !mb.sprite.visible || mb.state === 'hidden') continue; const d = Math.hypot(mb.x - P.x, mb.y - P.y); if (d > 230 || mb === G.boss) continue;
     if (!(mb.hp < mb.maxhp || mb.state !== 'idle' || d < 90 || mb.elite || mb.def.rare)) continue;
@@ -3058,7 +3089,7 @@ function drawOverlay(dt) {
     x.fillStyle = 'rgba(20,14,22,.85)'; x.fillRect(s.x - w / 2 - 1, s.y - 1, w + 2, 6);
     x.fillStyle = mb.state === 'wind' ? '#feae34' : '#e84537'; x.fillRect(s.x - w / 2, s.y, w * f, 4);
     if (mb.postureMax) { x.fillStyle = '#c0cbdc'; x.fillRect(s.x - w / 2, s.y + 5, w * mb.posture / mb.postureMax, 2); }
-    if (mb === near || mb.elite || mb.def.rare) { const dl = mb.lvl - P.lvl, col = mb.elite || mb.def.rare ? '#feae34' : dl >= 5 ? '#ff6a5a' : dl >= 3 ? '#ffb547' : dl <= -4 ? '#9a9aa6' : '#fff3d6'; const tx = `${mb.def.name} ${mb.lvl}${mb.elite ? ' · ' + Object.keys(mb.elite).map(a => AFFIX[a][0]).join(', ') : ''}`; label(tx, s.x, s.y - 3, col, 13); x.font = font(13); const tw = x.measureText(noLig(tx)).width; x.fillStyle = '#1d1320'; x.fillRect(s.x - tw / 2 - 11, s.y - 12, 8, 8); x.fillStyle = MTYPE[(mb.soaked > 0 ? 'agua' : mb.def.tp)][1]; x.fillRect(s.x - tw / 2 - 10, s.y - 11, 6, 6); }
+    if (mb === near || mb === nearE || mb.def.rare) { const dl = mb.lvl - P.lvl, col = mb.elite || mb.def.rare ? '#feae34' : dl >= 5 ? '#ff6a5a' : dl >= 3 ? '#ffb547' : dl <= -4 ? '#9a9aa6' : '#fff3d6'; const tx = `${mb.def.name} ${mb.lvl}${mb.elite ? ' · ' + Object.keys(mb.elite).map(a => AFFIX[a][0]).join(', ') : ''}`; label(tx, s.x, s.y - 3, col, 13); x.font = font(13); const tw = x.measureText(noLig(tx)).width; x.fillStyle = '#1d1320'; x.fillRect(s.x - tw / 2 - 11, s.y - 12, 8, 8); x.fillStyle = MTYPE[(mb.soaked > 0 ? 'agua' : mb.def.tp)][1]; x.fillRect(s.x - tw / 2 - 10, s.y - 11, 6, 6); }
   }
   // números flutuantes
   if (G.settings.nums) for (let i = G.floats.length - 1; i >= 0; i--) {
@@ -3132,9 +3163,13 @@ function renderPanel() {
 const tabs = (key, list) => { const cur = pTab[key] || list[0][0]; pTab[key] = cur; return `<div class="tabs">${list.map(([k, l]) => `<button type="button" class="tab${cur === k ? ' on' : ''}" data-tab="${key}:${k}">${l}</button>`).join('')}</div>`; };
 const head = (t, sub) => { $('pTitle').textContent = t; $('pSub').innerHTML = sub || `${ic('T:93')} ${fmt(P.gold)}`; };
 const matChips = (cost, mult = 1) => Object.entries(cost).map(([k, v]) => { const h = P.bag[k] || 0, n = v * mult; return `<span class="chip${h < n ? ' miss' : ''}">${ic(ITEMS[k].icon)}${esc(ITEMS[k].name)} ${h}/${n}</span>`; }).join('');
+/* diferença de atributos entre dois itens (verde sobe, vermelho desce) */
+const statDiff = (s, cs) => [...new Set([...Object.keys(s), ...Object.keys(cs)])].map(k => { const v = (s[k] || 0) - (cs[k] || 0); if (Math.abs(v) < .001) return ''; return `<span class="${v > 0 ? 'up' : 'dn'}">${v > 0 ? '+' : ''}${['crit', 'spd', 'ls'].includes(k) ? (v * 100).toFixed(1) + '%' : k === 'mpr' ? v.toFixed(1) : Math.round(v)} ${stName[k]}</span>`; }).join(' ');
+/* forja: compara a peça (qualidade Comum, sem aprimoramento) com a equipada no mesmo espaço */
+const forgeCmp = g => { const cur = itemByUid(P.eq[g.slot]); if (!cur) return '<div class="sts small"><span class="up">Espaço vazio: qualquer peça ajuda</span></div>'; const d = statDiff(g.st, gearStats(cur)); return `<div class="sts small">Comum × equipado: ${d || 'igual'}</div>`; };
 function gearCard(it, actions) {
   const g = GEAR[it.key], cur = itemByUid(P.eq[g.slot]); const s = gearStats(it), cs = cur && cur !== it ? gearStats(cur) : null;
-  const diff = cs ? [...new Set([...Object.keys(s), ...Object.keys(cs)])].map(k => { const v = (s[k] || 0) - (cs[k] || 0); if (Math.abs(v) < .001) return ''; return `<span class="${v > 0 ? 'up' : 'dn'}">${v > 0 ? '+' : ''}${['crit', 'spd', 'ls'].includes(k) ? (v * 100).toFixed(1) + '%' : k === 'mpr' ? v.toFixed(1) : Math.round(v)} ${stName[k]}</span>`; }).join(' ') : '';
+  const diff = cs ? statDiff(s, cs) : '';
   const ns = socketCount(it), gems = ns ? `<div class="chips">${[...Array(ns).keys()].map(i => { const gm = it.gems && it.gems[i]; return gm ? `<span class="chip">${ic(ITEMS[gm].icon)}${esc(ITEMS[gm].name)}</span>` : '<span class="chip miss">◇ encaixe livre</span>'; }).join('')}</div>` : '';
   const extra = (g.unique ? `<div class="meta uq">Único de ${esc(MOBS[g.unique].name)}: ${esc(UNIQ_FX[g.fx])}</div>` : '') + (it.perks && it.perks.length ? `<div class="meta">${it.perks.map((p, i) => (it.plus || 0) >= 3 * (i + 1) ? `<b>${PERKS[p].name}</b> ${PERKS[p].desc}` : `<s>${PERKS[p].name}</s> (inativo até +${3 * (i + 1)})`).join(' · ')}</div>` : '') + (g.set ? `<div class="meta set">${esc(setName(g.set))}: 2 peças ${stList(SET_FAM[g.setFam].b2(g.tier))} · 3 peças ${stList(Object.fromEntries(Object.entries(SET_FAM[g.setFam].b3(g.tier)).filter(([k]) => k !== 'setPerk')))}, ${esc(SET_FAM[g.setFam].perk)}</div>` : '');
   return `<div class="card">${ic(g.icon, 'big')}<div class="cb"><h4 class="${g.unique ? 'qu' : QUALITY[it.q][2]}">${esc(g.name)}${it.plus ? ' +' + it.plus : ''}</h4><div class="meta">${QUALITY[it.q][0]} · ${SLOTS.find(s => s[0] === g.slot)[1]} · Nv ${g.lvl}${g.cls ? ' · ' + CLASSES[g.cls].name : ''}</div><div class="sts">${stList(s)}</div>${diff ? `<div class="sts small">${diff}</div>` : ''}${gems}${extra}<div class="row">${actions}</div></div></div>`;
@@ -3221,7 +3256,7 @@ function pQuests() {
   let h = '';
   const act = Object.keys(P.quests.active);
   h += '<h3>Em andamento</h3>' + (act.length ? '' : '<p class="note">Nenhuma missão ativa. Procure NPCs com "!" na vila.</p>');
-  for (const id of act) { const q = questDef(id), a = P.quests.active[id]; h += `<div class="card">${ic(NPCS[q.giver].spr, 'big')}<div class="cb"><h4><span class="stars">${stars(questStars(q))}</span> ${esc(q.title)}${q.ch ? ` <span class="tag">Cap. ${q.ch}</span>` : ''}</h4><div class="meta">${esc(NPCS[q.giver].name)}</div>${q.obj.map((o, i) => `<div class="obj${a.p[i] >= o.n ? ' ok' : ''}">${a.p[i] >= o.n ? '✔' : '•'} ${esc(o.label)} ${a.p[i]}/${o.n}</div>`).join('')}<div class="sts small">Recompensa: ${fmt(q.rew.xp || 0)} XP · ${fmt(q.rew.gold || 0)} ouro${q.rew.items ? ' · itens' : ''}</div></div></div>`; }
+  for (const id of act) { const q = questDef(id), a = P.quests.active[id]; h += `<div class="card">${ic(NPCS[q.giver].spr, 'big')}<div class="cb"><h4><span class="stars">${stars(questStars(q))}</span> ${esc(q.title)}${q.ch ? ` <span class="tag">Cap. ${q.ch}</span>` : ''}</h4><div class="meta">${esc(NPCS[q.giver].name)}</div>${q.obj.map((o, i) => `<div class="obj${a.p[i] >= o.n ? ' ok' : ''}">${a.p[i] >= o.n ? '✔' : '•'} ${esc(o.label)} ${a.p[i]}/${o.n}</div>`).join('')}<div class="sts small">Recompensa: ${(qp => `${fmt(qp.xp)} XP · ${fmt(qp.gold)} ouro`)(questPay(q, a))}${q.rew.items ? ' · itens' : ''}</div></div></div>`; }
   h += '<h3>Contratos ativos</h3>' + (P.contracts.active.length ? P.contracts.active.map(c => { const p = contractPay(c); return `<div class="obj${c.prog >= c.n ? ' ok' : ''}">• ${esc(c.label)} ${c.prog}/${c.n} · ${fmt(p.xp)} XP · ${p.gold} ouro</div>`; }).join('') : '<p class="note">Pegue contratos no quadro do Guarda Rui.</p>');
   const avail = QUESTS.filter(q => questAvailable(q));
   h += '<h3>Disponíveis</h3>' + (avail.length ? avail.map(q => `<div class="obj">${q.lvl && q.lvl > P.lvl ? '🔒' : '!'} ${esc(q.title)} · ${esc(NPCS[q.giver].name)}${q.lvl && q.lvl > P.lvl ? ` (nível ${q.lvl})` : ''}</div>`).join('') : '<p class="note">Nada novo por enquanto.</p>');
@@ -3233,7 +3268,7 @@ function pMap() {
   let h = '<p class="note">Toque numa pedra-guia ativada para viajar. Ative pedras-guia tocando nelas em cada região.</p><div class="cards">';
   for (const [k, R] of Object.entries(REGIONS)) {
     const on = P.ways[k], here = G.map.id === k;
-    h += `<div class="card"><div class="cb"><h4>${esc(R.name)}${here ? ' <span class="tag">você está aqui</span>' : ''}${k === 'vila' && !here && (Object.keys(P.quests.active).some(id => questDef(id) && questDone(id)) || contractReady()) ? ' <span class="tag ok">Entregar missão</span>' : ''}</h4><div class="meta">${esc(R.sub)}${R.boss ? ' · chefe: ' + MOBS[R.boss].name + (G.bossDead[R.boss] && Date.now() - G.bossDead[R.boss] < 240000 ? ' (derrotado, volta em breve)' : '') : ''}</div><div class="sts small">Saídas: ${Object.entries(EXITS[k]).map(([d, to]) => ({ n: 'norte', s: 'sul', e: 'leste', w: 'oeste' }[d] + ' → ' + REGIONS[to].name)).join(' · ')}</div><div class="row">${btn(on ? 'Viajar' : 'Pedra-guia não ativada', `data-travel="${k}"`, '', !on || here)}</div></div></div>`;
+    h += `<div class="card"><div class="cb"><h4>${esc(R.name)}${here ? ' <span class="tag">você está aqui</span>' : ''}${k === 'vila' && !here && (Object.keys(P.quests.active).some(id => questDef(id) && questDone(id)) || contractReady()) ? ' <span class="tag ok">Entregar missão</span>' : ''}</h4><div class="meta">${esc(R.sub)}${R.boss ? ' · chefe: ' + MOBS[R.boss].name + (G.bossDead[R.boss] && Date.now() - G.bossDead[R.boss] < BOSS_RESPAWN ? ` (derrotado, volta em ${Math.max(1, Math.ceil((BOSS_RESPAWN - (Date.now() - G.bossDead[R.boss])) / 60000))} min)` : '') : ''}</div><div class="sts small">Saídas: ${Object.entries(EXITS[k]).map(([d, to]) => ({ n: 'norte', s: 'sul', e: 'leste', w: 'oeste' }[d] + ' → ' + REGIONS[to].name)).join(' · ')}</div><div class="row">${btn(on ? 'Viajar' : 'Pedra-guia não ativada', `data-travel="${k}"`, '', !on || here)}</div></div></div>`;
   }
   h += '</div>'; $('pBody').innerHTML = h;
 }
@@ -3264,7 +3299,7 @@ function pStation() {
       for (const k of P.known) { const d = DISHES[k]; if (k === 'gororoba') continue; if (isFire && !d.simple && Object.keys(d.ing).length > 2) continue; const ok = canCookDish(k); h += `<div class="card">${ic(d.icon, 'big')}<div class="cb"><h4>${esc(d.name)} <span class="tag">${d.slot === 'food' ? 'comida' : 'bebida'}</span></h4><div class="meta">${esc(d.txt)} · ${Math.round(d.dur / 60)} min</div><div class="chips">${Object.entries(d.ing).map(([i, n]) => `<span class="chip${(P.bag[i] || 0) < n ? ' miss' : ''}">${ic(ITEMS[i].icon)}${esc(ITEMS[i].name)} ${P.bag[i] || 0}/${n}</span>`).join('')}</div><div class="row">${btn('Cozinhar', `data-cook="${k}"`, '', !ok)}${btn('Com capricho', `data-cookmg="${k}"`, 'ghost', !ok)}</div></div></div>`; }
       h += '</div>';
     } else {
-      const ings = Object.keys(P.bag).filter(k => ITEMS[k] && (ITEMS[k].cat === 'ing' || ['po_osso', 'cristal_lodo'].includes(k)));
+      const ings = Object.keys(P.bag).filter(k => ITEMS[k] && (ITEMS[k].cat === 'ing' || ['po_osso', 'cristal_lodo', 'cera', 'seiva'].includes(k)));
       G.pan = G.pan || [];
       h += `<p class="note">Escolha de 1 a 6 ingredientes diferentes e cozinhe. Se a combinação existir, você descobre a receita. Se não, sai gororoba.</p><div class="chips pan">${G.pan.map(k => `<button type="button" class="chip on" data-panrm="${k}">${ic(ITEMS[k].icon)}${esc(ITEMS[k].name)} ✕</button>`).join('') || '<span class="note">Panela vazia.</span>'}</div><div class="row">${btn('Cozinhar na panela', 'data-pango="1"', '', !G.pan.length)}${btn('Esvaziar', 'data-panclr="1"', 'ghost', !G.pan.length)}</div><h3>Seus ingredientes</h3><div class="chips">${ings.map(k => `<button type="button" class="chip" data-panadd="${k}" ${G.pan.includes(k) || G.pan.length >= 6 ? 'disabled' : ''}>${ic(ITEMS[k].icon)}${esc(ITEMS[k].name)} ×${P.bag[k]}</button>`).join('') || '<span class="note">Sem ingredientes. Carnes, peixes, ervas, frutas, cogumelos; farinha, leite, ovos e sal na loja.</span>'}</div><p class="note">Receitas descobertas: ${P.known.length - 0} de ${Object.keys(DISHES).length - 1}.</p>`;
     }
@@ -3295,7 +3330,7 @@ function pStation() {
     if (cats && cat !== 'all') { const g = GEAR[r.out]; const c = r.tool || r.out === 'kit_fogueira' ? 'tool' : g ? (g.slot === 'arma' ? 'arma' : ['anel', 'amuleto'].includes(g.slot) ? 'acc' : 'armor') : 'tool'; if (c !== cat) continue; }
     const g = GEAR[r.out], it = ITEMS[r.out], name = g ? g.name : r.tool ? `${TOOLS[r.tool].name} ${TOOLS[r.tool].tiers[r.tier - 1]}` : it.name, icon = g ? g.icon : r.tool ? TOOLS[r.tool].icon : it.icon;
     const ok = canCraft(r), proc = !r.gear && !r.tool;
-    h += `<div class="card">${ic(icon, 'big')}<div class="cb"><h4>${esc(name)}${r.qty > 1 ? ' ×' + r.qty : ''}</h4><div class="meta">Requer nível ${r.lvl}${P.lvl < r.lvl ? ` <span class="dn">(você é ${P.lvl})</span>` : ''}${g ? ' · ' + stList(g.st) : it && it.desc ? ' · ' + esc(it.desc) : ''}</div><div class="chips">${matChips(r.cost)}${r.gold ? `<span class="chip${P.gold < r.gold ? ' miss' : ''}">${ic('T:93')}${r.gold}</span>` : ''}</div><div class="row">${btn(g ? 'Forjar' : r.tool ? 'Fazer' : 'Produzir', `data-craft="${r.id}"`, '', !ok)}${proc ? btn('×5', `data-craft5="${r.id}"`, 'ghost', !canCraft(r, 5)) + btn('Tudo', `data-craftall="${r.id}"`, 'ghost', !ok) : ''}</div></div></div>`;
+    h += `<div class="card">${ic(icon, 'big')}<div class="cb"><h4>${esc(name)}${r.qty > 1 ? ' ×' + r.qty : ''}</h4><div class="meta">Requer nível ${r.lvl}${P.lvl < r.lvl ? ` <span class="dn">(você é ${P.lvl})</span>` : ''}${g ? ' · ' + stList(g.st) : it && it.desc ? ' · ' + esc(it.desc) : ''}</div>${g ? forgeCmp(g) : ''}<div class="chips">${matChips(r.cost)}${r.gold ? `<span class="chip${P.gold < r.gold ? ' miss' : ''}">${ic('T:93')}${r.gold}</span>` : ''}</div><div class="row">${btn(g ? 'Forjar' : r.tool ? 'Fazer' : 'Produzir', `data-craft="${r.id}"`, '', !ok)}${proc ? btn('×5', `data-craft5="${r.id}"`, 'ghost', !canCraft(r, 5)) + btn('Tudo', `data-craftall="${r.id}"`, 'ghost', !ok) : ''}</div></div></div>`;
   }
   h += '</div>';
   $('pBody').innerHTML = h;
@@ -3479,18 +3514,19 @@ function dialogClick(e) {
 /* ---------- tela inicial ---------- */
 let newSel = { cls: null, diff: 'normal', slot: 0 };
 function renderTitle() {
-  const t = $('title'); t.hidden = false; const free = [0, 1, 2].find(i => !loadSlot(i));
+  const t = $('title'); t.hidden = false; const free = [0, 1, 2].find(i => !slotUsed(i));
   let h = `<div class="twrap"><div class="logo"><small>RPG de ação em pixel art</small><h1>Crônicas de Pedravale</h1><p>Proteja a vila, cace monstros com mecânicas próprias, colete recursos, forje equipamentos e cozinhe pratos que dão poderes.</p></div><div class="tmain">${btn('Novo jogo', free === undefined ? 'data-newfull="1"' : `data-new="${free}"`, 'big')}${btn('Carregar jogo', 'data-load="1"', 'big')}</div><input type="file" id="saveFile" accept=".json,.txt,application/json,text/plain" class="fpick" tabindex="-1" aria-hidden="true"><p class="note" id="loadMsg">${G.loadMsg ? esc(G.loadMsg) : ''}</p>`;
   if (G.pendingLoad && !loadSlot(G.pendingLoad.slot)) G.pendingLoad = null;
   if (G.pendingLoad) { const pl = G.pendingLoad, cur = loadSlot(pl.slot); h += `<div class="sc"><div class="cb"><h4>Substituir o save deste aparelho?</h4><div class="meta">Neste aparelho: ${esc(cur.name)}, nível ${cur.lvl}, salvo em ${new Date(cur.savedAt).toLocaleString('pt-BR')}.</div><div class="meta">No arquivo: ${esc(pl.o.name)}, nível ${pl.o.lvl}, salvo em ${pl.o.savedAt ? new Date(pl.o.savedAt).toLocaleString('pt-BR') : 'data desconhecida'}.</div><div class="meta">O save deste aparelho é mais recente que o do arquivo.</div><div class="row">${btn('Carregar o arquivo mesmo assim', 'data-loadok="1"')}${btn('Cancelar', 'data-loadno="1"', 'ghost')}</div></div></div>`; }
   h += `<h2>Salvos neste aparelho</h2><div class="slots3">`;
   for (let s = 0; s < 3; s++) {
     const d = loadSlot(s);
-    h += d ? `<div class="sc">${ic(CLASSES[d.cls].sprite, 'big')}<div class="cb"><h4>${esc(d.name)}</h4><div class="meta">${CLASSES[d.cls].name} · nível ${d.lvl} · ${DIFFS[d.diff].name}</div><div class="meta">${esc(REGIONS[d.region] ? REGIONS[d.region].name : '')} · ${Math.floor((d.play || 0) / 60)} min de jogo</div><div class="row">${btn('Jogar', `data-play="${s}"`)}${btn(G.delConfirm === s ? 'Confirmar exclusão' : 'Apagar', `data-del="${s}"`, 'ghost')}</div></div></div>`
+    h += d ? `<div class="sc">${ic(CLASSES[d.cls].sprite, 'big')}<div class="cb"><h4>${esc(d.name)}</h4><div class="meta">${CLASSES[d.cls].name} · nível ${d.lvl} · ${DIFFS[d.diff].name}</div><div class="meta">${esc(REGIONS[d.region] ? REGIONS[d.region].name : '')} · ${Math.floor((d.play || 0) / 60)} min de jogo</div>${d._bak ? '<div class="meta">O último save estava danificado: recuperado da cópia de segurança.</div>' : ''}<div class="row">${btn('Jogar', `data-play="${s}"`)}${btn(G.delConfirm === s ? 'Confirmar exclusão' : 'Apagar', `data-del="${s}"`, 'ghost')}</div></div></div>`
+      : slotUsed(s) ? `<div class="sc"><div class="cb"><h4>Espaço ${s + 1} danificado</h4><div class="meta">O save deste espaço não pôde ser lido e não há cópia de segurança. Use "Carregar jogo" com um arquivo salvo ou apague o espaço.</div><div class="row">${btn(G.delConfirm === s ? 'Confirmar exclusão' : 'Apagar', `data-del="${s}"`, 'ghost')}</div></div></div>`
       : `<div class="sc empty"><div class="cb"><h4>Espaço ${s + 1} vazio</h4><div class="meta">Use "Novo jogo" ou "Carregar jogo".</div></div></div>`;
   }
   h += `</div>${CLOUD.state !== 'off' || window.claude ? `<p class="note" id="cloudSt">${esc(CLOUD.label())}</p>` : ''}<p class="note">O jogo salva sozinho neste aparelho, mesmo sem internet. Para ter uma cópia de segurança, use Menu › Salvar em arquivo.</p><div class="row">${btn('Colar código de save', 'data-imp="1"', 'ghost')}</div><div id="impBox" hidden><textarea id="impTxt" placeholder="Cole aqui o código de save"></textarea><div class="row">${btn('Carregar no primeiro espaço livre', 'data-impgo="1"')}<span class="note" id="impMsg"></span></div></div>
-  <div class="howto"><div><b>Celular</b>Arraste no lado esquerdo para andar. Botões à direita: ataque, habilidades, esquiva, interação e poções. Funciona melhor com o celular deitado.</div><div><b>Teclado</b>WASD andar · Espaço atacar · 1–5 habilidades · Shift esquiva · E interagir · B bolsa · C personagem · Q missões · M mapa</div><div><b>Créditos</b>Arte, fontes e sons de Ninja Adventure, de Pixel-boy e AAA (CC0), e Kenney (kenney.nl, CC0). Motor Phaser.</div></div></div>`;
+  <div class="howto"><div><b>Celular</b>Arraste no lado esquerdo para andar. Botões à direita: ataque, habilidades, esquiva, interação e poções. Funciona melhor com o celular deitado.</div><div><b>Teclado</b>WASD andar · Espaço atacar · 1–5 habilidades · Shift esquiva · E interagir · B bolsa · C personagem · Q missões · M mapa · Mouse: clique esquerdo ataca, direito esquiva</div><div><b>Créditos</b>Arte, fontes e sons de Ninja Adventure, de Pixel-boy e AAA (CC0), e Kenney (kenney.nl, CC0). Motor Phaser.</div></div></div>`;
   t.innerHTML = h;
   $('saveFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) loadSaveFile(f); };
 }
@@ -3502,7 +3538,7 @@ async function loadSaveFile(f) {
   const slots = [0, 1, 2].map(loadSlot);
   let s = o.cid ? slots.findIndex(d => d && d.cid === o.cid) : -1;
   if (s < 0) s = slots.findIndex(d => d && !d.cid && !o.cid && d.name === o.name && d.cls === o.cls);
-  if (s < 0) s = slots.findIndex(d => !d);
+  if (s < 0) s = [0, 1, 2].findIndex(i => !slotUsed(i));
   if (s < 0) return setLoadMsg('Os 3 espaços deste aparelho estão ocupados. Apague um personagem abaixo e carregue de novo.');
   const cur = slots[s];
   if (cur && (cur.savedAt || 0) > (o.savedAt || 0)) { G.pendingLoad = { o, slot: s }; G.loadMsg = ''; renderTitle(); return; }
@@ -3521,20 +3557,20 @@ function renderNew() {
   }
   h += `</div><h2>Nome</h2><input id="nmIn" maxlength="16" placeholder="${newSel.cls ? CLASSES[newSel.cls].name : 'Seu nome'}" value="${esc(newSel.name || '')}"><h2>Dificuldade</h2><div class="diffs">`;
   for (const [k, d] of Object.entries(DIFFS)) h += `<button type="button" class="dif${newSel.diff === k ? ' on' : ''}" data-dif="${k}"><b>${d.name}</b><small>${esc(d.desc)}</small><i>XP ×${d.xp} · ouro ×${d.gold} · drops ×${d.drop}</i></button>`;
-  h += `</div><div class="row">${btn('Começar aventura', 'data-start="1"', 'big', !newSel.cls)}${btn('Voltar', 'data-back="1"', 'ghost')}</div></div>`;
+  h += `</div><p class="note">Em qualquer dificuldade, cair custa 10% do ouro que você leva.</p><div class="row">${btn('Começar aventura', 'data-start="1"', 'big', !newSel.cls)}${btn('Voltar', 'data-back="1"', 'ghost')}</div></div>`;
   t.innerHTML = h;
 }
 function titleClick(e) {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset; G.audioUnlock && G.audioUnlock(); sfx('click');
   if (d.play) { G.startGame(loadSlot(+d.play)); return; }
-  if (d.del) { const s = +d.del; if (G.delConfirm === s) { store.del(SKEY(s)); cloudDelete(s); G.delConfirm = null; } else G.delConfirm = s; renderTitle(); return; }
+  if (d.del) { const s = +d.del; if (G.delConfirm === s) { store.del(SKEY(s)); store.del(SKEY(s) + '_bak'); cloudDelete(s); G.delConfirm = null; } else G.delConfirm = s; renderTitle(); return; }
   if (d.new) { newSel = { cls: null, diff: 'normal', slot: +d.new }; renderNew(); return; }
   if (d.load) { setLoadMsg(''); $('saveFile').click(); return; }
   if (d.loadok) { const pl = G.pendingLoad; if (pl) applyLoad(pl.o, pl.slot); return; }
   if (d.loadno) { G.pendingLoad = null; renderTitle(); return; }
   if (d.newfull) { setLoadMsg('Os 3 espaços deste aparelho estão ocupados. Apague um personagem abaixo para começar outro.'); return; }
   if (d.imp) { $('impBox').hidden = !$('impBox').hidden; return; }
-  if (d.impgo) { try { const o = decodeSave($('impTxt').value); if (!o || !CLASSES[o.cls] || !o.lvl) throw 0; let s = [0, 1, 2].find(i => !loadSlot(i)); if (s === undefined) { $('impMsg').textContent = 'Todos os espaços estão ocupados. Apague um.'; return; } o.slot = s; o.savedAt = Date.now(); store.set(SKEY(s), JSON.stringify(o)); cloudPush(s, true); renderTitle(); } catch (err) { $('impMsg').textContent = 'Código inválido.'; } return; }
+  if (d.impgo) { try { const o = decodeSave($('impTxt').value); if (!o || !CLASSES[o.cls] || !o.lvl) throw 0; let s = [0, 1, 2].find(i => !slotUsed(i)); if (s === undefined) { $('impMsg').textContent = 'Todos os espaços estão ocupados. Apague um.'; return; } o.slot = s; o.savedAt = Date.now(); store.set(SKEY(s), JSON.stringify(o)); cloudPush(s, true); renderTitle(); } catch (err) { $('impMsg').textContent = 'Código inválido.'; } return; }
   if (d.cls) { newSel.name = $('nmIn') ? $('nmIn').value : ''; newSel.cls = d.cls; renderNew(); return; }
   if (d.dif) { newSel.name = $('nmIn') ? $('nmIn').value : ''; newSel.diff = d.dif; renderNew(); return; }
   if (d.back) { G.loadMsg = ''; renderTitle(); return; }
@@ -3597,7 +3633,7 @@ async function musURL(k) { // blob: evita problemas de mídia vinda do cache do 
 function musPlay() { if (!G.audioOk || !G.settings.music || !G.musKey) return; const p = musEl.play(); if (p && p.catch) p.catch(e => { G.audioErr = 'música: ' + (e.name || e.message); }); }
 G.music = async key => {
   if (!G.settings.music) { musEl.pause(); G.musKey = null; return; }
-  if (G.musKey === key) { if (musEl.paused) musPlay(); return; }
+  if (G.musKey === key) { if (musEl.paused && performance.now() - (G.musTry || 0) > 2000) { G.musTry = performance.now(); musPlay(); } return; }
   G.musKey = key; const url = await musURL(key); if (G.musKey !== key) return;
   musEl.src = url; musEl.volume = key === 'boss' ? .5 : .38; musPlay();
 };
@@ -3693,7 +3729,7 @@ class World extends Phaser.Scene {
     if (G.hitstop > 0) { G.hitstop -= dt; drawOverlay(0); return; }
     G.time += dt; P.play = (P.play || 0) + dt; G.clock += dt; if (G.potCd > 0) G.potCd -= dt;
     if (G.streak.t > 0) G.streak.t -= dt;
-    const night = isNight(); if (night && !this.wasNight) { G.bloodMoon = chance(.12); if (G.bloodMoon && G.map.id !== 'vila') G.toast('Lua de Sangue! Monstros mais ativos e +50% de XP.'); } this.wasNight = night;
+    const night = isNight(); if (night && !this.wasNight) { G.bloodMoon = chance(.12); if (G.bloodMoon && G.map.id !== 'vila') G.toast('Lua de Sangue! Monstros renascem duas vezes mais rápido e dão +50% de XP.'); } this.wasNight = night;
     G.tokens = G.mobs.reduce((n, m) => n + (!m.dead && m.state === 'wind' && !m.def.ranged ? 1 : 0), 0);
     updatePlayer(dt);
     for (const m of G.mobs) updateMob(m, dt);
@@ -3702,7 +3738,7 @@ class World extends Phaser.Scene {
     if ((this.nodeT -= dt) <= 0) { this.nodeT = 1; updateNodes(); G.drawPlots(); } if ((this.glT = (this.glT || 0) - dt) <= 0) { this.glT = 1.5; glintNodes(); }
     if ((this.interT -= dt) <= 0) { this.interT = .15; G.inter = findInteract(); }
     if (G.changing) return; // um canal (pedra-guia, voltar à vila) ou o renascimento trocou o mapa neste quadro
-    if (!P.dead) for (const e of G.map.exits) { if (Math.hypot(P.x - (e.x * 16 + 8), P.y - (e.y * 16 + 8)) < 20) { G.gotoRegion(e.to, 'from:' + G.map.id); return; } }
+    if (!P.dead && !P.dash && !P.pull) for (const e of G.map.exits) { if (Math.hypot(P.x - (e.x * 16 + 8), P.y - (e.y * 16 + 8)) < 20) { G.gotoRegion(e.to, 'from:' + G.map.id); return; } }
     for (const s of this.npcSpr) { const dx = P.x - s.s.x, dy = P.y - s.s.y; if (dx * dx + dy * dy < 48 * 48) { const d = dirOf(Math.atan2(dy, dx), s.d); if (d !== s.d) { s.d = d; animate(s.s, d, false); } } }
     fadeCanopy(this);
     if (G.boss && !G.boss.dead && G.boss.state !== 'idle' && G.boss.state !== 'return' && G.boss.dp < 260) G.music('boss'); else G.music(G.map.id);

@@ -20,12 +20,13 @@ Leia isto em vez de reconstruir a conversa. Datas: novembro–dezembro de 2026.
 9. **Skill `pedravale-ajustes` (6/12/2026):** todo pedido de ajuste vira especificação item por item em `ajustes/`, com resumo no chat e espera do OK do dono antes de mexer em `src/` (decisão do dono). Testada com 3 pedidos: 100% dos critérios com a skill contra 60% sem.
 10. **Rodada de 11 ajustes (6/12/2026)** — `ajustes/2026-12-06-rodada-11-itens.md`: Espadachim → Guerreiro; aprimoramento mais difícil/caro e com bônus maior; energia 1/s (+0,25 por 10 de INT), sem recarga fora de combate; missões em botão recolhível (tecla L); profissões com bônus e marcos; monstros sem volta/cura; passivas de classe; erva-doce com desenho próprio; estações completas; Nevasca; maestria muda área e visual.
 11. **Rodada de 10 ajustes (6/12/2026)** — `ajustes/2026-12-06-rodada-10-itens-elementos-arvores.md`: tipos de monstro e vantagem elemental; conjurar andando (70% da velocidade); Efeito de Mestre na maestria 10; 3 ramos por classe (especializações removidas); passivas com pontos; contratos sem NaN; marca verde no minimapa; esfolar no corpo; Lich imune corrigido; chefes mais fortes que minis e elites.
-12. **Pendente:** instalação offline no iPhone (Pages já no ar).
+12. **Avaliação MMORPG e correções (10/12/2026)** — `ajustes/2026-12-10-avaliacao-mmorpg.md`: agente especialista jogou e listou 18 erros e 29 propostas (sobre a versão anterior às rodadas de 6/12; tudo foi reconferido). Corrigidos: recompensa pela menor dificuldade entre aceitar e entregar, diárias sem chefe, HUD da sequência, recompensa de missão no painel, cópia de segurança do save (`_bak`), minutos do chefe no mapa, teto da sequência diária (7 dias), barras de recarga reais, chuva por segundo, saída bloqueada durante investida/esquiva, 8 itens sem uso ganharam receitas. Otimizações: dica do 1º ponto de habilidade, comparação na forja, botões de 44 px no toque, rótulos ≥ 12 px, mouse no PC, nome curto sob o minimapa. Teste: `tests/audit/correcoes_2026-12-10.js`.
+13. **Pendente:** instalação offline no iPhone (Pages já no ar).
 
 ## Pendências para resolver depois
 
-- [ ] **Guerreiro no Pesadelo morre demais** (robô 6/12: 8 mortes em 5 min na Campina, nível 1; auditor mediu 13). Ver vida, DEF, Vigor de Batalha ou dano dos monstros no Pesadelo.
-- [ ] **Mago rende menos XP que o Arqueiro no Normal** (robô 6/12: Mago 346 XP/min × Arqueiro 485). Ver dano das magias iniciais, custo de energia ou recargas.
+- [ ] **Guerreiro no Pesadelo morre demais** (robô 6/12: 8 mortes em 5 min na Campina, nível 1; auditor mediu 13). 10/12: Guerreiro passou a receber 15% menos dano → média 6 quedas em 4 rodadas (7/9/5/3; antes 7). Opções para o dono em `ajustes/2026-12-10-avaliacao-mmorpg.md`.
+- [ ] **Mago rende menos XP que o Arqueiro no Normal** (robô 6/12: Mago 346 XP/min × Arqueiro 485). Ver dano das magias iniciais, custo de energia ou recargas. 10/12: não confirmado (Mago 433 × Arqueiro 322 e depois 352 × 599 — uma rodada de 5 min varia até 2×; medir com 3+ rodadas).
 - [ ] Ícones repetidos: gemas de níveis diferentes e alguns arcos usam o mesmo ícone.
 
 ## Decisões do dono (não reabrir)
@@ -76,6 +77,7 @@ Leia isto em vez de reconstruir a conversa. Datas: novembro–dezembro de 2026.
 | Lich ficava "Imune" para sempre | Chefe voltava para casa e os Filactérios sumiam com a fase | Liberar imunidade quando não há Filactério vivo; ao voltar, `resetBossFight` |
 | Migração de save nunca rodava | `startGame` preenche os padrões antes (treeV já vinha 2) | Passar `data.treeV` cru para `migrateTree` |
 | Erro na tela inicial depois de mexer em limpeza de mapa | `P` ainda é `null` no título | Toda limpeza que toca `P` em `build()` usa `if (P)` |
+| Relatório de auditoria desatualizado | Avaliação feita numa cópia antiga do repositório (antes de 2 rodadas no `main`) | Antes de auditar ou corrigir: `git fetch origin main` e conferir que a sessão está no `main` atual; reconferir cada achado no código atual |
 | Robô de chefe "morria demais" | Lutava só com a arma inicial | `bossfight.js ... 1` equipa itens comuns do nível; comparar sempre com a versão anterior servida em outra porta |
 
 ## Números atuais de equilíbrio (medidos com o robô, Campina, nível 1)
