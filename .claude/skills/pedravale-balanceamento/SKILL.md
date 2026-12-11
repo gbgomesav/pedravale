@@ -11,7 +11,7 @@ Sempre medir antes e depois com `tests/audit/grind.js` (e `bossfight.js` para ch
 |---|---|---|
 | XP por nível | `60·l^2,05` (antigo `40·l^1,8`); missões convertem pela razão | `04_systems.js` `xpNeed` |
 | Vida dos monstros | `hp·(1,5 + 0,9·(8−k)/8 nos 8 primeiros níveis)·(1+0,4k)·D.hp`; ataque `(1+0,22k)`, +30% no começo | `03_combat.js` `mobStats` |
-| Dificuldades | Fácil hp .75 dmg .65 · Normal 1/1 · Difícil 1,45/1,4 · Pesadelo **1,9/1,75** (ajustado sem remedir) | `01_data.js` `DIFFS` |
+| Dificuldades | Fácil hp .75 dmg .65 · Normal 1/1 · Difícil 1,45/1,4 · Pesadelo **1,9/1,75** (medido em 10/12 na Campina e em 11/12 no Deserto 25 e nos chefes: seção 8 de `ajustes/2026-12-11-equilibrio-classes.md`) | `01_data.js` `DIFFS` |
 | Extras por dificuldade | `wind` (preparo do ataque) 1,15/1/0,9/0,75 · `tok` atacantes 2/3/3/4 · perda de XP ao cair 0/0/5%/10% · Pesadelo sem recuo · `killXp` 0,9/1/1,1/1,2 | `DIFFS`, `windup`, `killPlayer` |
 | Regeneração de vida | 0 em combate (Guerreiro: 0,6%/s sempre, +0,1% por nível da passiva); 1%/s após 8 s fora (×`D.regen`); fogueira 3,5%/s; vila 6%/s | `regenTick` |
 | Energia | mago 1/s, esp/arq 0,5/s, +0,25/s a cada 10 de INT, ×Mente Clara, ×comida, mago ×1,3 (passiva); esp/arq + por acerto; **sem** bônus fora de combate | `calcStats` (`mpr`), `regenTick`, `gainRes` |
@@ -32,4 +32,4 @@ Sempre medir antes e depois com `tests/audit/grind.js` (e `bossfight.js` para ch
 | Aprimoramento | 95/90/85/75/65/55/45/35/25/18% (+0,5%/nível de Ferreiro); ouro n·24·(tier+1)·(1,8 do +6); +12% base/nível + fixo em armas (`UP_FLAT`); falha do +8 em diante cai 1 nível; Pedra garante; bônus +3/+6/+9 só ativos no nível | `UP_CHANCE`, `upgradeCost`, `gearStats` |
 | Conjuração | fogo 0,6 · gelo 0,8 · raio 0,3 · meteoro 1,6 · inferno 1,2 · prisão 0,8 · arcana 0,5 · sismo 0,5 · chuva 0,6 · multi 0,25 · perfura 0,4 s; −1%/DES (até −45%); mago −15%; golpe comum atrasa, golpe >12% da vida pode interromper (50%) | `CAST_T`, `castTime`, `hurtPlayer` |
 
-Resultados de referência estão em `HISTORICO.md`. Pendência: remedir o Pesadelo depois do ajuste 1,9/1,75.
+Resultados de referência estão em `HISTORICO.md` e na seção 8 de `ajustes/2026-12-11-equilibrio-classes.md` (chefes, caça, Campina, Pesadelo e masmorras de 11/12).

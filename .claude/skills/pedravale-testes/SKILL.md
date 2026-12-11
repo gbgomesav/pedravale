@@ -9,6 +9,10 @@ description: Testa o Crônicas de Pedravale de verdade num navegador (Playwright
 - Servidor do PWA: `nohup python3 -m http.server 8790 --directory /home/user/pedravale/docs >/dev/null 2>&1 &` (some se o contêiner reiniciar).
   Use `--directory`: o build apaga e recria `docs/`, e um servidor aberto **dentro** da pasta antiga para de responder.
 - Para comparar com a versão anterior: copie `docs/` antes do build e sirva a cópia em outra porta (`PV_PORT=8791`).
+- Servidor aberto em segundo plano para sozinho em 2 h. Em lote longo (fila de medições, regressão), suba o servidor dentro do próprio comando
+  (`python3 -m http.server P --directory X & S=$!; sleep 2; ...; kill $S`) ou confira antes de cada lote com
+  `curl -s -o /dev/null -w "%{http_code}" localhost:P`. Medição final sempre no build final: confira a porta de cada trabalho da fila.
+  O executor da fila também para em 2 h e leva junto as medições em andamento: perto disso, rode o último lote num comando novo.
 - Servidor do artefato (para `artefato_smoke.js`): `cd dist && nohup python3 -m http.server 8772 >/dev/null 2>&1 &`.
 - Playwright já instalado. `chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']})`, viewport 844x390.
   Mensagens "GPU stall" e "AudioContext was not allowed" são normais.

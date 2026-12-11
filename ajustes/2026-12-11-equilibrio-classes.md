@@ -7,6 +7,8 @@ equilíbrio entre as classes (Arqueiro forte, Mago frágil)?".
 Suposição registrada: "tudo" inclui a sugestão extra do Grito de Guerra (atrair os monstros a até 8 m). A pergunta rápida
 (qual classe o dono mais joga) ficou sem resposta; não muda a proposta.
 
+**Implementada e publicada em 11/12/2026** (build `pedravale2-8d7dc9e953`). Resultados, desvios e decisões novas na **seção 8**.
+
 A rodada anterior de equilíbrio (`2026-12-10-equilibrio-classes.md`) mediu só o nível 1, na Campina. As três classes ficaram próximas:
 Guerreiro 459, Mago 428 e Arqueiro 497 XP/min. Esta rodada mede do nível 10 ao 30, onde a diferença aparece.
 
@@ -360,3 +362,249 @@ Ao Arqueiro, dá também +2 de ATK. Fica em `04_systems.js:calcStats`.
 - **Pergunta rápida (não muda a proposta):** qual classe você mais joga? Ajuda a saber quem vai sentir a mudança.
 
 **Sugestão extra (opcional, fica fora se você não aprovar):** o Grito de Guerra passa a atrair os monstros a até 8 m, o "provocar" de um tanque. Ajuda o Guerreiro a juntar um grupo e usar o Giro.
+
+## 8. Resultados (11/12/2026)
+
+**Resumo para quem tem 1 minuto:**
+- Os itens 1 a 6 e o Grito estão no jogo, e os números conferem com o texto aprovado (teste da rodada e auditoria). A regressão completa (17 testes) passou.
+- Chefes no Normal: 5 de 7 dentro da meta. Fora dela: a Mãe-Aranha (o Mago caiu em 1 de 3 lutas) e o Senhor das Chamas (o Mago caiu em 4 de 7; o Arqueiro em 1 de 5).
+- As duas correções testadas funcionaram com o Mago: com aviso nas poças, ele venceu 7 de 8 lutas na Mãe-Aranha (P1); com as fases 2 e 3 mais leves, venceu 4 de 4 no Senhor das Chamas (P2). Nenhuma das duas está no jogo: precisam do seu OK.
+- Caça: o Bosque ficou na meta; as Ruínas e o Deserto não. Nas Ruínas, o Arqueiro perde mais no Escudeiro (o escudo bloqueia flecha de frente); a mira que ignora o Espectro (P4) não mudou o XP de forma clara.
+- Difícil e Pesadelo: com a vida nova, o Mago e o Arqueiro caem na Mãe-Aranha; com o aviso nas poças, os dois venceram no Difícil (D3).
+- Missões: o jogo libera cada chefe 1 a 3 níveis antes do nível dele; nesse nível, o Mago caiu em 2 de 7 chefes (D6).
+- A auditoria independente listou 8 defeitos (um deles eu já tinha achado nas medições). Todos foram corrigidos e conferidos de novo. As decisões estão no fim desta seção.
+
+**Como medi (fato):**
+- Robô de `tests/audit` (item 6), no Normal salvo onde diz outra dificuldade, com equipamento comum do nível e 5 poções nos chefes.
+- Scripts: `tests/audit/classes.sh`, `classes_resumo.py`, `bossfight.js` e `grind.js`.
+- Experimentos que **não** entraram no jogo foram feitos com um arquivo carregado na página (`PV_PATCH`), sem mexer no código do jogo.
+- A auditoria independente jogou com os próprios scripts, copiados para `tests/audit/auditoria_1211/`.
+
+**Como ler os números (inferência):**
+- Em reflexo, o robô é melhor que uma pessoa: decide a cada 33 ms e desvia de projéteis e áreas. Em estratégia, é mais simples: não aprende o padrão do chefe.
+- Quando o robô cai, quem joga no iPhone provavelmente cai mais.
+- A mesma luta repetida varia muito: de 61 a 169 s no Guerreiro contra o Senhor das Chamas. Por isso cada chefe teve 2 ou mais lutas onde houve dúvida.
+
+### Item por item
+
+| Item | Situação | Como foi verificado |
+|---|---|---|
+| 1. Destreza: 0,25% de crítico e 0,3% de velocidade de ataque por ponto | **Feito e verificado** | Teste da rodada (+2,5% e +3% com 10 pontos); auditoria (ficha sem pontos) |
+| 1. 2º passo (Destreza → ataque 2 → 1,75) | **Não aplicado (desvio; decisão D5)** | A condição aconteceu em 1 de 7 chefes: no Senhor das Chamas o Arqueiro vence em 62 a 97 s e a 2ª classe em ~100 a 120 s. Na caça, não aconteceu |
+| 2. Mago cresce Inteligência + Vitalidade | **Feito e verificado** | Nível 25 sem pontos: INT 33, VIT 28, vida 588; save antigo ganha a vida nova sozinho |
+| 2. Barreira 25% → 20% se o Mago passar de 25% acima da 2ª | **Não feito (desvio; decisão D4)** | Condição aconteceu nas Ruínas (o Mago com 151% a 180% da 2ª, conforme a rodada). Ver "Desvios" |
+| 2. Mago vence o Senhor das Chamas com até 3 poções | **Não cumprido** | 3 vitórias em 7 lutas. Motivo medido e proposta P2 |
+| 3. Vigor +4 por golpe e +2 por golpe recebido | **Feito e verificado** | Teste: 4 / 2 / 0 (dano contínuo); auditoria: 1 a 4 alvos = +4 a +6 |
+| 3. Investida de 7 m, recarga 4 s, para na parede | **Feito e verificado** | 112 a 115 px (7 m); 32 avanços contra parede na Mina e nas Ruínas, nenhum atravessou |
+| 3. 2º passo (Força → ataque 2,3) | **Aplicado** | Sem efeito mensurável na caça (abaixo) |
+| 3. Golpe Sísmico: chefe atordoado menos de 15% da luta | **Verificado** | 0% a 12% nas lutas de chefe |
+| Sugestão extra: Grito atrai os monstros a até 8 m | **Feito e verificado** | Suposição registrada: "tudo" incluía a sugestão. Corrigido depois da auditoria: só os de corpo a corpo vêm; atiradores continuam atirando e monstro enraizado não anda |
+| 4. Bruxa-Mãe: cura com recarga própria | **Feito e verificado** | Teste: 5 ± 1 curas em 60 s (antes ~10) |
+| 4. 2º passo: a Bruxa-Mãe deixa de recuar | **Aplicado e verificado** | O Guerreiro levava 393 s. Teste novo: ela não se afasta e a bruxa comum continua recuando. Com vida ×3,8: 7 vitórias em 7 lutas |
+| 5. Vida própria por chefe | **Feito; 5 de 7 chefes na meta** | Tabela abaixo |
+| 6. Robô em `tests/audit` e `classes.sh` | **Feito** | O robô precisou de várias correções nas lutas de chefe (lista abaixo) |
+| Seção 6: Campina nível 1 (nenhuma classe cai mais de 20%) | **Cumprida** | Nenhuma classe caiu. Versão final: 778 / 560 / 542 XP/min (Guerreiro / Mago / Arqueiro), contra 459 / 428 / 497 em 10/12 e 667 / 489 / 572 na versão anterior medida hoje com o mesmo robô |
+| Seção 6: Pesadelo, Deserto 25 | **Registrado** (sem meta nova) | Quedas na versão final: Guerreiro 0, Mago 2, Arqueiro 0. Na versão anterior, com o mesmo robô: 0, 3 e 1 |
+| Seção 6: regressão completa | **Feito e verificado** | 17 testes no build final, todos sem falha: troca de mapas com as 3 classes, todos os monstros, sistemas de itens, nuvem, som, salvar em arquivo, artefato, fases A, B e D, masmorras, correções e equilíbrio de 10/12 e de 11/12. Os únicos avisos são de desempenho do vídeo do navegador de teste, os mesmos do build anterior; o registro de erros do jogo ficou vazio |
+
+### Vida dos chefes no Normal (fator sobre o ×3,5 de antes)
+
+Tempo até vencer (s) · poções. Meta: classe do meio perto de 2 min, nenhuma acima de 4 min nem abaixo de 1 min, ninguém cai, até 3 poções.
+
+| Chefe (nível) | Fator | Guerreiro | Mago | Arqueiro | Classe do meio | Meta |
+|---|---|---|---|---|---|---|
+| Rei Gosma (6) | 4,4 | 135 · 0 | 88 · 0 | 77 · 0 | 88 s | cumprida (meta própria: ~1,5 min) |
+| Mãe-Aranha (12) | 3,2 | 91 · 0 | 59 · 1 / 61 · 3 / **caiu** aos 64 s | 64 · 1 | 64 s | **não**: Mago cai, e a luta é curta (P1) |
+| Golem Ancestral (16) | 4,5 | 140 · 0 | 105 · 0 | 129 · 0 | 129 s | cumprida |
+| Bruxa-Mãe (20) | 3,8 | 168 e 205 · 0 | 104 a 173 · 0 a 2 (3 lutas) | 113 e 140 · 0 e 1 | 152 s | cumprida |
+| Lich (25) | 3,5 | 65 · 0 | 121 · 0 | 118 · 1 | 118 s | cumprida |
+| Ciclope das Areias (28) | 1,9 | 217 · 0 | 105 · 0 | 95 · 0 | 105 s | cumprida (Guerreiro perto do limite de 4 min) |
+| Senhor das Chamas (30) | 1,2 | 61 a 169 · 0 a 1 (4 lutas, nenhuma queda) | 3 vitórias em 7 | 4 vitórias em 5 | ~120 s | **não**: quedas (P2) |
+
+- Antes (×3,5 de 6/12, já com os itens 1–4): de 17 a 122 s; dois terços das lutas abaixo de 1 min.
+- Mini-chefes, caçadas e chefes de masmorra continuam com a vida de antes (teste da rodada e auditoria).
+- O fator ficou entre 1,2 e 4,5, não "de 2 a 5" como eu estimei. O Ciclope e o Senhor das Chamas já tinham muita vida e ficaram abaixo de 2, como previsto. A Mãe-Aranha ficou baixa por causa das quedas do Mago.
+- Bruxa-Mãe: o fator foi escolhido depois do fim do recuo. Com ×3,2 e sem recuo a luta ficava curta (67 a 93 s); com ×4,4 o Mago precisou de 3 poções.
+
+### Chefes acima do nível do herói (missões da história)
+
+As missões liberam cada chefe alguns níveis antes do nível dele, e o contrato de 5 estrelas também. A meta foi medida no nível do chefe; aqui está o Mago no nível da missão, a classe com menos vida.
+
+| Chefe (nível) | Missão a partir do nível | Mago no nível da missão | Mago no nível do chefe |
+|---|---|---|---|
+| Rei Gosma (6) | 4 | venceu em 128 s, 0 poção | 88 s · 0 |
+| Mãe-Aranha (12) | 9 | **caiu** aos 44 s (chefe em 64%); na luta do auditor, venceu em 85 s com 3 poções | 59 a 64 s; caiu em 1 de 3 |
+| Golem Ancestral (16) | 13 | venceu em 148 s, 0 poção | 105 s · 0 |
+| Bruxa-Mãe (20) | 18 | venceu em 259 s, 4 poções | 104 a 173 s · 0 a 2 |
+| Lich (25) | 23 | **caiu** aos 163 s (chefe em 20%), 2 poções | 121 s · 0 |
+| Ciclope das Areias (28) | 27 | venceu em 200 s, 0 poção | 105 s · 0 |
+| Senhor das Chamas (30) | 29 | venceu em 193 s, 5 poções (vida mínima 7%) | 3 vitórias em 7 |
+
+- Guerreiro no nível da missão: Rei Gosma (nível 4) em 170 s, 0 poção (auditor); Bruxa-Mãe (nível 18) em 337 s, 0 poção, acima do teto de 4 min.
+- No nível da missão, as lutas do Mago ficam de 1,4 a 1,9 vez mais longas, e ele cai em 2 de 7 chefes. No Lich, o dano veio dos projéteis e do anel do Lich e das flechas dos esqueletos.
+- O contrato de 5 estrelas oferece o chefe ainda mais cedo: a partir do primeiro nível da região (exemplo: a Bruxa-Mãe no nível 14).
+
+### Chefes no Difícil e no Pesadelo (só medidos; a meta vale para o Normal)
+
+Mãe-Aranha, nível 12 (vida no Difícil 29.232; no Pesadelo 38.304), com equipamento comum e 5 poções:
+
+| Dificuldade | Guerreiro | Mago | Arqueiro |
+|---|---|---|---|
+| Difícil, hoje | venceu em 124 s · 0 | **caiu** aos 83 s (chefe em 26%) | **caiu** aos 90 s (chefe em 31%) |
+| Difícil, com o aviso nas poças (P1) | — | venceu em 96 s · 0 | venceu em 124 s · 5 poções |
+| Pesadelo, hoje | venceu em 146 s · 0 | **caiu** aos 57 s (chefe em 76%); auditor: caiu aos 52 s | **caiu** aos 55 s (chefe em 74%); auditor: caiu aos 62 s |
+| Pesadelo, com o aviso nas poças (P1) | — | **caiu** aos 79 s (chefe em 47%) | venceu em 124 s · 4 poções |
+
+- Rei Gosma no Pesadelo (nível 6): o Guerreiro venceu em 187 s, 0 poção (auditor).
+- Bruxa-Mãe no Pesadelo (nível 20, 106.134 de vida), luta cortada em 8 min: o Guerreiro **não terminou** (chefe em 13%, sem cair); o Mago **não terminou** (chefe em 36%, 3 poções, sem cair); o Arqueiro **caiu** aos 339 s (chefe em 22%, 5 poções).
+- Uma luta de cada; o resultado varia de uma luta para outra.
+
+### Caça (XP por minuto, rodadas de 4 min)
+
+| Mapa (nível) | Guerreiro: Força 2 / Força 2,3 | Mago | Arqueiro | Meta (≥ 70% da melhor; ≤ 125% da 2ª) |
+|---|---|---|---|---|
+| Bosque (10) | 1.681 / 1.590 | 1.580 (1 queda) | 1.519 | **cumprida** |
+| Ruínas (21) | 3.709 / 3.101 | 5.589 | 2.787 | **não**: Arqueiro com 50% e Guerreiro com 55% do Mago; Mago com 180% da 2ª (151% com a Força 2) |
+| Deserto (25) | 3.673 / 3.461 | 5.851 | 5.494 | **não**: Guerreiro com 59% do Mago |
+
+- Antes desta rodada (estudo de 11/12): Bosque 1.514 / 2.285 / 1.913; Ruínas 2.617 / 4.170 / 3.973; Deserto 2.904 / 4.078 / 7.157.
+- Variação entre duas rodadas iguais: até 40% (Guerreiro nas Ruínas: 2.879 e 4.539). Diferenças de menos de ~15% não são conclusivas.
+- Força 2,3 no Guerreiro: média de 2 rodadas por mapa; ficou dentro da variação.
+- Guerreiro na versão final (conferência depois das correções do Grito): Ruínas 2.780 e Deserto 3.450 XP/min, dentro da faixa das rodadas anteriores com Força 2,3 (3.101 e 3.461). No Deserto, o robô dele passou 67% do tempo andando entre os grupos.
+- Mira automática que ignora o Espectro intangível (experimento P4; não está no jogo), Arqueiro nas Ruínas, na versão final: com a mudança, 4.458, 2.737 e 3.223 XP/min (média 3.473); sem ela, 2.651 e 3.515 (média 3.083). A diferença (+13%) fica dentro da variação entre rodadas. Com a mudança, o robô recebeu menos dano (332 a 825, contra 907 e 1.964) e não caiu (sem ela, 1 queda em 2 rodadas). Na mesma versão, o Mago fez 4.786: o Arqueiro sem a mudança ficou com 64% dele. No Guerreiro, a mesma mudança não fez diferença (2.803 contra 2.780).
+- Barreira em 20% (experimento do item 2; não está no jogo): o Mago fez 5.213 XP/min nas Ruínas, contra 4.786 sem a mudança, na mesma versão do jogo. Nas duas rodadas ele quase não apanhou (0 e 46 de dano em 4 min): ali a Barreira nem chega a ser usada.
+
+### Campina nível 1 (referência de 10/12: Guerreiro 459, Mago 428, Arqueiro 497)
+Normal, 5 min de caça a partir do nível 1 (XP por minuto):
+
+| Classe | Versão final (2 rodadas) | Versão anterior, mesmo robô, medida hoje (1 rodada) | Referência de 10/12 |
+|---|---|---|---|
+| Guerreiro | 760 e 796 (média 778) | 667 | 459 |
+| Mago | 610 e 511 (média 560) | 489 | 428 |
+| Arqueiro | 486 e 598 (média 542) | 572 | 497 |
+
+- **Nenhuma classe caiu.** Contra a referência: +69%, +31% e +9%. Contra a versão anterior medida hoje: +17%, +15% e −5%.
+- A maior parte da subida contra a referência é do robô, que melhorou nesta rodada: a versão anterior, jogada hoje, já fez 667, 489 e 572.
+- **Inferência:** a parte que vem do jogo (+17% no Guerreiro e +15% no Mago) vem do Vigor por golpe (o Guerreiro usou 99 habilidades em 5 min) e da vida maior do Mago (188 no nível 5; antes 140). Com 1 rodada da versão anterior, diferenças de menos de ~20% não são conclusivas.
+- Nenhuma queda em nenhuma rodada.
+
+### Pesadelo, Deserto 25 (registro de quedas)
+4 min de caça no Pesadelo, Deserto, nível 25 (XP por minuto · quedas), 1 rodada de cada:
+
+| Classe | Versão final | Versão anterior, mesmo robô |
+|---|---|---|
+| Guerreiro | 3.063 · 0 quedas | 2.494 · 0 quedas |
+| Mago | 4.824 · **2 quedas** (vida 588) | 5.435 · **3 quedas** (vida 300) |
+| Arqueiro | 5.724 · 0 quedas | 6.004 · 1 queda |
+
+- Quedas: 2 na versão final e 4 na anterior. O Mago ainda cai: antes das 2 quedas, os últimos golpes vieram da Toupeira de Areia (até 110), do Cuspidor de Areia, do Morcego Dourado e do Rex Cinzento (111). Na versão anterior, quase todos do Morcego Dourado (até 123).
+- No Pesadelo, cada queda custa 10% do XP do nível: o Mago perdeu 8.810 de XP nas 2 quedas.
+- Uma rodada de cada serve para registrar, não para concluir: no Normal, duas rodadas iguais variaram até 40%.
+
+### Chefes de masmorra (só medidos; não mudaram)
+Normal, equipamento comum do nível, 5 poções, uma rodada de cada (tempo na sala do chefe · quedas na masmorra inteira · poções · tempo da masmorra):
+
+| Masmorra (nível do herói) · chefe | Guerreiro | Mago | Arqueiro |
+|---|---|---|---|
+| Toca dos Guaxinins (12) · Guaxinim-Rei | chefe em 69 s · 0 quedas · 0 poções · masmorra 166 s | chefe em 77 s · 0 quedas · 0 poções · masmorra 169 s | chefe em 51 s · 0 quedas · 2 poções · masmorra 135 s |
+| Templo Esquecido (22) · Samurai Rubro | chefe em 61 s · 0 quedas · 0 poções · masmorra 234 s | chefe em 67 s · 0 quedas · 0 poções · masmorra 165 s | chefe em 38 s · 0 quedas · 1 poção · masmorra 181 s |
+| Ninho do Tengu (29) · Tengu Rubro | chefe em 68 s · 0 quedas · 0 poções · masmorra 217 s | chefe em 111 s · 0 quedas · 3 poções · masmorra 233 s | chefe em 68 s · 0 quedas · 0 poções · masmorra 170 s |
+
+- **As 3 classes venceram os 3 chefes, sem cair.**
+- Na rodada anterior (10–11/12, com o robô e a versão daquela época), no Ninho do Tengu: Guerreiro 144 s, Arqueiro 88 s, e o **Mago não venceu** (6 quedas, 332 de vida). Agora o Mago venceu em 111 s, com 3 poções e 668 de vida. **Inferência:** a vida nova do Mago (item 2) foi o que mudou; o robô também mudou, então a comparação é aproximada.
+- O Arqueiro continua o mais rápido, mas a distância caiu: antes ele vencia os chefes de masmorra de 2 a 4 vezes mais rápido; agora, de 1 a 1,8 vez.
+- As lutas de chefe de masmorra ficaram curtas: de 38 s (Arqueiro contra o Samurai Rubro) a 111 s. A vida deles não mudou nesta rodada, como combinado; fica para outra rodada.
+
+### Auditoria independente
+
+**Veredito do auditor:** o código das mudanças está correto e fiel ao texto. As metas de chefe e de caça não foram todas cumpridas (as mesmas que estão acima). Relatório completo nos registros da sessão; scripts em `tests/audit/auditoria_1211/`.
+
+| Achado | O que era | Situação |
+|---|---|---|
+| A3 | O `docs/` gerado antes do fim da rodada ainda tinha a Bruxa-Mãe recuando (393 s) | **Corrigido**: build final gerado depois de todas as mudanças |
+| B6 | O Senhor das Chamas voltava com a vida cheia ao se recompor da divisão (achado nas minhas medições) | **Corrigido e verificado** |
+| M1 | O Lich reiniciava (vida cheia) quando o Guerreiro perseguia os esqueletos ajudantes para fora da arena | **Corrigido e verificado**: acertar um ajudante a até 20 ladrilhos da casa do chefe conta como lutar com o chefe |
+| M2 | Com o Grito, os atiradores paravam de atirar por 3 s (ficavam só andando até o herói) | **Corrigido e verificado**: o Grito só puxa os de corpo a corpo |
+| M3 | Monstro enraizado andava quando provocado | **Corrigido e verificado** |
+| B1 | Texto do Grito sem a duração e sem as exceções | **Corrigido**: "Provoca por 3 s os monstros comuns a até 8 m: os de corpo a corpo vêm até você (chefes e mini-chefes não)" |
+| B2 | O tiro da Bruxa-Mãe saía mirado no herói, não na linha avisada (sem o recuo, colada, não dava para desviar) | **Corrigido e verificado**: sai na linha avisada; a bruxa comum continua mirando no herói |
+| B5 e B7 | Ficha: regeneração genérica; depois o texto novo quebrava em 5 linhas no celular | **Corrigido e verificado**: o valor cabe numa linha e a regra do Vigor e do Foco está na nota abaixo da tabela |
+| B3 | O Vigor ganho ao apanhar conta golpes de 1 de dano | Só registro: não dá vantagem que importe |
+| B4 | "Aviso na lista de novidades" virou um aviso de 5 s, porque o jogo não tem lista de novidades | Só registro |
+| A1, A2, A4, M4, M5, M7 | Quedas na Mãe-Aranha e no Senhor das Chamas, Pesadelo, Barreira, 2º passo do Arqueiro, chefes no nível da missão | **Decisões suas** (abaixo) |
+| M6 | O robô joga como especialista: quedas dele são o melhor caso | Registrado; levado em conta nas propostas |
+
+### Defeitos encontrados nas medições e corrigidos
+- **Senhor das Chamas voltava com a vida cheia ao se recompor (B6).** Ele fica 12 s dividido em 3 chamas, invisível e imune, e esse tempo contava como "12 s sem ser acertado". Se o herói estivesse a mais de 15 ladrilhos da casa do chefe nessa hora, a luta reiniciava. O robô do Guerreiro levou o chefe a 19% e ele voltou a 100%.
+  - **Correção:** a contagem recomeça quando ele se recompõe. A regra de 6/12 continua: só reinicia se o herói ficar fora da arena 6 s sem acertá-lo.
+  - **Teste** (`equilibrio_2026-12-11.js`, 8c): no build anterior ele reinicia na hora; no novo, só depois de 6,2 s fora da arena.
+- **Lich e esqueletos ajudantes (M1):** o robô do Guerreiro levou 296 s com 2 reinícios. A causa é que só o chefe fica preso à arena; os ajudantes atraem o herói para fora. **Correção:** acertar um ajudante perto da arena conta como lutar com o chefe. **Teste** (8d): ajudante a 5 ladrilhos zera a contagem; a 25, não.
+
+### Robô de medição: o que estava errado nas lutas de chefe (fato)
+Cada defeito abaixo fazia uma classe parecer pior do que é. Todos foram corrigidos antes da tabela final (detalhes no `HISTORICO.md`):
+- **Saía da arena e o chefe reiniciava:** atrás de ajudantes, de Investida ou fugindo do anel de fogo (o Lich chegou a 424 s com 4 reinícios).
+- **Anel de fogo:**
+  - sem limite, a fuga saía da arena;
+  - com limite de 190 px, não escapava do anel do Senhor das Chamas: o dano do anel subiu de 135 para 1.112 e o Arqueiro caiu.
+- **Lich com filactérios vivos:** o Guerreiro batia nos esqueletos e ficava até 85 s sem tirar vida do Lich.
+- **Mago contra o Senhor das Chamas (tipo Fogo):** abria com Meteoro e Inferno, que também são de fogo e fazem metade do dano.
+
+### Desvios e decisões para você
+
+**Mãe-Aranha (item 5; auditoria A1): o Mago cai.**
+- Com ×3,2, o Mago venceu 2 de 3 lutas: 59 s com 1 poção e 61 s com 3 poções (vida mínima 11%). Na outra, caiu aos 64 s com o chefe em 17%.
+- **Motivo medido:** 68% a 95% do dano que ele recebe é o veneno das poças. Elas nascem embaixo do herói, de 7 em 7 s, sem aviso.
+- Baixar a vida não resolve: a luta já está no piso de 1 min.
+- Com um aviso de 0,8 s antes de cada poça (experimento): **com o aviso, o Mago venceu 7 de 8 lutas**: 2 de 2 com a vida de hoje (×3,2: 60 e 63 s, 0 e 1 poção), 2 de 2 com ×4,0 (79 e 85 s, 2 e 1 poções) e 3 de 4 com ×4,65 (94 a 104 s; a queda com 4 poções). Sem o aviso e com ×4,65, ele tinha caído nas 6 lutas. Com ×4,0 e o aviso, o Arqueiro venceu 2 de 2 (101 e 82 s, 2 e 3 poções) e o Guerreiro 1 de 1 (128 s, 0 poção).
+- **Proposta P1** (abaixo).
+
+**Senhor das Chamas (item 2; auditoria A2): o Mago cai.**
+- Todas as lutas com ×1,2: **Mago 3 vitórias e 4 quedas em 7** (uma vitória com 4 poções). **Arqueiro 4 vitórias e 1 queda em 5** (uma vitória com 5 poções). Guerreiro 4 vitórias em 4.
+- **Motivo medido:**
+  - todas as quedas foram nas fases 2 e 3, quando o cone passa de 3 para 5 bolas de fogo e entram a lava embaixo do herói e as Chamas Vivas;
+  - nos segundos antes de cada queda, o dano veio das bolas de fogo do cone (~45%), da lava (~25%) e do anel (~23%);
+  - na luta inteira, a queimadura é a maior fonte do Mago (47%): cada bola de fogo e cada poça de lava queimam por 3 s;
+  - nas quedas sobrou poção: a recarga é de 12 s e, na fase 2, o Mago perde ~40 de vida por segundo.
+- **Tirar só a queimadura dos golpes não resolveu** (experimento, 6 lutas): Mago 2 vitórias em 3, uma delas com 4 poções; Arqueiro 1 vitória em 3.
+- **Baixar a vida não resolve:** o Mago caiu com o chefe entre 15% e 69%, e com menos vida o Arqueiro venceria em menos de 1 min.
+- Experimento com as fases 2 e 3 mais leves (cone de 3 bolas e lava a cada 12 s): **o Mago venceu 4 de 4** (120 a 156 s, 0 a 2 poções, vida mínima de 20% a 47%). O Arqueiro venceu 4 de 5 (77 a 86 s), o mesmo que sem o experimento: 1 queda e uma vitória com 4 poções. No Arqueiro, o anel de fogo foi de 24% a 46% do dano recebido e a queimadura de 27% a 37%.
+- **Proposta P2** (abaixo).
+
+**Pesadelo (auditoria A4): decisão D3.**
+- A vida nova vale para todas as dificuldades, e o Pesadelo multiplica por 1,9. A especificação aprovada já previa isso ("no Pesadelo a luta fica cerca de 2× mais longa"). O que não estava previsto:
+  - com equipamento comum, o Mago e o Arqueiro caem na Mãe-Aranha já no Difícil;
+  - a Bruxa-Mãe passa de 8 min no Pesadelo.
+- Com o aviso nas poças (P1), o Mago e o Arqueiro venceram no Difícil, e o Arqueiro venceu no Pesadelo; o Mago ainda caiu no Pesadelo, mais tarde (79 s em vez de 57 s).
+- **Decisão D3:** (a) manter a vida nova em todas as dificuldades e medir de novo depois do P1 — **recomendado**: o problema medido é sobreviver às poças, e com equipamento melhor (aprimorado, conjunto, gemas) as lutas encurtam. (b) No Difícil e no Pesadelo, o chefe fica com a vida do Normal e só o dano sobe: as lutas ficam com a duração do Normal.
+
+**Barreira do Mago (item 2; auditoria M4): não cortei para 20% — decisão D4.**
+- **Condição:** aconteceu nas Ruínas, em todas as medições: o Mago ficou com 151% a 180% da 2ª classe (155% nas rodadas da versão final).
+- **Motivo (inferência apoiada na medição):** a vantagem dele ali vem do elemento. Os monstros das Ruínas são do tipo Sombra, e o ataque arcano faz +25% neles. A Barreira protege; não aumenta o dano. Cortá-la deixaria o Mago mais frágil nos chefes, onde ele já cai, sem baixar o XP dele na caça.
+- Medição (fato): com a Barreira em 20%, o Mago fez 5.213 XP/min nas Ruínas, contra 4.786 sem a mudança, na mesma versão. Nas duas rodadas ele recebeu 0 e 46 de dano em 4 min. O corte não muda a caça dele ali; só o deixaria mais frágil nos chefes.
+- O auditor concorda com o mérito, mas lembra que é desvio de regra aprovada.
+- **Decisão D4:** (a) manter a Barreira em 25% — **recomendado**; (b) cortar para 20%, como no texto aprovado.
+
+**2º passo do Arqueiro (item 1; auditoria M5) — decisão D5.**
+- A condição (Arqueiro mais de 25% acima da 2ª classe) aconteceu em 1 de 7 chefes: o Senhor das Chamas. Lá a vida ficou em ×1,2 justamente para o Arqueiro não vencer em menos de 1 min.
+- Na caça o Arqueiro está abaixo do Mago nos 3 mapas, e em último nas Ruínas.
+- Aplicar o corte (ataque por Destreza 2 → 1,75) tiraria cerca de 9% do ataque dele no nível 25 (conta da especificação), em todo o jogo, por causa de um chefe. Não apliquei.
+- **Decisão D5:** (a) não aplicar — **recomendado**; (b) aplicar, como no texto aprovado.
+
+**Chefes no nível da missão (auditoria M7):** no nível da missão, o Mago caiu em 2 de 7 chefes (Mãe-Aranha e Lich), e a Bruxa-Mãe passou de 4 min para o Mago (259 s) e para o Guerreiro (337 s). A meta foi medida no nível do chefe, mas o jogo libera a luta antes. **Decisão D6:** (a) mostrar na missão e no contrato de chefe o nível recomendado (o nível do chefe), sem bloquear ninguém — **recomendado**; (b) subir o nível mínimo dessas missões para o nível do chefe; (c) deixar como está.
+
+**Ruínas: o Arqueiro com 50% a 64% do Mago.**
+- O Escudeiro bloqueia 85% do dano físico de frente, e o Espectro fica imune a dano físico 2,5 s a cada 5,7 s. A magia passa pelos dois.
+- Por isso o Mago faz nas Ruínas quase o mesmo XP que no Deserto (5.589 e 5.851), e as outras classes caem.
+- **A maior diferença está no Escudeiro (fato):** em 4 min, o Mago derrubou 65 Escudeiros; o Arqueiro, de 11 a 23 por rodada.
+- A mira automática que ignora o Espectro intangível (experimento) não mudou o XP de forma clara: ver a caça acima e a proposta P4.
+- O Tiro Perfurante quebra a guarda do Escudeiro por 2 s, mas o robô não o usa de propósito nele. **Inferência:** um jogador que faça isso deve render mais que o robô ali.
+- **Próximo passo (não feito):** medir o Arqueiro usando o Tiro Perfurante no Escudeiro antes de mexer em números.
+
+### Propostas (não estão no jogo; precisam do seu OK)
+- **P1. Mãe-Aranha:** (a) um aviso de 0,8 s antes de cada poça de veneno (um círculo verde no chão, como a chuva de veneno da Bruxa-Mãe) e vida ×4,0 (hoje ×3,2). No teste, as 3 classes venceram as 5 lutas, sem cair e com até 3 poções; a classe do meio passa de ~64 s para ~90 s — **recomendado**. (b) Só o aviso, com a vida de hoje. (c) Deixar como está.
+- **P2. Senhor das Chamas:** (a) nas fases 2 e 3, o cone continua com 3 bolas de fogo (hoje 5) e a lava cai a cada 12 s (hoje 9). No teste, o Mago venceu 4 de 4, com até 2 poções — **recomendado**. (b) Deixar como está (Mago: 3 vitórias em 7). Nos dois casos o Arqueiro fica igual: 4 vitórias em 5, com 1 a 5 poções.
+- **P3. Rei Gosma:** o círculo do pouso some 0,5 s antes do impacto (o pulo leva 0,5 s depois do aviso). Quando o círculo some, parece que o golpe já passou, e quem volta para dentro é atingido. (a) deixar o círculo visível até o impacto — **recomendado**; (b) deixar como está.
+- **P4. Mira automática do Arqueiro e do Guerreiro:** ignorar o Espectro enquanto ele está intangível, se houver outro alvo. No teste, o XP não mudou de forma clara (+13%, dentro da variação), mas o robô apanhou menos e não caiu. **Opinião:** vale como conforto no toque, porque a flecha deixa de ir para quem não pode ser ferido; não resolve o equilíbrio das Ruínas. (a) aplicar como conforto — **recomendado**; (b) não aplicar.
+- **P5. Guerreiro em mapas abertos (Deserto):** o problema é a caminhada entre os grupos, não o dano. A Força 2,3 não mudou a caça de forma mensurável. Sugestão para outra rodada: um passo de corrida no Vigor, ou a Investida com recarga menor fora de combate.
+
+**Como responder:** "ok" aceita todas as opções recomendadas (P1 a, P2 a, D3 a, D4 a, D5 a, D6 a, P3 a, P4 a). Ou responda só o que quiser mudar, por exemplo "D4 b, P4 b".
