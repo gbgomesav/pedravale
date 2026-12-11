@@ -83,7 +83,7 @@ def chefes(dados):
             rs = dados['b'].get((caso, cls), [])
             if not rs:
                 cel.append(f'{NOME[cls]}: —'); continue
-            partes = []
+            partes, vit = [], []
             for r in rs:
                 if 'dur' not in r:
                     partes.append('erro'); falhas.append(f'{caso} {NOME[cls]}: sem resultado'); continue
@@ -91,14 +91,15 @@ def chefes(dados):
                 res = 'venceu' if venceu else ('CAIU' if r['deaths'] else f"não venceu (chefe {r.get('pct', '?')}%)")
                 brk = f" (+{r['brkPct']}% postura)" if r.get('brkPct') else ''
                 partes.append(f"{r['dur']:.0f} s {res} · {r['pots']}p · {r['hpMinPct']}% · {r.get('stunPct', '?')}%{brk}")
-                if venceu: tempos.append(r['dur'])
+                if venceu: vit.append(r['dur'])
                 if not venceu: falhas.append(f'{caso} {NOME[cls]}: {res}')
                 elif not 60 <= r['dur'] <= 240: falhas.append(f"{caso} {NOME[cls]}: {r['dur']:.0f} s fora de 1–4 min")
                 if r['pots'] > 3: falhas.append(f"{caso} {NOME[cls]}: {r['pots']} poções")
                 # meta do item 3 (Golpe Sísmico do Guerreiro): chefe atordoado < 15% da luta; a postura quebrada do Golem é mecânica do chefe e conta à parte
                 if cls == 'esp' and r.get('stunPct', 0) >= 15: falhas.append(f"{caso} {NOME[cls]}: chefe atordoado {r['stunPct']}% da luta")
+            if vit: tempos.append(sum(vit) / len(vit))
             cel.append(f'{NOME[cls]}: ' + ' / '.join(partes))
-        meio = sorted(tempos)[len(tempos) // 2] if tempos else 0
+        meio = sorted(tempos)[(len(tempos) - 1) // 2] if tempos else 0  # tempos = média de cada classe (mediana das classes)
         print(f"{CHEFE.get(caso, caso):19s} " + ' | '.join(cel) + (f' | classe do meio {meio:.0f} s' if tempos else ''))
     return falhas
 
@@ -111,14 +112,15 @@ def fatores(dados):
         return
     print('\n== Fator de vida sugerido (BOSS_HPX; tempo proporcional à vida) ==')
     for caso in casos:
-        ts, hx = [], None
+        ts, hx = [], None  # tempo médio das vitórias de cada classe; o meio é a mediana das classes
         for cls in CLS:
-            for r in dados['b'].get((caso, cls), []):
-                if r.get('dead') and r.get('deaths') == 0 and 'dur' in r:
-                    ts.append(r['dur']); hx = r.get('hpx', 1)
+            v = [r['dur'] for r in dados['b'].get((caso, cls), []) if r.get('dead') and r.get('deaths') == 0 and 'dur' in r]
+            hs = {r.get('hpx', 1) for r in dados['b'].get((caso, cls), []) if 'dur' in r}
+            if len(hs) > 1: print(f'  aviso: {caso} {NOME[cls]} medido com fatores diferentes {hs}')
+            if v: ts.append(sum(v) / len(v)); hx = hs.pop() if hs else 1
         if not ts:
             print(f'{CHEFE.get(caso, caso):19s} sem vitórias'); continue
-        ts.sort(); meio = ts[len(ts) // 2]; alvo = 90 if caso == 'campina6' else 120
+        ts.sort(); meio = ts[len(ts) // 2] if len(ts) % 2 else ts[len(ts) // 2 - 1]; alvo = 90 if caso == 'campina6' else 120
         f, fmax, fmin = hx * alvo / meio, hx * 240 / ts[-1], hx * 60 / ts[0]
         nota = ''
         if fmin > fmax: nota = f' · IMPOSSÍVEL: a classe mais lenta leva {ts[-1] / ts[0]:.1f}× a mais rápida (> 4×)'; f = fmax

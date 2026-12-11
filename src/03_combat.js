@@ -498,7 +498,7 @@ function updatePlayer(dt) {
 const BOSS_RESPAWN = 600000, BOSS_HP = 3.5; // chefe volta em 10 min (antes 4); vida ×3,5 (morriam em segundos)
 /* vida própria de cada chefe de região, sobre o ×3,5 (ajuste 11/12/2026, item 5: lutas de 1,5 a 4 min no Normal com equipamento comum).
    Mini-chefes e caçadas continuam com o teto calculado sem este fator; chefes de masmorra não entram na tabela */
-const BOSS_HPX = { rei_gosma: 1, mae_aranha: 1, golem_antigo: 1, bruxa_mae: 1, lich: 1, ciclope_areias: 1, senhor_chamas: 1 };
+const BOSS_HPX = { rei_gosma: 4, mae_aranha: 4.65, golem_antigo: 4.75, bruxa_mae: 4.05, lich: 3.15, ciclope_areias: 1.6, senhor_chamas: 1.9 };
 /* hierarquia de força (ajuste 6/12/2026, item 10): comum < elite < mini-chefe < chefe.
    Antes o ataque do chefe não crescia com o nível (Lich 36 contra esqueleto comum 75) e o mini-chefe das Ruínas tinha 3,3× a vida do Lich. */
 const BOSS_LVL = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25, ciclope_areias: 28, senhor_chamas: 30 };

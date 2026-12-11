@@ -175,7 +175,8 @@ Ao Arqueiro, dá também +2 de ATK. Fica em `04_systems.js:calcStats`.
 - **No nível 25 também mudam:**
   - DEF: 18 → 37;
   - RES: 123 → 94 (continua a maior das três);
-  - Mana máxima: 947 → 875.
+  - Mana máxima: 947 → 864 (**corrigido na implementação**: a proposta dizia 875);
+  - ATKM: 365 → 349, −4% (**faltava na proposta**: a ESP também dá 0,6 de ATKM por ponto). A medição do "Mago com +VIT" abaixo já incluía essa perda.
 - A Barreira Arcana continua igual: 25% da vida, e cresce junto com a vida.
 - **Medido com os mesmos atributos:**
 

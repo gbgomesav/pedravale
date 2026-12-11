@@ -2,6 +2,7 @@
 // uso: node grind.js cls diff região segundosDeJogo [nível] [nívelAlvo] [poções]
 // env: PV_TANK=0|1|2 (Guerreiro; padrão 2 na caça, 0 = foge de todo aviso como antes), PV_GEAR=0 (sem equipar),
 //      PV_ATTRS=INT,INT,VIT (distribuição dos pontos livres)
+//      PV_PATCH=arquivo.js (experimento: código carregado na página antes da medição, sem mexer no jogo)
 const { start } = require('./lib');
 const fs = require('fs');
 const BOT = fs.readFileSync(__dirname + '/bot.js', 'utf8');
@@ -11,6 +12,7 @@ const TANK = process.env.PV_TANK !== undefined ? +process.env.PV_TANK : (cls ===
   const g = await start(cls, { diff: diff === 'normal' ? null : diff });
   if (process.env.PV_ATTRS) await g.ev(([c, a]) => { window.AUTO_ATTRS = { [c]: a.split(',') }; }, [cls, process.env.PV_ATTRS]);
   await g.page.addScriptTag({ content: BOT });
+  if (process.env.PV_PATCH) await g.page.addScriptTag({ content: fs.readFileSync(process.env.PV_PATCH, 'utf8') });
   await g.ev(([L0, pots, gear]) => {
     window.GEARON = gear;
     if (L0 > 1) { for (let l = 1; l < L0; l++) { P.lvl++; P.points++; P.free += 3; } }
