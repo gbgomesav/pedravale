@@ -740,7 +740,7 @@ const AI = {
     if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 10, a: Math.atan2(P.y - m.y, P.x - m.x), speed: 130, range: 140, owner: 'm', fx: 'p_energy', tint: 0x9be15d, scale: .7, src: m, mult: 1, dtype: 'mag', glow: 1, onHitP: () => applyP('slow', 2) }); } return; }
     m.healCd = (m.healCd || 3) - dt;
     if (m.healCd <= 0) { const t = G.mobs.filter(o => !o.dead && o !== m && Math.hypot(o.x - m.x, o.y - m.y) < 110 && o.hp < o.maxhp * .8).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (t) { m.healCd = 7; m.ht = t; m.state = 'heal'; m.t = 1.3; m.channel = 1; m.chDmg = 0; m.chTele = tele('circle', { x: t.x, y: t.y, r: 18, life: 1.3, color: 0x7bd389, follow: t, owner: m }); return; } }
-    if (m.dp < 70) moveMob(m, m.x - Math.cos(m.ap) * 40, m.y - Math.sin(m.ap) * 40, mobSpd(m), dt);
+    if (m.dp < 70 && m.type !== 'bruxa_mae') moveMob(m, m.x - Math.cos(m.ap) * 40, m.y - Math.sin(m.ap) * 40, mobSpd(m), dt); /* Bruxa-Mãe não recua mais quando o herói chega perto: o Guerreiro não vencia em 4 min (2º passo do item 4, ajuste 11/12/2026); continua se teletransportando */
     else if (m.dp > 110) moveMob(m, P.x, P.y, mobSpd(m), dt, 100);
     else if (m.cd <= 0) windup(m, m.def.wind, 'line', { a: m.ap, len: 120, w: 8, color: 0x9b4ca3 });
   },
