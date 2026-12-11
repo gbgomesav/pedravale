@@ -7,3 +7,7 @@ tests/*.png
 /*.png
 tests/audit/classes_out/
 tests/audit/auditoria_1211/saida/
+# sobras do tests/save_arquivo.js quando o teste para no meio (ele apaga no fim)
+tests/pedravale-*.json
+tests/ruim.json
+tests/codigo.txt
