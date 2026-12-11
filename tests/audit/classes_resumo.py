@@ -30,6 +30,8 @@ def ler(pasta):
             info = next((l for l in open(f, encoding='utf-8') if l.startswith(cls + ' ') and '{' in l), None)  # 1ª linha: vida e fator do chefe
             if info:
                 i = json.loads(info[info.index('{'):]); r['bossHp'] = i.get('hp'); r['hpx'] = i.get('hpx', 1)
+            tr = [json.loads(l[6:]) for l in open(f, encoding='utf-8') if l.startswith('TRACE ')]  # PV_TRACE=1: vezes que o chefe voltou para casa (reinício)
+            r['resets'] = sum(1 for e in tr if e.get('k', '').startswith('volta') and not (r.get('deaths') and e['t'] >= r.get('dur', 1e9) - 1.5))  # a volta de quando o herói cai não conta
         else:
             r = json.loads(corpo)
         out[tipo][(caso, cls)].append(r)
@@ -90,7 +92,9 @@ def chefes(dados):
                 venceu = r.get('dead') and r['deaths'] == 0
                 res = 'venceu' if venceu else ('CAIU' if r['deaths'] else f"não venceu (chefe {r.get('pct', '?')}%)")
                 brk = f" (+{r['brkPct']}% postura)" if r.get('brkPct') else ''
-                partes.append(f"{r['dur']:.0f} s {res} · {r['pots']}p · {r['hpMinPct']}% · {r.get('stunPct', '?')}%{brk}")
+                rst = f" · {r['resets']} reinício(s)" if r.get('resets') else ''
+                partes.append(f"{r['dur']:.0f} s {res} · {r['pots']}p · {r['hpMinPct']}% · {r.get('stunPct', '?')}%{brk}{rst}")
+                if r.get('resets'): falhas.append(f"{caso} {NOME[cls]}: o chefe reiniciou {r['resets']} vez(es) (o robô saiu da arena ou parou de acertá-lo; medição suspeita)")
                 if venceu: vit.append(r['dur'])
                 if not venceu: falhas.append(f'{caso} {NOME[cls]}: {res}')
                 elif not 60 <= r['dur'] <= 240: falhas.append(f"{caso} {NOME[cls]}: {r['dur']:.0f} s fora de 1–4 min")

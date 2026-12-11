@@ -3,6 +3,7 @@
 // env: PV_TANK=0|1|2 (Guerreiro; padrão 1), PV_ATTRS=INT,INT,VIT, PV_CAP=segundos de jogo (padrão 480), PV_SHOTS=1 (2 capturas),
 //      PV_RING=0 (robô não rola pelos anéis do chefe, como antes de 11/12), PV_PROJ=0 (não desvia de projéteis)
 //      PV_PATCH=arquivo.js (experimento: código carregado na página antes da medição, sem mexer no jogo)
+//      PV_TRACE=1 (linhas TRACE: reinício do chefe e quando o robô deixa de mirá-lo)
 // O robô ataca também os filactérios do Lich e os ajudantes perto do chefe (sapos, fragmentos), como um jogador.
 const { start } = require('./lib');
 const fs = require('fs');
@@ -34,13 +35,18 @@ const TANK = process.env.PV_TANK !== undefined ? +process.env.PV_TANK : (cls ===
     DM.src = {}; DM.last = []; const oH = hurtPlayer; hurtPlayer = function (m, mult, type, o = {}) { const hp0 = P.hp, d = oH.apply(this, arguments); if (d && BOT.on) { const fn = ((new Error().stack || '').split('\n')[2] || '').trim().replace(/^at /, '').replace(/ \(.*$/, '').slice(0, 40); const k = (m ? (m === TGT ? 'chefe' : m.type) : 'área') + (o.noFlinch ? '~' : '') + ' ' + fn; DM.src[k] = (DM.src[k] || 0) + d; DM.last = DM.last.concat([[+(G.time - BOT.stats.t0).toFixed(1), k, d, Math.round(hp0)]]).slice(-8); } return d; };
     bus.on('death', () => { if (BOT.on) DM.death = { last: DM.last, burn: P.status.burn ? Math.round(P.status.burn.dps) : 0, poison: P.status.poison ? Math.round(P.status.poison.dps * P.status.poison.stacks) : 0 }; });
     const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r;
-    BOT.start({ radius: 500, tank, focus: m => m === TGT ? !(TGT.phyl && TGT.phyl.some(f => !f.dead)) : ((m.minion && near(m, TGT, 280)) || near(m, P, 45)) });
+    // com filactérios vivos (Lich invulnerável) o robô vai neles primeiro, como um jogador; antes ia no esqueleto mais perto e o Guerreiro ficava 40 s sem tirar vida do Lich
+    const phyl = () => TGT.phyl && TGT.phyl.some(f => !f.dead);
+    BOT.start({ radius: 500, tank, focus: m => m === TGT ? !phyl() : phyl() ? TGT.phyl.includes(m) || near(m, P, 45) : ((m.minion && near(m, TGT, 280)) || near(m, P, 45)) });
   }, TANK);
+  // PV_TRACE=1: registra quando o chefe desiste da luta e volta para casa (reinício) e quando o robô passa a ignorá-lo, com a distância do herói até a casa do chefe
+  if (process.env.PV_TRACE) await g.ev(() => { window.TR = []; let last = ''; setInterval(() => { if (!BOT.on || TGT.dead) return; const ign = BOT.ign && BOT.ign.get(TGT) > G.time, k = (TGT.state === 'return' ? 'volta' : 'luta') + (ign ? '+robô ignora' : ''); if (k !== last) { last = k; TR.push({ t: +(G.time - BOT.stats.t0).toFixed(1), k, dCasa: Math.round(Math.hypot(P.x - TGT.home.x, P.y - TGT.home.y)), dChefe: Math.round(Math.hypot(P.x - TGT.x, P.y - TGT.y)), semAcertar: +(TGT.lastHit || 0).toFixed(1), alvo: BOT.target === TGT ? 'chefe' : BOT.target ? BOT.target.type : null, vida: Math.round(100 * TGT.hp / TGT.maxhp), fuga: BOT.esc != null }); } }, 100); });
   let res, shots = 0; const rt0 = Date.now();
   for (let i = 0; ; i++) {
     await g.wait(500);
     const s = await g.ev(() => ({ t: +(G.time - BOT.stats.t0).toFixed(1), bhp: Math.round(TGT.hp), pct: Math.round(100 * TGT.hp / TGT.maxhp), dead: TGT.dead, ph: TGT.phase, deaths: BOT.stats.deaths, hp: Math.round(P.hp), map: G.map.id }));
     if (i % 40 === 0) console.log(JSON.stringify(s));
+    if (process.env.PV_TRACE) for (const e of await g.ev(() => TR.splice(0))) console.log('TRACE', JSON.stringify(e));
     if (process.env.PV_SHOTS && (i === 12 || i === 50) && shots < 2) { await g.shot(`${what}_${cls}_${diff}_${reg}_${i}`); shots++; }
     if (s.dead || s.deaths > 0 || s.map !== reg || s.t > CAP) { res = s; break; }
     if (Date.now() - rt0 > 1000 * 60 * 20) { console.log('real-time cap'); res = s; break; }

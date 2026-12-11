@@ -27,26 +27,77 @@ window.BOT = {
   // 2 = idem e também fica dentro de nuvens/poças de monstro comum com vida > 50% (caça). É o jeito natural de jogar com quem aguenta pancada.
   inTele() {
     const tk = this.opts && this.opts.tank && P.cls === 'esp' && P.hp >= P.st.hp * .4 ? this.opts.tank : 0;
+    this.escNeed = null; // quanto falta andar (px) e quanto tempo resta (s) para sair do aviso: decide se rola (lutas de chefe)
+    // Lutas de chefe (window.DODGE_PROJ, revisto em 11/12/2026): a fuga soma todos os perigos redondos por perto (círculos de aviso, poças,
+    // lugar do pouso de um salto) e sai para o chão livre, como um jogador atento. O robô antigo fugia do primeiro perigo que achava,
+    // muitas vezes para dentro de outra poça (Mãe-Aranha e Bruxa-Mãe: o veneno das poças era a maior parte do dano).
+    // Na caça (sem DODGE_PROJ) continua como no estudo de 11/12, para as medições seguirem comparáveis.
+    const B = !!window.DODGE_PROJ;
+    let rx = 0, ry = 0, hit = 0, need = 0, left = 9; const zonas = [];
+    const perigo = (cx, cy, R, l, own) => { // perigo redondo de raio R (já com a folga): empurra para longe, mais forte quando o herói está dentro
+      const dx = P.x - cx, dy = P.y - cy, d = Math.hypot(dx, dy);
+      if (d < R + 110) zonas.push([cx, cy, R]);
+      if (d >= R + 24) return;
+      if (d < R) { hit = 1; need = Math.max(need, R - d); left = Math.min(left, l); }
+      let a; // círculo centrado no próprio herói (pulo do Rei Gosma): foge de quem atacou (ou do alvo); antes saía sempre "para leste"
+      if (d < 1) { const o = own && own.x !== undefined ? own : this.target; a = o ? Math.atan2(P.y - o.y, P.x - o.x) : Math.random() * 6.28; } else a = Math.atan2(dy, dx);
+      const w = (R + 24 - d) * (d < R ? 2 : 1); rx += Math.cos(a) * w; ry += Math.sin(a) * w;
+    };
     for (const T of G.tele) {
+      const tl = T.life ? T.life - T.t : 9;
       if (T.owner && (T.owner === P || T.owner === 'p')) continue;
       if (T.color === 0xfff0a0) continue;
       if (T.color === 0xff8a3a && !T.owner && T.r === 46) continue;
       if (tk && T.kind === 'cone' && T.owner && T.owner.def && !T.owner.def.boss && !T.owner.def.mini) continue;
       const dx = P.x - T.x, dy = P.y - T.y, d = Math.hypot(dx, dy);
-      if (T.kind === 'circle' && d < T.r + 6) {
-        // círculo centrado no próprio herói (pulo do Rei Gosma, chuvas): o ângulo de (0,0) sai sempre "para leste", às vezes contra a parede ou o chefe.
-        // Nas lutas de chefe (window.DODGE_PROJ) foge para longe de quem atacou (ou do alvo), com um desvio sorteado uma vez por aviso.
-        if (d < 6 && window.DODGE_PROJ) { if (T._ea === undefined) { const o = T.owner && T.owner.x !== undefined ? T.owner : this.target; T._ea = (o ? Math.atan2(P.y - o.y, P.x - o.x) : Math.random() * 6.28) + (Math.random() - .5); } return T._ea; }
-        return Math.atan2(dy, dx);
+      if (T.kind === 'circle') {
+        if (B) { perigo(T.x, T.y, T.r + 6, tl, T.owner); continue; }
+        if (d < T.r + 6) { this.escNeed = { need: T.r + 6 - d, left: tl }; return Math.atan2(dy, dx); }
       }
-      if (T.kind === 'cone' && d < T.r + 6) { const a = Math.atan2(dy, dx), da = Math.abs(Math.atan2(Math.sin(a - T.a), Math.cos(a - T.a))); if (da < T.arc + .3) return T.a + Math.PI / 2 * (da > 0 ? 1 : -1); }
-      if (T.kind === 'line') { const c = Math.cos(T.a), s = Math.sin(T.a), along = dx * c + dy * s, perp = -dx * s + dy * c; if (along > -6 && along < T.len + 6 && Math.abs(perp) < T.w / 2 + 8) return T.a + Math.PI / 2 * (perp >= 0 ? 1 : -1); }
+      if (T.kind === 'cone' && d < T.r + 6) { const a = Math.atan2(dy, dx), da = Math.abs(Math.atan2(Math.sin(a - T.a), Math.cos(a - T.a))); if (da < T.arc + .3) { this.escNeed = { need: d * Math.sin(Math.min(1.57, T.arc + .3 - da)) + 4, left: tl }; return T.a + Math.PI / 2 * (da > 0 ? 1 : -1); } }
+      if (T.kind === 'line') { const c = Math.cos(T.a), s = Math.sin(T.a), along = dx * c + dy * s, perp = -dx * s + dy * c; if (along > -6 && along < T.len + 6 && Math.abs(perp) < T.w / 2 + 8) { this.escNeed = { need: T.w / 2 + 8 - Math.abs(perp), left: tl }; return T.a + Math.PI / 2 * (perp >= 0 ? 1 : -1); } }
+    }
+    if (B) {
+      // salto em andamento de chefe ou mini-chefe (Rei Gosma): o aviso some quando o salto começa, mas o pouso ainda machuca;
+      // um jogador atento vê o monstro no ar e não volta para o lugar do pouso (o robô antigo voltava). Gosmas comuns ficam de fora:
+      // fugindo do pouso de cada uma, o robô se afastava sem parar e saía da arena (registro de 11/12).
+      for (const m of G.mobs) { if (m.dead || m.state !== 'hop' || m.tx === undefined || !(m.def && (m.def.boss || m.def.mini))) continue; perigo(m.tx, m.ty, (m.def && m.def.boss ? 40 : 14 + (m.r || 6)) + 6, m.t, m); }
+      for (const A of G.areas || []) { if (A.owner !== 'm' || !(A.dmg || A.burn || A.poison)) continue; if (tk >= 2 && P.hp > P.st.hp * .5) continue; perigo(A.x, A.y, A.r + 8, 9, null); }
+      if (!hit) return null;
+      this.escNeed = { need, left };
+      const H = window.TGT && !TGT.dead && TGT.home; // longe da casa do chefe: a fuga puxa de volta para a arena
+      if (H) { const hx = H.x - P.x, hy = H.y - P.y, dh = Math.hypot(hx, hy); if (dh > 150) { const w = (dh - 150) * .6; rx += hx / dh * w; ry += hy / dh * w; } }
+      const a0 = Math.atan2(ry, rx);
+      // procura o chão livre mais perto, como um jogador olhando a tela: 16 direções, passos de 8 px até 96 px, sem atravessar parede;
+      // empate: a direção mais parecida com a soma dos empurrões. Longe da arena, pesa voltar para perto da casa do chefe.
+      // (Antes, só a soma dos empurrões: entre duas poças de lava do Senhor das Chamas o Mago ficou 3 s parado dentro da lava e caiu.)
+      const Hc = H || null; let best = null;
+      for (let i = 0; i < 16; i++) {
+        const a = i * Math.PI / 8, c = Math.cos(a), s = Math.sin(a); let free = -1, fx = 0, fy = 0;
+        for (let k = 1; k <= 12; k++) { const x = P.x + c * 8 * k, y = P.y + s * 8 * k; if (typeof blocked === 'function' && blocked(x, y, 4)) break; if (!zonas.some(z => Math.hypot(x - z[0], y - z[1]) < z[2] + 2)) { free = 8 * k; fx = x; fy = y; break; } }
+        if (free < 0) continue;
+        let sc = free - 6 * Math.cos(a - a0); if (Hc) sc += Math.max(0, Math.hypot(fx - Hc.x, fy - Hc.y) - 150) * .5;
+        if (!best || sc < best.s) best = { a, s: sc };
+      }
+      if (best) return best.a;
+      for (const k of [0, .5, -.5, 1, -1, 1.5, -1.5]) { const a = a0 + k; if (typeof blocked !== 'function' || !blocked(P.x + Math.cos(a) * 12, P.y + Math.sin(a) * 12, 4)) return a; } // sem chão livre por perto: gira até sair da parede
+      return a0;
     }
     // poças e campos de monstro (lava, veneno, fogo no chão): sai delas como um jogador faria
     for (const A of G.areas || []) { if (A.owner !== 'm' || !(A.dmg || A.burn || A.poison)) continue; if (tk >= 2 && P.hp > P.st.hp * .5) continue; const dx = P.x - A.x, dy = P.y - A.y; if (Math.hypot(dx, dy) < A.r + 8) return Math.atan2(dy, dx); }
     return null;
   },
-  tick() { this.tick0(); this.proj(); this.ring(); this.gap(); },
+  tick() { this.tick0(); this.stay(); this.proj(); this.ring(); this.gap(); },
+  // Lutas de chefe: não sai da arena. O chefe reinicia (volta com a vida cheia) com o herói a mais de 15 ladrilhos da casa dele e 6 s sem acertá-lo;
+  // o registro de 11/12 (PV_TRACE) mostrou o Mago perseguindo as gosmas do Rei Gosma até 20 ladrilhos e o Arqueiro os esqueletos do Lich.
+  // Um jogador vê o anel da arena e volta. Vale em qualquer situação (alvo atrás de parede, sem alvo, conjurando), menos fugindo de um aviso.
+  stay() {
+    if (!window.DODGE_PROJ || !window.TGT || TGT.dead || !TGT.home || !this.on || !P || P.dead || G.mode !== 'play' || G.paused || this.esc != null) return;
+    const H = TGT.home, hx = P.x - H.x, hy = P.y - H.y, dh = Math.hypot(hx, hy);
+    if (!(dh > 200 || (dh > 160 && G.joy.x * hx + G.joy.y * hy > 0))) return;
+    const a = typeof bfs === 'function' && !los(P.x, P.y - 6, H.x, H.y - 6) ? this.navTo(H.x, H.y) : Math.atan2(-hy, -hx);
+    G.joy.x = Math.cos(a); G.joy.y = Math.sin(a);
+  },
   // Projéteis de monstro (só com window.DODGE_PROJ, ligado nas lutas de chefe): dá um passo para o lado quando um projétil vai
   // acertar em menos de 0,45 s, como um jogador atento. Não faz isso se já está fugindo de um aviso no chão.
   proj() {
@@ -68,8 +119,11 @@ window.BOT = {
     if (window.NO_RING || !this.on || !this.opts.dodge || G.mode !== 'play' || G.paused || G.changing || !P || P.dead || P.dash || P.inv > 0) return;
     for (const T of G.tele) {
       if (T.kind !== 'ring' || !T.cur || (T.owner && (T.owner === P || T.owner === 'p'))) continue;
-      const gap = Math.hypot(P.x - T.x, P.y - T.y) - T.cur;
-      if (gap > 0 && gap < 26) { const a = Math.atan2(T.y - P.y, T.x - P.x); G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); dodge(); if (P.dash && P.dash.roll) { this.stats.dodges++; this.stats.rings = (this.stats.rings || 0) + 1; } return; }
+      const d = Math.hypot(P.x - T.x, P.y - T.y), gap = d - T.cur;
+      if (gap > 0 && gap < 26) { const a = Math.atan2(T.y - P.y, T.x - P.x); G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); dodge(); if (P.dash && P.dash.roll) { this.stats.dodges++; this.stats.rings = (this.stats.rings || 0) + 1; return; } }
+      // sem rolagem disponível (lutas de chefe): corre para fora do anel, como um jogador; o anel do Senhor das Chamas abre a 73 px/s e o herói anda a 72,
+      // então quem foge cedo chega ao fim do alcance (r1) antes de ser pego. Nos anéis rápidos (Ciclope, 93 px/s) só adia o golpe até a rolagem voltar.
+      if (window.DODGE_PROJ && gap > 0 && gap < 70 && T.r1 && d < T.r1 + 8) { const a = Math.atan2(P.y - T.y, P.x - T.x); G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); G.atkHeld = false; this.stats.ringRun = (this.stats.ringRun || 0) + 1; return; }
     }
   },
   // Investida só para chegar perto (como um jogador faria): usa quando a distância até o alvo ≈ o quanto ela anda de fato.
@@ -91,15 +145,18 @@ window.BOT = {
     if (P.hp < P.st.hp * o.potAt && (G.potCd || 0) <= 0) { const pid = has('pocao_maior') ? 'pocao_maior' : 'pocao_vida'; if (has(pid)) { usePotion(pid); S.pots++; } }
     let t = null, bd = 1e9;
     this.ign = this.ign || new Map();
-    for (const m of G.mobs) { if (m.dead || m.untargetable || m.state === 'hidden') continue; if (o.focus && !o.focus(m)) continue; if ((this.ign.get(m) || 0) > G.time) continue; let d = Math.hypot(m.x - P.x, m.y - P.y); if (!los(P.x, P.y - 6, m.x, m.y - 6)) d += 300; if (d < o.radius && d < bd) { bd = d; t = m; } }
+    for (const m of G.mobs) { if (m.dead || m.untargetable || m.state === 'hidden') continue; if (o.focus && !o.focus(m)) continue; if ((this.ign.get(m) || 0) > G.time) continue; let d = Math.hypot(m.x - P.x, m.y - P.y); if (!los(P.x, P.y - 6, m.x, m.y - 6)) d = window.DODGE_PROJ && m === window.TGT ? Math.min(d + 300, o.radius - 1) : d + 300; if (d < o.radius && d < bd) { bd = d; t = m; } } // chefe atrás de parede continua sendo o alvo (o robô contorna pelo caminho a pé); antes ficava parado sem alvo e o chefe reiniciava
     if (t) bd = Math.hypot(t.x - P.x, t.y - P.y);
     // alvo sem progresso por 7 s (inalcançável): ignora por 25 s
-    if (t && t === this.target) { if (t.hp < this.tHp - .5) { this.tHp = t.hp; this.tT = G.time; } else if (G.time - this.tT > 7) { this.ign.set(t, G.time + 25); this.target = null; return; } }
+    if (t && t === this.target && !(window.DODGE_PROJ && t === window.TGT)) { if (t.hp < this.tHp - .5) { this.tHp = t.hp; this.tT = G.time; } else if (G.time - this.tT > 7) { this.ign.set(t, G.time + 25); this.target = null; return; } } // o chefe da luta medida nunca é ignorado (ele cura, volta para casa, fica intangível; um jogador não desiste dele)
     else if (t) { this.tHp = t.hp; this.tT = G.time; }
     this.target = t;
     const esc = o.avoid ? this.inTele() : null; this.esc = esc;
     if (esc !== null) {
-      if (o.dodge && P.dodgeCd <= 0 && Math.random() < .5) { G.joy.x = Math.cos(esc); G.joy.y = Math.sin(esc); dodge(); S.dodges++; }
+      // caça: rola em metade das fugas (como no estudo de 11/12). Lutas de chefe (window.DODGE_PROJ): rola só quando andando não daria tempo
+      // de sair do aviso, como um jogador atento; assim a rolagem sobra para os anéis (BOT.ring). Antes: 27 rolagens e só 3 nos anéis do Senhor das Chamas.
+      const N = this.escNeed, roll = window.DODGE_PROJ ? !!(N && N.need / Math.max(30, P.st.spd) > N.left - .08) : Math.random() < .5;
+      if (o.dodge && P.dodgeCd <= 0 && roll) { G.joy.x = Math.cos(esc); G.joy.y = Math.sin(esc); dodge(); S.dodges++; }
       G.joy.x = Math.cos(esc); G.joy.y = Math.sin(esc); G.atkHeld = false; return;
     }
     if (!t) { // sem alvo: fica parado, ou anda até o ponto de opts.idle() (ex.: seguir o mercador da escolta, voltar ao totem)
@@ -119,6 +176,8 @@ window.BOT = {
     const a = Math.atan2(t.y - P.y, t.x - P.x);
     if (cls === 'esp') { if (bd > rng + t.r) { G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); } else { G.joy.x = G.joy.y = 0; } }
     else { if (bd > rng + 25) { G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); } else if (bd < rng - 35) { G.joy.x = -Math.cos(a); G.joy.y = -Math.sin(a); } else { G.joy.x = G.joy.y = 0; } }
+    // lutas de chefe: Mago e Arqueiro não pisam numa poça só para acertar a distância (atacam de até 170 px); ficam onde estão
+    if (window.DODGE_PROJ && cls !== 'esp' && (G.joy.x || G.joy.y)) { const nx = P.x + G.joy.x * 16, ny = P.y + G.joy.y * 16; if ((G.areas || []).some(A => A.owner === 'm' && (A.dmg || A.burn || A.poison) && Math.hypot(nx - A.x, ny - A.y) < A.r + 8)) G.joy.x = G.joy.y = 0; }
     const inRange = cls === 'esp' ? bd < 30 + t.r : bd < 170;
     G.atkHeld = inRange;
     const sk = o.skills || (window.AUTO ? AUTO.skills() : null);
@@ -126,7 +185,7 @@ window.BOT = {
       if (!(P.ranks[id] > 0)) continue;
       if ((P.cds[id] || 0) > 0) continue;
       if (P.mp < skillCost(id)) { S.noRes++; continue; }
-      if (id === 'giro' && bd > 36) continue; if (id === 'gelo' && bd > 50) continue; if (id === 'grito' && P.sbuff.grito > 0) continue;
+      if (id === 'giro' && bd > 36) continue; if (id === 'gelo' && bd > (window.DODGE_PROJ ? 150 * P.st.range : 50)) continue; /* Nevasca: desde 6/12 cai no inimigo mais próximo a até 150 px; a regra de 50 px é da versão antiga (na caça fica como no estudo de 11/12) */ if (id === 'grito' && P.sbuff.grito > 0) continue;
       if (id === 'rolar') continue;
       if (id === 'investida' && o.tank && cls === 'esp') continue; // no modo tanque a Investida é só para chegar perto (gap)
       if (tryCast(id)) { S.casts[id] = (S.casts[id] || 0) + 1; break; }

@@ -30,7 +30,7 @@ Funções globais também funcionam em `page.evaluate` (calcStats, equip, upgrad
 | `artefato_smoke.js` | carrega `dist/` (Phaser local) e tira capturas |
 | `equilibrio_2026-12-11.js` | equilíbrio das classes de 11/12: Destreza, Mago com VIT, Vigor, Investida de 7 m e parede, Grito que provoca, cura da Bruxa-Mãe, vida por chefe (`BOSS_HPX`), teto dos mini-chefes e aviso de novidade |
 | `audit/grind.js <cls> <dif> <região> <seg> [nível]` | robô que caça e mede XP/min, golpes por abate, dano, mortes, itens, dano/s por habilidade e tempo andando/atacando. Gasta **todos** os pontos e equipa o comum do nível (`PV_GEAR=0` desliga); Guerreiro "tanque" (`PV_TANK=2` padrão na caça, `0` = foge de todo aviso como o robô antigo). `PV_PATCH=arquivo.js` carrega um experimento na página (ex.: mudar a mira sem mexer no jogo) |
-| `audit/bossfight.js <cls> <dif> <região> <nível> boss\|mini [poções] [equipar=1]` | luta contra o chefe: tempo, poções, vida mínima, dano/s no chefe, % do tempo com o chefe atordoado (`stunPct`) e com a postura quebrada (`brkPct`, Golem), origem do dano recebido (`dmgSrc`: quem bateu + função; `Object.tick` = anel, `Object.done` = círculo, `updateProjs` = projétil, queimadura/veneno contínuos) e os últimos golpes antes de cair (`death`); ataca filactérios e ajudantes. `PV_CAP` = limite em segundos de jogo (padrão 480), `PV_RING=0` = robô sem rolar pelos anéis, `PV_PATCH` como no grind |
+| `audit/bossfight.js <cls> <dif> <região> <nível> boss\|mini [poções] [equipar=1]` | luta contra o chefe: tempo, poções, vida mínima, dano/s no chefe, % do tempo com o chefe atordoado (`stunPct`) e com a postura quebrada (`brkPct`, Golem), origem do dano recebido (`dmgSrc`: quem bateu + função; `Object.tick` = anel, `Object.done` = círculo, `updateProjs` = projétil, queimadura/veneno contínuos) e os últimos golpes antes de cair (`death`); ataca filactérios e ajudantes. `PV_CAP` = limite em segundos de jogo (padrão 480), `PV_RING=0` = robô sem rolar pelos anéis, `PV_PROJ=0` = robô de chefe antigo (sem desviar de projéteis nem as fugas novas), `PV_TRACE=1` = linhas `TRACE` quando o chefe reinicia (volta para casa) ou o robô deixa de mirá-lo, `PV_PATCH` como no grind |
 | `audit/classes.sh [pasta] [partes]` | lista de medição das 3 classes (caça, chefes, Campina nível 1, Pesadelo) com até 3 navegadores e tabela com as metas (`classes_resumo.py`, que também sugere o fator de vida de cada chefe, `BOSS_HPX`). Caça+chefes ≈ 1 h 30 |
 | `audit/ficha_classes.js` | ficha teórica das 3 classes por nível (vida, DEF, RES, ATK, crítico, velocidade, dano/s do básico) |
 | `audit/boss.js`, `audit/bosses.js` | robôs antigos de chefe (mantidos para comparar) |
@@ -42,6 +42,19 @@ Rodar sempre de dentro de `tests/` ou passar caminho absoluto; testes longos em 
 ## Como o robô joga (`audit/bot.js`, revisto em 11/12/2026)
 - Alvo: o monstro mais perto com linha de visão (contorna parede pelo caminho a pé). Alvo sem progresso por 7 s é ignorado por 25 s.
 - Foge dos avisos no chão (círculo, cone, linha) e das poças de monstro; rola pelos **anéis** dos chefes (`BOT.ring`, ~25 px antes; `window.NO_RING=1` desliga).
+- Lutas de chefe (`bossfight.js` liga `window.DODGE_PROJ`; `PV_PROJ=0` volta ao robô antigo):
+  - dá um passo para o lado quando um projétil vai acertar em menos de 0,45 s (`BOT.proj`; `projDodge` = segundos desviando);
+  - foge somando todos os perigos redondos por perto (círculos de aviso, poças, lugar do pouso de um salto) e sai para o chão livre,
+    girando a direção se houver parede; círculo centrado no herói: foge de quem atacou (antes saía sempre "para leste");
+  - continua fugindo do lugar do pouso enquanto o monstro está no ar (o aviso do Rei Gosma some 0,5 s antes do pouso);
+  - rola só quando andando não daria tempo de sair do aviso, e assim guarda a rolagem para os anéis;
+  - Mago e Arqueiro não pisam numa poça só para acertar a distância (atacam de até 170 px).
+  - fica na arena: a mais de 10 ladrilhos da casa do chefe só anda de volta (o chefe reinicia com o herói a mais de 15 ladrilhos e 6 s sem acertá-lo);
+    nunca desiste do chefe (a regra dos 7 s sem progresso vale só para os outros) e o chefe atrás de parede continua sendo o alvo;
+  - foge do pouso de salto só de chefe e mini-chefe (fugindo de cada gosma comum, o robô saía da arena).
+  Robô antigo × novo no Rei Gosma com vida ×4 (11/12): Mago caiu → venceu em 102 s sem poção; Arqueiro caiu → venceu em 81 s sem poção.
+  O robô novo desvia como um jogador atento; num iPhone o jogador leva mais golpes, então leia poções e quedas do robô como o melhor caso.
+  Na caça o robô segue como no estudo de 11/12 (foge do 1º perigo, rola em metade das fugas), para as medições continuarem comparáveis.
 - Guerreiro "tanque": `tank` 1 aguenta o golpe de corpo a corpo de monstro comum com vida ≥ 40%; 2 também fica em poça de monstro comum com vida > 50% (caça).
   Investida só para chegar perto, quando a distância ≈ o quanto ela anda (o robô mede; 78 px antes da 1ª).
 - `AUTO`: gasta todos os pontos com builds completas (Fúria, Inferno, Tiro Certeiro no nível 15), `AUTO.gearUp()` equipa o comum do nível. Poção abaixo de 35% da vida.
