@@ -37,7 +37,7 @@ const TANK = process.env.PV_TANK !== undefined ? +process.env.PV_TANK : (cls ===
     const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r;
     // com filactérios vivos (Lich invulnerável) o robô vai neles primeiro, como um jogador; antes ia no esqueleto mais perto e o Guerreiro ficava 40 s sem tirar vida do Lich
     const phyl = () => TGT.phyl && TGT.phyl.some(f => !f.dead);
-    BOT.start({ radius: 500, tank, focus: m => m === TGT ? !phyl() : phyl() ? TGT.phyl.includes(m) || near(m, P, 45) : ((m.minion && near(m, TGT, 280)) || near(m, P, 45)) });
+    BOT.start({ radius: 500, tank, focus: m => m === TGT ? !phyl() : phyl() ? TGT.phyl.includes(m) || near(m, P, 45) : ((m.minion && near(m, TGT, 280) && near(m, TGT.home, 190)) || near(m, P, 45)) });
   }, TANK);
   // PV_TRACE=1: registra quando o chefe desiste da luta e volta para casa (reinício) e quando o robô passa a ignorá-lo, com a distância do herói até a casa do chefe
   if (process.env.PV_TRACE) await g.ev(() => { window.TR = []; let last = ''; setInterval(() => { if (!BOT.on || TGT.dead) return; const ign = BOT.ign && BOT.ign.get(TGT) > G.time, k = (TGT.state === 'return' ? 'volta' : 'luta') + (ign ? '+robô ignora' : ''); if (k !== last) { last = k; TR.push({ t: +(G.time - BOT.stats.t0).toFixed(1), k, dCasa: Math.round(Math.hypot(P.x - TGT.home.x, P.y - TGT.home.y)), dChefe: Math.round(Math.hypot(P.x - TGT.x, P.y - TGT.y)), semAcertar: +(TGT.lastHit || 0).toFixed(1), alvo: BOT.target === TGT ? 'chefe' : BOT.target ? BOT.target.type : null, vida: Math.round(100 * TGT.hp / TGT.maxhp), fuga: BOT.esc != null }); } }, 100); });

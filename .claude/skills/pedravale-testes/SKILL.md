@@ -44,14 +44,20 @@ Rodar sempre de dentro de `tests/` ou passar caminho absoluto; testes longos em 
 - Foge dos avisos no chão (círculo, cone, linha) e das poças de monstro; rola pelos **anéis** dos chefes (`BOT.ring`, ~25 px antes; `window.NO_RING=1` desliga).
 - Lutas de chefe (`bossfight.js` liga `window.DODGE_PROJ`; `PV_PROJ=0` volta ao robô antigo):
   - dá um passo para o lado quando um projétil vai acertar em menos de 0,45 s (`BOT.proj`; `projDodge` = segundos desviando);
-  - foge somando todos os perigos redondos por perto (círculos de aviso, poças, lugar do pouso de um salto) e sai para o chão livre,
-    girando a direção se houver parede; círculo centrado no herói: foge de quem atacou (antes saía sempre "para leste");
+  - foge somando todos os perigos redondos por perto (círculos de aviso, poças, lugar do pouso de um salto) e procura, em 16 direções
+    (passos de 8 px até 96 px), o chão livre mais perto, sem atravessar parede e puxando para a arena; antes fugia de poça para poça;
   - continua fugindo do lugar do pouso enquanto o monstro está no ar (o aviso do Rei Gosma some 0,5 s antes do pouso);
   - rola só quando andando não daria tempo de sair do aviso, e assim guarda a rolagem para os anéis;
   - Mago e Arqueiro não pisam numa poça só para acertar a distância (atacam de até 170 px).
-  - fica na arena: a mais de 10 ladrilhos da casa do chefe só anda de volta (o chefe reinicia com o herói a mais de 15 ladrilhos e 6 s sem acertá-lo);
-    nunca desiste do chefe (a regra dos 7 s sem progresso vale só para os outros) e o chefe atrás de parede continua sendo o alvo;
+  - anel sem rolagem disponível: corre para fora dele (o do Senhor das Chamas abre a 73 px/s e o herói anda a 72), sem passar de 220 px
+    da casa do chefe (`ringRun`); com 190 px o Arqueiro não escapava do anel do Senhor e caía, sem limite saía da arena e o Lich reiniciava;
+  - fica na arena: a mais de 160 px (10 ladrilhos) da casa do chefe não anda para fora e a mais de 200 px só anda de volta (o chefe reinicia com o herói a mais de 15 ladrilhos
+    e 6 s sem acertá-lo); ajudantes só viram alvo a até 190 px da casa e a Investida não mira alvo a mais de 185 px (o Guerreiro saía
+    atrás dos esqueletos e o Lich reiniciava 4 vezes); nunca desiste do chefe (a regra dos 7 s sem progresso vale só para os outros)
+    e o chefe atrás de parede continua sendo o alvo; com filactérios vivos, eles são o alvo (o Guerreiro ficava 40 s preso no Lich);
+  - usa a Nevasca no alcance real (150 px × alcance); na caça continua só a até 50 px, como no estudo de 11/12;
   - foge do pouso de salto só de chefe e mini-chefe (fugindo de cada gosma comum, o robô saía da arena).
+  - `PV_TRACE=1` mostra cada reinício do chefe; `classes_resumo.py` conta os reinícios e marca a medição como suspeita.
   Robô antigo × novo no Rei Gosma com vida ×4 (11/12): Mago caiu → venceu em 102 s sem poção; Arqueiro caiu → venceu em 81 s sem poção.
   O robô novo desvia como um jogador atento; num iPhone o jogador leva mais golpes, então leia poções e quedas do robô como o melhor caso.
   Na caça o robô segue como no estudo de 11/12 (foge do 1º perigo, rola em metade das fugas), para as medições continuarem comparáveis.

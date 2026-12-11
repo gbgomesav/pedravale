@@ -123,7 +123,9 @@ window.BOT = {
       if (gap > 0 && gap < 26) { const a = Math.atan2(T.y - P.y, T.x - P.x); G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); dodge(); if (P.dash && P.dash.roll) { this.stats.dodges++; this.stats.rings = (this.stats.rings || 0) + 1; return; } }
       // sem rolagem disponível (lutas de chefe): corre para fora do anel, como um jogador; o anel do Senhor das Chamas abre a 73 px/s e o herói anda a 72,
       // então quem foge cedo chega ao fim do alcance (r1) antes de ser pego. Nos anéis rápidos (Ciclope, 93 px/s) só adia o golpe até a rolagem voltar.
-      if (window.DODGE_PROJ && gap > 0 && gap < 70 && T.r1 && d < T.r1 + 8) { const a = Math.atan2(P.y - T.y, P.x - T.x); G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); G.atkHeld = false; this.stats.ringRun = (this.stats.ringRun || 0) + 1; return; }
+      // sem passar de 220 px da casa do chefe (o chefe reinicia a 240): a fuga sem limite levou o Arqueiro a 279 px no Lich e o chefe reiniciou;
+      // com limite de 190 px o Arqueiro deixou de escapar do anel do Senhor das Chamas (dano do anel 135 → 1112) e caiu
+      if (window.DODGE_PROJ && gap > 0 && gap < 70 && T.r1 && d < T.r1 + 8) { const a = Math.atan2(P.y - T.y, P.x - T.x), H = window.TGT && TGT.home; if (!H || Math.hypot(P.x + Math.cos(a) * 36 - H.x, P.y + Math.sin(a) * 36 - H.y) < 220) { G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); G.atkHeld = false; this.stats.ringRun = (this.stats.ringRun || 0) + 1; return; } }
     }
   },
   // Investida só para chegar perto (como um jogador faria): usa quando a distância até o alvo ≈ o quanto ela anda de fato.
@@ -135,6 +137,8 @@ window.BOT = {
     if (this.dash0 && !(P && P.dash && P.dash.mult)) { const L = Math.hypot(P.x - this.dash0[0], P.y - this.dash0[1]); this.dash0 = null; if (L > 20) this.dashLen = Math.max(this.dashLen || 0, L); }
     if (!this.opts.tank || P.cls !== 'esp' || !this.on || G.paused || G.mode !== 'play' || !P || P.casting || P.dash || P.dead) return;
     const t = this.target; if (!t || t.dead) return; const d = Math.hypot(t.x - P.x, t.y - P.y), L = this.dashLen || 78;
+    // luta de chefe: não usa a Investida num alvo fora da arena (o Guerreiro saía a 240–260 px atrás dos esqueletos do Lich e o chefe reiniciava 4 vezes)
+    if (window.DODGE_PROJ && window.TGT && TGT.home && Math.hypot(t.x - TGT.home.x, t.y - TGT.home.y) > 185) return;
     if (d > Math.max(L - 33, 32 + t.r) && d < L + 27 && rankOf('investida') && !(P.cds.investida > 0) && P.mp >= skillCost('investida') && los(P.x, P.y - 6, t.x, t.y - 6) && tryCast('investida')) this.stats.casts.investida = (this.stats.casts.investida || 0) + 1;
   },
   tick0() {
