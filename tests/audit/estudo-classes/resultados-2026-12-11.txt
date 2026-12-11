@@ -1,0 +1,43 @@
+b_arq_bosque12         tempo   18.6s | chefe   0% | quedas 0 | poções 0 | vida mín 38% | dps no chefe 344 | dano recebido 269
+b_arq_deserto28        tempo   32.1s | chefe   0% | quedas 0 | poções 0 | vida mín 85% | dps no chefe 1578 | dano recebido 167
+b_arq_mina16           tempo   23.7s | chefe   0% | quedas 0 | poções 0 | vida mín 76% | dps no chefe 486 | dano recebido 153
+b_arq_pantano20        tempo   16.5s | chefe   0% | quedas 0 | poções 0 | vida mín 51% | dps no chefe 974 | dano recebido 373
+b_arq_ruinas25         tempo   30.1s | chefe   0% | quedas 0 | poções 0 | vida mín 55% | dps no chefe 609 | dano recebido 454
+b_arq_vulcao30         tempo   35.9s | chefe   0% | quedas 0 | poções 0 | vida mín 40% | dps no chefe 1425 | dano recebido 672
+b_espT_bosque12        tempo   33.4s | chefe   0% | quedas 0 | poções 0 | vida mín 86% | dps no chefe 190 | dano recebido 329
+b_espT_deserto28       tempo  148.3s | chefe   0% | quedas 0 | poções 0 | vida mín 87% | dps no chefe 460 | dano recebido 4814
+b_espT_mina16          tempo   81.2s | chefe   0% | quedas 0 | poções 0 | vida mín 90% | dps no chefe 139 | dano recebido 539
+b_espT_pantano20       tempo  300.5s | chefe  39% | quedas 0 | poções 0 | vida mín 61% | dps no chefe 114 | dano recebido 4718
+b_espT_ruinas25        tempo   63.0s | chefe   0% | quedas 0 | poções 0 | vida mín 90% | dps no chefe 337 | dano recebido 1778
+b_espT_vulcao30        tempo   87.1s | chefe   0% | quedas 0 | poções 0 | vida mín 67% | dps no chefe 646 | dano recebido 3716
+b_esp_bosque12         tempo   39.8s | chefe   0% | quedas 0 | poções 0 | vida mín 75% | dps no chefe 161 | dano recebido 501
+b_esp_deserto28        tempo  134.5s | chefe   0% | quedas 0 | poções 0 | vida mín 82% | dps no chefe 510 | dano recebido 4670
+b_esp_mina16           tempo   78.0s | chefe   0% | quedas 0 | poções 0 | vida mín 86% | dps no chefe 144 | dano recebido 528
+b_esp_pantano20        tempo  300.5s | chefe  57% | quedas 0 | poções 0 | vida mín 59% | dps no chefe 90 | dano recebido 5307
+b_esp_ruinas25         tempo  300.2s | chefe  10% | quedas 0 | poções 4 | vida mín 34% | dps no chefe 63 | dano recebido 12296
+b_esp_vulcao30         tempo  167.9s | chefe   0% | quedas 0 | poções 3 | vida mín 33% | dps no chefe 335 | dano recebido 8676
+b_magVIT_deserto28     tempo   65.1s | chefe   0% | quedas 0 | poções 0 | vida mín 56% | dps no chefe 903 | dano recebido 269
+b_magVIT_ruinas25      tempo   41.5s | chefe   0% | quedas 0 | poções 0 | vida mín 87% | dps no chefe 450 | dano recebido 79
+b_magVIT_vulcao30      tempo   60.4s | chefe  55% | quedas 1 | poções 1 | vida mín 0% | dps no chefe 441 | dano recebido 904
+b_mag_bosque12         tempo   19.0s | chefe   0% | quedas 0 | poções 2 | vida mín 25% | dps no chefe 301 | dano recebido 228
+b_mag_deserto28        tempo   56.9s | chefe   0% | quedas 0 | poções 2 | vida mín 17% | dps no chefe 1039 | dano recebido 375
+b_mag_mina16           tempo   17.9s | chefe   0% | quedas 0 | poções 0 | vida mín 71% | dps no chefe 579 | dano recebido 66
+b_mag_pantano20        tempo   24.7s | chefe   0% | quedas 0 | poções 1 | vida mín 35% | dps no chefe 608 | dano recebido 207
+b_mag_ruinas25         tempo   46.4s | chefe   0% | quedas 0 | poções 2 | vida mín 14% | dps no chefe 405 | dano recebido 362
+b_mag_vulcao30         tempo   45.3s | chefe  65% | quedas 1 | poções 2 | vida mín 0% | dps no chefe 535 | dano recebido 559
+h_arq_bosque10         XP/min  1913 | abates/min  38.4 | quedas 0 | poções 0 | dano recebido   270 | vida   468 | dps  235 | andando 35% atacando 59% conjurando 5% | semRecurso 4808
+h_arq_deserto25        XP/min  7157 | abates/min  49.1 | quedas 0 | poções 0 | dano recebido   466 | vida  1008 | dps  791 | andando 34% atacando 59% conjurando 7% | semRecurso 9125
+h_arq_deserto25_r2     XP/min  6421 | abates/min  43.8 | quedas 0 | poções 0 | dano recebido   451 | vida  1008 | dps  716 | andando 32% atacando 61% conjurando 7% | semRecurso 10379
+h_arq_ruinas21         XP/min  3973 | abates/min  31.4 | quedas 0 | poções 1 | dano recebido   671 | vida   840 | dps  496 | andando 20% atacando 73% conjurando 7% | semRecurso 11258
+h_espT_bosque10        XP/min  1514 | abates/min  29.2 | quedas 0 | poções 0 | dano recebido  2179 | vida   711 | dps  189 | andando 57% atacando 42% conjurando 0% | semRecurso 6383
+h_espT_deserto25       XP/min  2904 | abates/min  21.7 | quedas 0 | poções 0 | dano recebido  5517 | vida  2108 | dps  400 | andando 62% atacando 38% conjurando 0% | semRecurso 8683
+h_espT_ruinas21        XP/min  2617 | abates/min  20.2 | quedas 0 | poções 0 | dano recebido  5533 | vida  1456 | dps  321 | andando 38% atacando 61% conjurando 0% | semRecurso 9962
+h_esp_bosque10         XP/min   355 | abates/min   7.2 | quedas 0 | poções 1 | dano recebido  1859 | vida   711 | dps   43 | andando 92% atacando 8% conjurando 0% | semRecurso 1128
+h_esp_deserto25        XP/min  1983 | abates/min  15.7 | quedas 0 | poções 0 | dano recebido  4042 | vida  2108 | dps  283 | andando 73% atacando 27% conjurando 0% | semRecurso 6609
+h_esp_ruinas21         XP/min  1930 | abates/min  14.4 | quedas 0 | poções 0 | dano recebido  6095 | vida  1456 | dps  297 | andando 64% atacando 35% conjurando 0% | semRecurso 6844
+h_magVIT_deserto25     XP/min  6288 | abates/min  46.1 | quedas 0 | poções 0 | dano recebido    91 | vida   588 | dps  898 | andando 29% atacando 46% conjurando 24% | semRecurso 5940
+h_magVIT_deserto25_r2  XP/min  6070 | abates/min  42.2 | quedas 0 | poções 0 | dano recebido   288 | vida   588 | dps  851 | andando 34% atacando 41% conjurando 24% | semRecurso 4418
+h_magVIT_ruinas21      XP/min  4767 | abates/min  33.6 | quedas 0 | poções 0 | dano recebido    13 | vida   508 | dps  617 | andando 15% atacando 64% conjurando 21% | semRecurso 9886
+h_mag_bosque10         XP/min  2285 | abates/min  36.9 | quedas 0 | poções 3 | dano recebido   338 | vida   188 | dps  274 | andando 27% atacando 57% conjurando 16% | semRecurso 7778
+h_mag_deserto25        XP/min  4078 | abates/min  29.0 | quedas 0 | poções 3 | dano recebido   531 | vida   300 | dps  804 | andando 37% atacando 36% conjurando 26% | semRecurso 3004
+h_mag_ruinas21         XP/min  4170 | abates/min  30.1 | quedas 1 | poções 3 | dano recebido   562 | vida   268 | dps  720 | andando 19% atacando 53% conjurando 26% | semRecurso 5705
