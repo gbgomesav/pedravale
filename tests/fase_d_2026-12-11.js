@@ -139,8 +139,9 @@ const { start } = require('./audit/lib.js');
     R.paga = await ev(id => { const g = P.gold, m = P.marks; huntClaim(id); return { ouro: P.gold - g, marcas: P.marks - m, st: P.bounty.list.find(h => h.id === id).st }; }, hu.id);
     ok(R.paga.ouro > 0 && R.paga.marcas > 0 && R.paga.st === 'done', 'entrega do Quadro ' + JSON.stringify(R.paga));
   }
-  R.virada = await ev(() => { const old = P.bounty.list.map(h => h.id).join(); P.bounty.day = '2000-01-01'; huntRefresh(); return { nova: P.bounty.list.map(h => h.id).join() !== old || P.bounty.list.every(h => h.st === 'open'), abertos: P.bounty.list.every(h => h.st === 'open') }; });
-  ok(R.virada.abertos, 'virada do dia do Quadro ' + JSON.stringify(R.virada));
+  // virada do dia de verdade: o relógio passa para amanhã (refazer o quadro do mesmo dia mantém o alvo pago como "entregue")
+  R.virada = await ev(() => { const old = P.bounty.list.map(h => h.id).join(), RD = Date; window.Date = class extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + 864e5); } static now() { return RD.now() + 864e5; } }; try { huntRefresh(); } finally { window.Date = RD; } return { nova: P.bounty.list.map(h => h.id).join() !== old, abertos: P.bounty.list.every(h => h.st === 'open'), dia: P.bounty.day }; });
+  ok(R.virada.nova && R.virada.abertos, 'virada do dia do Quadro ' + JSON.stringify(R.virada));
 
   /* ---------- 5) eventos de mapa ---------- */
   await region('campina'); await gwait(.5);

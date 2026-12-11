@@ -166,7 +166,7 @@ body.pop .banner{opacity:0!important}
 .b.sm{min-height:30px;padding:0 8px}
 .b.big{min-height:48px;font-size:22px;padding:4px 20px}
 .tb.pulse{animation:pulseB 1.1s ease-in-out infinite}@keyframes pulseB{50%{filter:brightness(1.7) drop-shadow(0 0 4px #feae34)}}@media (prefers-reduced-motion:reduce){.tb.pulse{animation:none;outline:2px solid #feae34}}
-@media (pointer:coarse){.b{min-height:44px}.b.sm{min-height:40px}button.chip{min-height:40px}} /* alvo de toque: mínimo da Apple 44 px */
+@media (pointer:coarse){.b{min-height:44px}.b.sm{min-height:40px}button.chip{min-height:40px}.tab{height:auto;min-height:44px}} /* alvo de toque: mínimo da Apple 44 px */
 .b:disabled{opacity:.45;cursor:default}
 .b .ico{width:18px;height:18px}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
@@ -184,15 +184,15 @@ body.pop .banner{opacity:0!important}
 .q0{color:var(--q0)}.q1{color:var(--q1)}.q2{color:var(--q2)}.q3{color:var(--q3)}
 .tag{font-size:14px;background:var(--ink);color:var(--gold);padding:0 4px}.tag.ok{background:#2c6e3f;color:#d9ffe0}
 /* Fase D: barra do encontro/evento, mapa-múndi, conquistas, recompensas */
-#encbar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(50% + 20px);transform:translateX(-50%);width:min(340px,27vw);text-align:center;pointer-events:none}
+#encbar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(50% + 20px);transform:translateX(-50%);width:min(340px,30vw);text-align:center;pointer-events:none}
 body.bossOn #encbar{top:calc(env(safe-area-inset-top,0px) + 56px)}
-#encbar b{font-weight:normal;font-size:16px;color:var(--sky);text-shadow:2px 2px 0 var(--ink)}
+#encbar b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:normal;font-size:14px;color:var(--sky);text-shadow:2px 2px 0 var(--ink)}
 #encbar .bar{height:10px}#encbar .bar i{background:linear-gradient(#3fa7d6 60%,#2a7aa0 60%)}
 .card.off{opacity:.55}
 .ttl{color:#a0522d}
 .drew{font-family:Rounded,var(--f);font-weight:700;font-size:15px;line-height:1.4;margin:2px 0 8px;padding:6px 10px;background:var(--paper2);border:2px solid var(--tan)}.drew .ok{color:#2e7d3a}
 .chestn{display:flex;gap:10px;align-items:center;padding:8px;margin-bottom:8px;border:3px solid var(--ink);background:#fee761;font-size:16px}
-.world{position:relative;width:100%;width:min(100%,760px,calc((100vh - 130px) * 1.6667));max-width:760px;margin:6px auto;aspect-ratio:5/3;border:3px solid var(--ink);background:#3b6fa0;overflow:hidden}
+.world{position:relative;width:100%;width:min(100%,760px,calc((100vh - 145px) * 1.6667));max-width:760px;margin:6px auto;aspect-ratio:5/3;border:3px solid var(--ink);background:#3b6fa0;overflow:hidden}
 .world img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .world svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .world line{stroke:#fff3d6;stroke-width:.8;stroke-dasharray:1.6 1.2;opacity:.9;vector-effect:non-scaling-stroke}
@@ -206,7 +206,7 @@ button,input,textarea,select{font-variant-ligatures:none;font-feature-settings:"
 .chip{display:inline-flex;align-items:center;gap:3px;padding:1px 6px 1px 2px;background:#fbecd2;border:2px solid var(--ink);font-size:15px;color:var(--ink)}
 .chip .ico{width:20px;height:20px}
 .chip.miss{color:#c0302a;border-color:#c0302a}
-button.chip{min-height:30px}button.chip.on{background:var(--gold)}
+button.chip{min-height:30px}button.chip.on{background:var(--gold)}@media (pointer:coarse){button.chip{min-height:44px}} /* depois da regra de 30 px, senão ela ganha (auditoria 11/12, B2) */
 .mgrp{margin:8px 0 3px;font-size:16px}.card.matd{border-color:var(--gold)}
 .ico.fr{background:rgba(63,38,49,.1);border-radius:4px;box-shadow:inset 0 0 0 2px var(--fq,transparent)}
 .ico.f0{--fq:#a8988f}.ico.f1{--fq:var(--q1)}.ico.f2{--fq:var(--q2)}.ico.f3{--fq:var(--q3)}.ico.fu{--fq:#e0a000}
@@ -228,7 +228,7 @@ button.chip{min-height:30px}button.chip.on{background:var(--gold)}
 .mbar{display:grid;gap:3px;font-size:15px;color:#6a5058;margin:4px 0}
 .treewrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
 @media (max-width:760px){.treewrap{grid-template-columns:minmax(0,1fr)}}
-@media (orientation:landscape) and (max-width:760px){#bossbar{top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;width:44vw}#bossbar b{font-size:15px}#encbar{top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;width:40vw}body.bossOn #encbar{top:calc(env(safe-area-inset-top,0px) + 106px)}#encbar b{font-size:13px}}
+@media (orientation:landscape) and (max-width:760px){#bossbar{top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;width:44vw}#bossbar b{font-size:15px}#encbar{top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;width:40vw}body.bossOn #encbar{top:calc(env(safe-area-inset-top,0px) + 106px)}#encbar b{font-size:13px}body.encOn:not(.pop) #toast{top:calc(env(safe-area-inset-top,0px) + 96px)}body.bossOn.encOn:not(.pop) #toast{top:calc(env(safe-area-inset-top,0px) + 140px)}}
 .treewrap .detail{position:sticky;top:0;align-self:start}
 .node .nm{font-size:13px}
 .tree{position:relative;height:360px;max-width:440px;width:100%;margin:0 auto}

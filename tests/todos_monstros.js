@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage();
 const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message+' @ '+(e.stack||'').split('\n').slice(1,3).join(' | ')));
 const W=ms=>p.waitForTimeout(ms);const ev=(f,a)=>p.evaluate(f,a);
-await p.goto('http://localhost:8790/');await W(3500);
+await p.goto(`http://localhost:${process.env.PV_PORT || 8790}/`);await W(3500);
 await p.click('[data-new="0"]');await p.click('[data-cls="esp"]');await p.click('[data-start]');await W(2000);
 await ev(()=>window.__pv.G.gotoRegion('campina','way'));await W(2000);
 await ev(()=>{const v=window.__pv;v.gainXP(200000);});

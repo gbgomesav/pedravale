@@ -245,7 +245,7 @@ const ENC_RUN = {
       const a = DIRA[N.d] ?? 0; O.x = N.x - Math.cos(a) * 18; O.y = N.y - Math.sin(a) * 8 + 1; N.cart.setPosition(snap(O.x), snap(O.y)).setDepth(O.y); animate(N.cart, N.d, moving); // o cavalo vem atrás do mercador
       if (O.hitT > 0) { O.hitT -= dt; N.cart.setTint(0xff8a8a); } else N.cart.clearTint();
       if (E.pi >= E.path.length) return encEnd(true);
-      E.hud = { t: 'Escolta', bar: O.hp / O.maxhp, txt: alive ? `Emboscada! ${alive} monstro(s)` : moving ? 'A caminho' : 'Esperando você' };
+      E.hud = { t: 'Escolta', bar: O.hp / O.maxhp, txt: alive ? `Emboscada! ${alive} monstros` : moving ? 'A caminho' : 'Esperando você' };
       E.goal = alive ? encNearest(E.id, 'Emboscada') : { x: E.dest.x, y: E.dest.y, label: 'Destino' };
     }
   },
@@ -370,7 +370,7 @@ const EV_RUN = {
     if (!alive && V.wave < 3) { encSpawn(V.x, V.y, 4 + V.wave + (P.diff === 'pesadelo' ? 1 : 0), { id: V.id, dmin: 20, dmax: 60, elite: V.wave === 2 }); V.wave++; G.toast(`Onda ${V.wave} de 3!`, 1800); sfx('roar'); }
     else if (!alive && V.wave >= 3) return evEnd(true);
     if (V.t > 90) return evEnd(false);
-    const left = Math.ceil(90 - V.t); V.hud = { t: 'Invasão', bar: left / 90, txt: `Onda ${V.wave}/3 · ${alive} monstro(s) · ${left} s` };
+    const left = Math.ceil(90 - V.t); V.hud = { t: 'Invasão', bar: left / 90, txt: `Onda ${V.wave}/3 · ${alive} monstros · ${left}s` }; // texto curto: a barra fica numa linha só (auditoria 11/12, B7)
   },
   caravana(V, dt) {
     const O = V.obj; if (V.wave === undefined) V.wave = 0;
@@ -425,20 +425,23 @@ AI.ouro_foge = (m, dt) => {
 /* ---------- item 17: Quadro de Caçadas (Caçadora Vera) ---------- */
 function huntRefresh() {
   const B = P.bounty, d = dayKey(); if (B.day === d && B.list.length) return;
-  const regs = ADV_REG.filter(k => REGIONS[k].lv[0] <= P.lvl + 2).slice(-3), rnd = seedRnd(d + P.cid), used = [];
-  B.day = d; B.list = [];
+  // auditoria 11/12 (M1): alvo abatido e ainda não entregue não se perde na virada do dia; alvo já pago não paga de novo se o relógio
+  // do aparelho for mexido (o quadro de um dia é sempre o mesmo, então refazê-lo devolvia alvos já entregues como novos)
+  const keep = B.list.filter(h => h.st === 'killed'), paid = Array.isArray(B.paid) ? B.paid : (B.paid = []);
+  const regs = ADV_REG.filter(k => REGIONS[k].lv[0] <= P.lvl + 2).slice(-3), rnd = seedRnd(d + P.cid), used = keep.map(h => h.name.split(',')[0]);
+  B.day = d; B.list = keep.slice();
   for (let i = 0; i < 3; i++) {
     const reg = regs[Math.min(regs.length - 1, i % regs.length)] || 'campina', R = REGIONS[reg], cs = [];
     for (const c of R.camps) for (const t of [c[0], c[5]]) if (t && MOBS[t] && !MOBS[t].static && MOBS[t].ai !== 'ambush' && !cs.includes(t)) cs.push(t);
     const type = cs[Math.floor(rnd() * cs.length)] || 'gosma', lvl = clamp(P.lvl + 1, R.lv[0], R.lv[1] + 2);
     let name = namedName(reg, rnd); for (let k = 0; k < 20 && used.includes(name.split(',')[0]); k++) name = namedName(reg, rnd); used.push(name.split(',')[0]);
-    B.list.push({ id: 'h' + i + d.replace(/-/g, ''), reg, type, lvl, name, st: 'open' });
+    const id = 'h' + i + d.replace(/-/g, ''); if (!keep.some(h => h.id === id)) B.list.push({ id, reg, type, lvl, name, st: paid.includes(id) ? 'done' : 'open' });
   }
 }
 const huntPay = h => { const L = Math.min(P.lvl, h.lvl); return { xp: Math.round(xpNeed(L) * .12), gold: Math.round((15 + 6 * L) * 3.2), marks: 10 }; }; // pelo nível do alvo (subir de nível antes de entregar não paga mais)
 function huntAccept(id) { const h = P.bounty.list.find(x => x.id === id); if (!h || h.st !== 'open') return; h.st = 'active'; G.toast(`Alvo aceito: ${h.name}. Vá até ${REGIONS[h.reg].name}.`, 3000); sfx('quest'); G.save(true); }
 function huntClaim(id) {
-  const h = P.bounty.list.find(x => x.id === id); if (!h || h.st !== 'killed') return; const p = huntPay(h); h.st = 'done';
+  const h = P.bounty.list.find(x => x.id === id); if (!h || h.st !== 'killed') return; const p = huntPay(h); h.st = 'done'; P.bounty.paid = (P.bounty.paid || []).concat(h.id).slice(-30);
   P.gold += p.gold; gainXP(p.xp); const mk = marksAdd(p.marks); P.rep += 6;
   G.banner('Caçada entregue!', `${h.name} · +${fmt(p.xp)} XP · +${p.gold} ouro${mk ? ` · +${mk} Marcas` : ''}`); sfx('questDone'); G.save(true);
 }
@@ -556,6 +559,7 @@ function advOverlay(x, S, z, label) {
     label(g.label, clamp(px - Math.cos(a) * 30, 60, W - 60), clamp(py - Math.sin(a) * 24 + 4, 64, H - 12), g.hunt ? '#ffcf9a' : '#bfefff', 12);
   }
   const hud = G.enc ? G.enc.hud : G.ev ? G.ev.hud : null, eb = $('encbar');
+  if (G._encOn !== !!hud) { G._encOn = !!hud; document.body.classList.toggle('encOn', G._encOn); } // telas estreitas: o aviso desce para não cobrir a barra
   if (eb) { eb.hidden = !hud; if (hud) { const t = `${hud.t} · ${hud.txt}`; if (eb.dataset.t !== t) { eb.dataset.t = t; $('encN').textContent = t; } $('encF').style.width = clamp(hud.bar, 0, 1) * 100 + '%'; } }
   for (const O of [G.enc && G.enc.obj, G.ev && G.ev.obj]) if (O && O.hp > 0) { const s = S(O.x, O.y - 34); if (!s.ok) continue; x.fillStyle = 'rgba(20,14,22,.85)'; x.fillRect(s.x - 21, s.y - 1, 42, 7); x.fillStyle = O.hp > 50 ? '#7bd389' : O.hp > 25 ? '#feae34' : '#ff6a5a'; x.fillRect(s.x - 20, s.y, 40 * O.hp / O.maxhp, 5); }
 }

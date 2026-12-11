@@ -7,7 +7,7 @@ let cloud={};
 await ctx.addInitScript(({MOCK})=>{eval(MOCK);},{MOCK});
 const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const ev=(f,a)=>p.evaluate(f,a),W=ms=>p.waitForTimeout(ms);
-await p.goto('http://localhost:8790/');await W(3500);
+await p.goto(`http://localhost:${process.env.PV_PORT || 8790}/`);await W(3500);
 console.log('title status:',await ev(()=>document.getElementById('cloudSt')&&document.getElementById('cloudSt').textContent));
 await p.click('[data-new="0"]');await p.click('[data-cls="arq"]');await p.click('[data-start]');await W(2000);
 await ev(()=>{window.__pv.gainXP(3000);window.__pv.G.save();});await W(300);
@@ -16,7 +16,7 @@ cloud=await ev(()=>window.__cloudStore);console.log('cloud keys',Object.keys(clo
 const ctx2=await b.newContext({viewport:{width:844,height:390}});
 await ctx2.addInitScript(({MOCK,cloud})=>{window.__cloudStore=cloud;eval(MOCK);},{MOCK,cloud});
 const p2=await ctx2.newPage();p2.on('pageerror',e=>errs.push(e.message));
-await p2.goto('http://localhost:8790/');await p2.waitForTimeout(4000);
+await p2.goto(`http://localhost:${process.env.PV_PORT || 8790}/`);await p2.waitForTimeout(4000);
 const slot=await p2.evaluate(()=>{const s=localStorage.getItem('pedravale2_slot_0');return s?JSON.parse(s).lvl:null});
 const txt=await p2.evaluate(()=>document.querySelector('.sc')&&document.querySelector('.sc').textContent.slice(0,80));
 console.log('restored lvl on new browser:',slot,'|',txt);

@@ -78,6 +78,54 @@ const { start } = require('./audit/lib.js');
   ok(R.mundo.fundo <= R.mundo.tela - 4, 'mapa-múndi cortado embaixo: ' + JSON.stringify(R.mundo));
   await A.shot('cr_mundo');
 
+  /* 7) achados da auditoria de 11/12 */
+  // B3: letreiros em fila (o segundo espera o primeiro; repetido é ignorado)
+  R.letreiro = await ev(() => { G.banQ = []; G.banCur = ''; G.banner('Primeiro', 'a'); G.banner('Segundo', 'b'); G.banner('Segundo', 'b'); return { agora: document.getElementById('bannerHost').textContent, fila: G.banQ.length }; });
+  await page.waitForTimeout(1900);
+  R.letreiro.depois = await ev(() => document.getElementById('bannerHost').textContent);
+  ok(/Primeiro/.test(R.letreiro.agora) && R.letreiro.fila === 1 && /Segundo/.test(R.letreiro.depois), 'letreiros em fila: ' + JSON.stringify(R.letreiro));
+  // M5: com a barra de encontro (ou de chefe) na tela, 1 aviso só
+  R.avisos = await ev(() => { const e = document.getElementById('toast'), eb = document.getElementById('encbar'), h = eb.hidden; eb.hidden = false; G.toast('aviso A'); G.toast('aviso B'); G.toast('aviso C'); const n1 = e.children.length; eb.hidden = h; G.toast('aviso D'); return { comBarra: n1, semBarra: e.children.length, linha: getComputedStyle(document.getElementById('encN')).whiteSpace }; });
+  ok(R.avisos.comBarra === 1 && R.avisos.semBarra === 2 && R.avisos.linha === 'nowrap', 'avisos com barra de encontro: ' + JSON.stringify(R.avisos));
+  R.aud = await ev(() => {
+    const out = {}, msgs = [], t0 = G.toast; G.toast = (m, ...a) => { msgs.push(String(m)); return t0(m, ...a); };
+    try {
+      // M2: a divisão do Senhor das Chamas não vira "vulnerável!" nem enfurece
+      const m = makeMob('senhor_chamas', 29, P.x + 140, P.y, { camp: null }); flameSplit(m); updateMob(m, .016); // 1 quadro basta: o defeito aparecia logo no primeiro (na vila o chefe tenta voltar para casa e reinicia a luta)
+      out.divisao = { invuln: m.invuln, enraged: !!m.enraged, vuln: msgs.some(s => /vulnerável/.test(s)) };
+      flameMerge(m, null); despawnMob(m); if (G.boss === m) G.boss = null;
+      // B1: contrato pago uma vez só (toque duplo)
+      const c = { id: 'tstc', t: 'kill', n: 1, prog: 1, stars: 1, rep: 0, items: {}, diff: P.diff }; P.contracts.active.push(c);
+      const g0 = P.gold; claimContract(c, false); const g1 = P.gold; claimContract(c, false); out.contrato = { primeiro: g1 - g0, segundo: P.gold - g1 };
+      // M1: quadro de caçadas na virada do dia
+      const B = P.bounty, hoje = dayKey();
+      B.day = '2000-01-01'; B.list = [{ id: 'hX', reg: 'campina', type: 'gosma', lvl: 5, name: 'Teste, o Velho', st: 'killed' }, { id: 'hY', reg: 'campina', type: 'gosma', lvl: 5, name: 'Outro', st: 'active' }];
+      huntRefresh(); out.virada = { dia: B.day === hoje, guardou: B.list.some(h => h.id === 'hX' && h.st === 'killed'), n: B.list.length };
+      const h0 = B.list.find(h => h.id !== 'hX'); h0.st = 'killed'; huntClaim(h0.id); // entrega um alvo de hoje, adianta e volta o relógio
+      B.day = '2999-01-01'; huntRefresh(); out.relogio = { dia: B.day === hoje, pago: (B.list.find(h => h.id === h0.id) || {}).st, n: B.list.length, ids: B.list.map(h => h.id + ':' + h.st).join(' ') };
+      B.day = ''; B.list = []; huntRefresh(); out.novo = B.list.length;
+      // A1 e A2: gemas e únicos do baú da masmorra
+      const gems = () => Object.entries(P.bag).filter(([k]) => ITEMS[k] && ITEMS[k].gem).reduce((a, [, n]) => a + n, 0);
+      const uniq = () => P.gear.filter(x => GEAR[x.key] && GEAR[x.key].unique).length, frag = () => P.bag.fragmento_reliquia || 0;
+      const lv0 = P.lvl, oX = gainXP; gainXP = () => {};
+      const run = (lvl, heroic, n, big) => { let g = 0, u = 0, f = 0, nota = 0; P.lvl = lvl; for (let i = 0; i < n; i++) { G.dg = { id: 'dg_toca', heroic, got: [] }; dgRec('dg_toca').lastS = 0; const a = gems(), b = uniq(), d = frag(); dgOpenChest({ big, x: 0, y: 0 }); g += gems() - a; u += uniq() - b; f += frag() - d; if (G.dg.got.some(s => /fácil/.test(s))) nota++; } G.dg = null; return { g, u, f, nota }; };
+      try { out.facil = run(29, false, 20, 1); out.normal = run(10, false, 40, 1); out.heroico = run(10, true, 40, 1); out.escondido = run(10, false, 40, 0); out.escondidoFacil = run(29, false, 10, 0); }
+      finally { gainXP = oX; P.lvl = lv0; G.dg = null; }
+    } finally { G.toast = t0; }
+    return out;
+  });
+  const A1 = R.aud;
+  ok(A1.divisao.invuln === 1 && !A1.divisao.enraged && !A1.divisao.vuln, 'divisão do Senhor das Chamas: ' + JSON.stringify(A1.divisao));
+  ok(A1.contrato.primeiro > 0 && A1.contrato.segundo === 0, 'contrato pago duas vezes: ' + JSON.stringify(A1.contrato));
+  ok(A1.virada.dia && A1.virada.guardou && A1.virada.n === 4 && A1.relogio.dia && A1.relogio.pago === 'done' && A1.relogio.n === 4 && A1.novo === 3, 'quadro de caçadas: ' + JSON.stringify({ v: A1.virada, r: A1.relogio, n: A1.novo }));
+  ok(A1.facil.g === 0 && A1.facil.u === 0 && A1.facil.nota === 20, 'baú fácil deu gema/único: ' + JSON.stringify(A1.facil));
+  ok(A1.normal.g >= 8 && A1.normal.g <= 32, 'gemas do baú Normal fora de ~50%: ' + JSON.stringify(A1.normal));
+  ok(A1.heroico.g >= 40 && A1.heroico.g <= 80, 'gemas do baú Heroico fora de 1 + 50%: ' + JSON.stringify(A1.heroico));
+  ok(A1.escondido.g <= 22 && A1.escondido.f >= 18, 'baú escondido: gema devia ser 25% (senão fragmento): ' + JSON.stringify(A1.escondido));
+  ok(A1.escondidoFacil.g === 0 && A1.escondidoFacil.f === 10, 'baú escondido fácil deu gema: ' + JSON.stringify(A1.escondidoFacil));
+  R.nomes = await ev(() => [WNAMES.arq[2], GEAR.amu_lupino && GEAR.amu_lupino.name, Object.values(GEAR).some(g => g.name === 'Arco do Caçador'), Object.values(GEAR).some(g => g.name === 'Arco de Caça')]);
+  ok(R.nomes[1] === 'Amuleto da Alcateia' && !R.nomes[2] && R.nomes[3], 'nomes novos: ' + JSON.stringify(R.nomes));
+
   R.erros = await ev(() => G.errReport ? G.errReport() : []);
   ok(!R.erros.length, 'erros do jogo: ' + JSON.stringify(R.erros).slice(0, 300));
   console.log(JSON.stringify(R, null, 1));

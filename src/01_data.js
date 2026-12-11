@@ -176,7 +176,7 @@ const TIERLV = [1, 3, 8, 14, 20, 25];
 const WNAMES = {
   esp: ['Espada Velha', 'Espada de Cobre', 'Espada de Ferro', 'Espada de Prata', 'Montante Rúnico', 'Lâmina do Lich'],
   mag: ['Cajado de Aprendiz', 'Cajado de Cobre', 'Cajado Druídico', 'Cajado de Cristal', 'Cajado Sombrio', 'Cetro do Lich'],
-  arq: ['Arco Simples', 'Arco de Freixo', 'Arco do Caçador', 'Arco de Escamas', 'Arco Sombrio', 'Arco do Lich']
+  arq: ['Arco Simples', 'Arco de Freixo', 'Arco de Caça', 'Arco de Escamas', 'Arco Sombrio', 'Arco do Lich']
 };
 /* ícones 24x24 do pacote completo, um por tier, com a cor do material (ajuste 10/12/2026, item 6) */
 const WICON = {
@@ -230,7 +230,7 @@ for (const [ak, A] of Object.entries(ARMOR)) {
   ['anel_gosma', 'Anel do Aprendiz', 'eq:RingPearlCopper', 'anel', 1, { hp: 15, mpr: .3 }, { gel: 6, lingote_cobre: 1 }, 15],
   ['amu_javali', 'Amuleto do Javali', 'eq:PendantJewelCopper', 'amuleto', 4, { atk: 4, crit: .02 }, { presa: 4, lingote_cobre: 1 }, 30],
   ['anel_esporo', 'Anel de Esporo', 'eq:RingSpikeBramble', 'anel', 8, { atkm: 6, mp: 20 }, { esporo: 5, lingote_ferro: 1 }, 60],
-  ['amu_lupino', 'Amuleto Lupino', 'eq:PendantJewelIron', 'amuleto', 10, { atk: 8, crit: .03, spd: .03 }, { presa: 5, lingote_ferro: 2 }, 90],
+  ['amu_lupino', 'Amuleto da Alcateia', 'eq:PendantJewelIron', 'amuleto', 10, { atk: 8, crit: .03, spd: .03 }, { presa: 5, lingote_ferro: 2 }, 90],
   ['anel_cristal', 'Anel de Cristal', 'eq:RingSpikeIron_cristal', 'anel', 14, { res: 10, atkm: 10 }, { cristal: 3, lingote_prata: 2 }, 150],
   ['amu_brejo', 'Amuleto do Brejo', 'eq:PendantWater', 'amuleto', 18, { hp: 60, res: 8, def: 6 }, { olho_bruxa: 2, lingote_prata: 2 }, 220],
   ['anel_runico', 'Anel Rúnico', 'eq:RingJewelPurple', 'anel', 22, { atk: 12, atkm: 12 }, { lingote_runico: 2, essencia_sombria: 2 }, 320],

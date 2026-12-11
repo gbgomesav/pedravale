@@ -3,7 +3,7 @@ const ATLAS = {"cols":64,"tile":16,"count":5394,"offsets":{"T":0,"D":132,"F":264
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = '137d64a7';
+const BUILD = 'a3d24a61';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -243,7 +243,7 @@ const TIERLV = [1, 3, 8, 14, 20, 25];
 const WNAMES = {
   esp: ['Espada Velha', 'Espada de Cobre', 'Espada de Ferro', 'Espada de Prata', 'Montante Rúnico', 'Lâmina do Lich'],
   mag: ['Cajado de Aprendiz', 'Cajado de Cobre', 'Cajado Druídico', 'Cajado de Cristal', 'Cajado Sombrio', 'Cetro do Lich'],
-  arq: ['Arco Simples', 'Arco de Freixo', 'Arco do Caçador', 'Arco de Escamas', 'Arco Sombrio', 'Arco do Lich']
+  arq: ['Arco Simples', 'Arco de Freixo', 'Arco de Caça', 'Arco de Escamas', 'Arco Sombrio', 'Arco do Lich']
 };
 /* ícones 24x24 do pacote completo, um por tier, com a cor do material (ajuste 10/12/2026, item 6) */
 const WICON = {
@@ -297,7 +297,7 @@ for (const [ak, A] of Object.entries(ARMOR)) {
   ['anel_gosma', 'Anel do Aprendiz', 'eq:RingPearlCopper', 'anel', 1, { hp: 15, mpr: .3 }, { gel: 6, lingote_cobre: 1 }, 15],
   ['amu_javali', 'Amuleto do Javali', 'eq:PendantJewelCopper', 'amuleto', 4, { atk: 4, crit: .02 }, { presa: 4, lingote_cobre: 1 }, 30],
   ['anel_esporo', 'Anel de Esporo', 'eq:RingSpikeBramble', 'anel', 8, { atkm: 6, mp: 20 }, { esporo: 5, lingote_ferro: 1 }, 60],
-  ['amu_lupino', 'Amuleto Lupino', 'eq:PendantJewelIron', 'amuleto', 10, { atk: 8, crit: .03, spd: .03 }, { presa: 5, lingote_ferro: 2 }, 90],
+  ['amu_lupino', 'Amuleto da Alcateia', 'eq:PendantJewelIron', 'amuleto', 10, { atk: 8, crit: .03, spd: .03 }, { presa: 5, lingote_ferro: 2 }, 90],
   ['anel_cristal', 'Anel de Cristal', 'eq:RingSpikeIron_cristal', 'anel', 14, { res: 10, atkm: 10 }, { cristal: 3, lingote_prata: 2 }, 150],
   ['amu_brejo', 'Amuleto do Brejo', 'eq:PendantWater', 'amuleto', 18, { hp: 60, res: 8, def: 6 }, { olho_bruxa: 2, lingote_prata: 2 }, 220],
   ['anel_runico', 'Anel Rúnico', 'eq:RingJewelPurple', 'anel', 22, { atk: 12, atkm: 12 }, { lingote_runico: 2, essencia_sombria: 2 }, 320],
@@ -2383,6 +2383,20 @@ function moveMob(m, tx, ty, spd, dt, stop = 0) {
   }
   m.moving = true; m.ma = Math.atan2(dy, dx); return false;
 }
+/* sem linha de visão: segue o caminho a pé até o herói (mapa de distâncias a partir do herói, refeito a cada 0,5 s e usado por todos) */
+function heroDist() {
+  const tx = Math.floor(P.x / 16), ty = Math.floor((P.y - 4) / 16), H = G.hd;
+  if (!H || H.map !== G.map || ((H.tx !== tx || H.ty !== ty) && G.time - H.t > .5)) G.hd = { map: G.map, tx, ty, t: G.time, D: bfs(tx, ty) };
+  return G.hd.D;
+}
+function navMob(m, spd, dt, stop) {
+  if (m.def.fly) return moveMob(m, P.x, P.y, spd, dt, stop);
+  const M = G.map, D = heroDist(), i = Math.floor((m.y - 4) / 16) * M.w + Math.floor(m.x / 16);
+  let best = -1, bd = D[i] >= 0 ? D[i] : 1e9;
+  for (const j of [i - 1, i + 1, i - M.w, i + M.w]) if (j >= 0 && j < D.length && D[j] >= 0 && D[j] < bd) { bd = D[j]; best = j; }
+  if (best < 0) return moveMob(m, P.x, P.y, spd, dt, stop);
+  moveMob(m, (best % M.w) * 16 + 8, Math.floor(best / M.w) * 16 + 12, spd, dt, 0); return false;
+}
 function mobSpd(m) { return m.def.spd * (m.slow > 0 ? (rankOf('coracao') ? .35 : .5) : 1) * (m.lsT > 0 ? m.lsF : 1) * (m.weakT > 0 ? 1 : 1) * (m.spdMul || 1) * (m.buff > 0 ? 1.3 : 1) * (m.enraged ? 1.3 : 1); }
 function cancelWind(m) {
   m.state = 'chase'; m.cd = Math.max(m.cd, m.def.cd * .8); m.lungeNext = 0;
@@ -2529,8 +2543,8 @@ const AI = {
   archer(m, dt) {
     if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 8, a: m.wa, speed: 200, range: 160, owner: 'm', fx: 'p_arrow', tint: 0xd0d0d0, src: m, mult: 1, dtype: 'fis' }); sfx('bow', .5); } return; }
     if (m.dp < 60) moveMob(m, m.x - Math.cos(m.ap) * 50, m.y - Math.sin(m.ap) * 50, mobSpd(m), dt);
+    else if (!los(m.x, m.y - 6, P.x, P.y - 6)) navMob(m, mobSpd(m), dt, 40); // sem linha de visão (atrás de coluna ou parede): vem pelo caminho a pé em vez de ficar preso na parede
     else if (m.dp > 125) moveMob(m, P.x, P.y, mobSpd(m), dt, 110);
-    else if (!los(m.x, m.y - 6, P.x, P.y - 6)) moveMob(m, P.x, P.y, mobSpd(m), dt, 40); // sem linha de visão (atrás de coluna ou parede): chega mais perto em vez de ficar parado
     else if (m.cd <= 0) { m.wa = m.ap; windup(m, .55, 'line', { a: m.wa, len: 150, w: 6 }); }
   },
   phase(m, dt) {
@@ -2544,8 +2558,8 @@ const AI = {
     const n = m.def.fan || 1, Fx = m.def.fanFx || {};
     if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd * (m.enraged ? .75 : 1); for (let i = 0; i < n; i++) shoot({ x: m.x, y: m.y - 8, a: m.wa + (i - (n - 1) / 2) * .26, speed: 150, range: m.def.rng + 40, owner: 'm', fx: Fx.fx || 'p_energy', tint: Fx.tint, scale: Fx.scale || .7, glow: Fx.glow, src: m, mult: n > 1 ? .7 : 1, dtype: m.def.dmg || 'fis' }); sfx(Fx.fx === 'p_fire' ? 'fire' : 'cast', .45); } return; }
     if (m.dp < 55) moveMob(m, m.x - Math.cos(m.ap) * 40, m.y - Math.sin(m.ap) * 40, mobSpd(m), dt);
+    else if (!los(m.x, m.y - 6, P.x, P.y - 6)) navMob(m, mobSpd(m), dt, 40); // sem linha de visão: vem pelo caminho a pé
     else if (m.dp > m.def.rng) moveMob(m, P.x, P.y, mobSpd(m), dt, m.def.rng - 10);
-    else if (!los(m.x, m.y - 6, P.x, P.y - 6)) moveMob(m, P.x, P.y, mobSpd(m), dt, 40); // sem linha de visão: chega mais perto
     else if (m.cd <= 0) {
       m.wa = m.ap; const len = Math.min(m.dp + 20, m.def.rng + 30), col = Fx.col || 0xe84537;
       if (n > 1) windup(m, m.def.wind, 'cone', { a: m.wa, arc: (n - 1) / 2 * .26 + .08, r: len, color: col }); else windup(m, m.def.wind, 'line', { a: m.wa, len, w: 8, color: col });
@@ -2831,7 +2845,8 @@ function updateMob(m, dt) {
   if (m.dots.length) { m.dotT -= dt; if (m.dotT <= 0) { m.dotT = .5; let tot = 0, col = '#ff9a4a'; for (const d of m.dots) { tot += d.dps * .5; d.t -= .5; col = d.col; } m.dots = m.dots.filter(d => d.t > 0); tot = Math.max(1, Math.round(tot)); m.hp -= tot; floatText(m.x, m.y - m.h * .8, tot, col, .8); if (m.hp <= 0) { killMob(m); return; } } }
   if (m.affix && m.affix.regenerante && m.lastHit > 3) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .02 * dt);
   /* proteção do Lich: conferida a cada quadro, em qualquer estado (antes só dentro da IA, e o chefe podia ficar "Imune" para sempre) */
-  if (m.invuln && (!m.phyl || m.phyl.every(f => f.dead))) { m.invuln = 0; m.phylDone = 1; m.enraged = 1; G.toast(`${m.def.name}: vulnerável!`); G.shake = .5; }
+  if (m.invuln && !m.split && (!m.phyl || m.phyl.every(f => f.dead))) { // !m.split: na divisão do Senhor das Chamas a proteção é da própria divisão (auditoria 11/12, M2)
+    m.invuln = 0; m.phylDone = 1; m.enraged = 1; G.toast(`${m.def.name}: vulnerável!`); G.shake = .5; }
   if (m.def.enrage && !m.enraged && m.hp < m.maxhp * .3) { m.enraged = 1; floatText(m.x, m.y - m.h - 6, 'Fúria!', '#ff6a5a', .9); }
   if (m.kx || m.ky) { moveEnt(m, m.kx * dt, m.ky * dt, Math.min(m.r, 6), m.def.fly); m.kx *= Math.pow(.02, dt); m.ky *= Math.pow(.02, dt); if (Math.abs(m.kx) + Math.abs(m.ky) < 3) m.kx = m.ky = 0; }
   if (m.slow > 0) m.slow -= dt; if (m.lsT > 0) m.lsT -= dt; if (m.soaked > 0) m.soaked -= dt; if (m.weakT > 0) m.weakT -= dt; if (m.root > 0) m.root -= dt; if (m.guardBroken > 0 && m.def.ai !== 'shield') m.guardBroken -= dt;
@@ -2847,7 +2862,7 @@ function updateMob(m, dt) {
     const leash = m.def.boss && m.lastHit > 6 && Math.hypot(P.x - m.home.x, P.y - m.home.y) > 15 * 16; // chefe só reinicia se o herói sair da arena e ficar 6 s sem acertá-lo (antes o arqueiro que recuava atirando fazia o chefe voltar com a vida cheia)
     /* comuns e elites: sem limite de distância e sem cura (ajuste 6/12/2026, item 6). Se o herói fugir para além de 20 tiles, o monstro para onde está, com a vida que tem, e passa a vagar ali.
        Mini-chefe nunca desiste da perseguição (decisão do dono, 6/12/2026) */
-    if (!m.def.boss && !m.def.mini && m.state === 'chase' && !safe && m.dp > 20 * 16) { m.state = 'idle'; m.channel = 0; m.home = { x: m.x, y: m.y }; m.wp = null; m.wt = rand(2, 5); }
+    if (!m.def.boss && !m.def.mini && !m.encId && m.state === 'chase' && !safe && m.dp > 20 * 16) { /* monstro de encontro não desiste (senão a escolta travava esperando por ele) */ m.state = 'idle'; m.channel = 0; m.home = { x: m.x, y: m.y }; m.wp = null; m.wt = rand(2, 5); }
     if (m.state === 'idle') {
       m.wt -= dt; if (m.wt <= 0) { m.wp = { x: m.home.x + rand(-30, 30), y: m.home.y + rand(-24, 24) }; m.wt = rand(2, 5); }
       if (m.wp && !m.def.static && moveMob(m, m.wp.x, m.wp.y, mobSpd(m) * .35, dt, 2)) m.wp = null;
@@ -2887,7 +2902,7 @@ function updateMob(m, dt) {
   if (m.def.night) s.setAlpha(m.intangible ? .35 : isNight() ? 1 : .75);
   if (m.def.ai === 'totem' && G.scene) { // aura visível do Olho Flamejante
     if (!m.auraG) m.auraG = G.scene.add.graphics().setDepth(2.5);
-    const g = m.auraG; g.clear(); if (s.visible) { g.lineStyle(1, 0xff9a3a, .5 + .2 * Math.sin(m.anim * 4)); g.strokeCircle(m.x, m.y, 90); g.fillStyle(0xff9a3a, .06); g.fillCircle(m.x, m.y, 90); }
+    const g = m.auraG; g.clear(); if (s.visible) { g.lineStyle(1, 0xd8401a, .75 + .2 * Math.sin(m.anim * 4)); g.strokeCircle(m.x, m.y, 90); g.fillStyle(0xff7a2a, .1); /* mais forte: no deserto a aura laranja sumia na areia (auditoria 11/12, B6) */ g.fillCircle(m.x, m.y, 90); }
   }
   if (!m.def.static && m.dp < 170 && m.state !== 'idle' && m.state !== 'return' && m.state !== 'hidden') P.combatT = 0; // perseguido também é combate
 }
@@ -3344,16 +3359,17 @@ function dgOpenChest(c) {
   if (!c.big && dgLeft(G.dg.id, 'lastS') > 0) { c.open = 1; G.toast(`O baú está vazio. Volta a ter tesouro em ${Math.ceil(dgLeft(G.dg.id, 'lastS') / 60000)} min.`); dgChestTile(c); return; }
   c.open = 1; dgChestTile(c); sfx('rare'); burst(c.x * 16 + 8, c.y * 16, 0xfeae34, 24, 70, 70);
   if (c.big) {
-    R.last = Date.now(); const H = G.dg.heroic;
+    R.last = Date.now(); const H = G.dg.heroic, easy = P.lvl > dgLvl() + 4; // A1 (auditoria 11/12): masmorra muito abaixo do seu nível, sem risco, não dá gema nem único
     const piece = typeof setDropFor === 'function' ? setDropFor(D.set, H ? 2 : 1) : null; if (piece) got.push(`<b>${GEAR[piece.key].name}</b>`);
-    for (let k = 0; k < (H ? 2 : 1); k++) give(randomGem(H && chance(.5) ? 1 : 0), 1);
+    if (!easy) { if (H || chance(.5)) give(randomGem(H && chance(.5) ? 1 : 0), 1); if (H && chance(.5)) give(randomGem(0), 1); } // A2: Normal 50% de 1 gema; Heroico 1 gema + 50% de outra (meta do item 16: no máximo ~+30% de gemas por hora)
     for (const [id, n] of Object.entries(dgMats(randi(3, 5)))) give(id, n);
     give('fragmento_reliquia', H ? 4 : 2);
-    if (chance(.25)) { const k = chance(.7) ? `u_${D.boss}_${P.cls}` : `u_${D.boss}_acc`; giveGear(k, 3); got.push(`<b>${GEAR[k].name}</b>`); G.banner('Equipamento único!', GEAR[k].name); }
-    const xp = Math.round(xpNeed(P.lvl) * (H ? .18 : .12)); /* robô 11/12: com 20% o XP/min passava de 2,5× o da caça */ gainXP(xp); got.push(`${fmt(xp)} de XP`);
+    if (easy) got.push('<i>Masmorra fácil para o seu nível: sem gema e sem único.</i>');
+    else if (chance(.25)) { const k = chance(.7) ? `u_${D.boss}_${P.cls}` : `u_${D.boss}_acc`; giveGear(k, 3); got.push(`<b>${GEAR[k].name}</b>`); G.banner('Equipamento único!', GEAR[k].name); }
+    const xp = Math.round(xpNeed(Math.min(P.lvl, dgLvl())) * (H ? .18 : .12)); /* robô 11/12: com 20% o XP/min passava de 2,5× o da caça; nível limitado ao da masmorra (auditoria 11/12: nível 29 na Toca ganhava 7.166 de XP em 75 s) */ gainXP(xp); got.push(`${fmt(xp)} de XP`);
     later(2.7, () => { if (G.dg && !P.dead) G.openPanel('dgend'); }); // depois do letreiro da peça (2,6 s), para não cobrir o painel
   } else {
-    R.lastS = Date.now(); for (const [id, n] of Object.entries(dgMats(randi(2, 3)))) give(id, n); give(randomGem(0), 1);
+    R.lastS = Date.now(); for (const [id, n] of Object.entries(dgMats(randi(2, 3)))) give(id, n); if (P.lvl <= dgLvl() + 4 && chance(.25)) give(randomGem(0), 1); else give('fragmento_reliquia', 1); // A2: gema só em 25% (antes sempre)
     G.toast('Tesouro escondido! ' + got.slice(-3).join(' · '), 3000);
   }
   G.bagPulse(); G.save(true);
@@ -3984,7 +4000,7 @@ function acceptContract(id) {
 }
 function dropContract(id) { const C = P.contracts; if (!C.active.some(c => c.id === id)) return; C.active = C.active.filter(c => c.id !== id); P.rep = Math.max(0, P.rep - 5); G.toast('Contrato abandonado: −5 de reputação.'); }
 function claimContract(c, daily) {
-  if (c.prog < c.n) return; const pay = contractPay(c); c.xp = pay.xp; c.gold = pay.gold; P.gold += c.gold; P.rep += c.rep; gainXP(c.xp);
+  if (c.prog < c.n || c.paid || (daily && c.claimed)) return; c.paid = 1; /* toque duplo pagava duas vezes (auditoria 11/12, B1) */ const pay = contractPay(c); c.xp = pay.xp; c.gold = pay.gold; P.gold += c.gold; P.rep += c.rep; gainXP(c.xp);
   for (const [k, v] of Object.entries(c.items || {})) addItem(k, v);
   if (c.setPiece) { const it = giveGear(setPieceFor(c.setPiece), 3); G.toast(`Recompensa: ${GEAR[it.key].name}`); }
   if (daily) { c.claimed = 1; if (P.daily.list.every(x => x.claimed)) { P.daily.streak++; const b = 50 * Math.min(7, P.daily.streak); /* teto de 7 dias (350): sem teto dava 1.500 no dia 30 */ P.gold += b; G.banner('Diárias completas!', `Sequência de ${P.daily.streak} dia(s): +${b} ouro`); } }
@@ -4021,7 +4037,7 @@ bus.on('kill', m => {
   sxExtraMat(m, give); // Larápio (3), Rastreador, Saque do Guaxinim-Rei
   if (m.elite) { P.stats.elites++; questProgress('elite', null, 1); if (chance(.08 * D.drop)) give(randomGem(0), 1); }
   if (m.def.mini && !m.named) { // mini-chefe: peça de conjunto da região + gema (alvos nomeados do Quadro têm prêmio próprio)
-    const sxm = { deserto: 'dunas', vulcao: 'brasa' }[G.map.id], it = sxm && chance(.6) ? setDropFor(sxm, randi(1, 2)) : giveGear(setPieceFor(G.map.id), randi(2, 3)); got.push(`<b>${GEAR[it.key].name}</b>`); // Rex das Dunas e Dragão Jovem: 60% peça de conjunto novo give(randomGem(chance(.25) ? 1 : 0), 1); if (chance(.25)) give('pedra_protecao', 1);
+    const sxm = { deserto: 'dunas', vulcao: 'brasa' }[G.map.id], it = sxm && chance(.6) ? setDropFor(sxm, randi(1, 2)) : giveGear(setPieceFor(G.map.id), randi(2, 3)); got.push(`<b>${GEAR[it.key].name}</b>`); /* Rex das Dunas e Dragão Jovem: 60% peça de conjunto novo */ give(randomGem(chance(.25) ? 1 : 0), 1); if (chance(.25)) give('pedra_protecao', 1);
     questProgress('cmini', G.map.id, 1); P.miniDead = P.miniDead || {}; P.miniDead[G.map.id] = Date.now();
   }
   if (m.def.boss && m.def.dgBoss) questProgress('cboss', m.type, 1); // chefe de masmorra: o prêmio vem do baú
@@ -4272,15 +4288,28 @@ function encSpawn(cx, cy, n, o = {}) { // n monstros da região entre 6 e 9 ladr
 }
 function encClear(id, flee) { for (const mb of G.mobs) if (!mb.dead && mb.encId === id) { if (flee) { fxPlay('smoke', mb.x, mb.y - 8); despawnMob(mb); } else { mb.encId = null; mb.encGo = null; } } }
 const encAlive = id => G.mobs.filter(mb => !mb.dead && mb.encId === id).length;
+/* monstro do encontro perdido longe do herói (sem levar golpe e sem atacar o cavalo/totem): foge depois de 10 s, para a missão não travar */
+function encStray(id, dt) {
+  for (const mb of G.mobs) if (!mb.dead && mb.encId === id) {
+    mb.strayC = (mb.strayC || 0) + dt; if (mb.strayC < 2) continue; mb.strayC = 0;
+    const O = mb.encGo, lost = mb.lastHit > 6 && Math.hypot(mb.x - P.x, mb.y - P.y) > 220 && !(O && Math.hypot(mb.x - O.x, mb.y - O.y) < 40);
+    mb.strayT = lost ? (mb.strayT || 0) + 2 : 0;
+    if (mb.strayT >= 10) { fxPlay('smoke', mb.x, mb.y - 8); floatText(mb.x, mb.y - 16, 'Fugiu!', '#c0cbdc', .9); despawnMob(mb); }
+  }
+}
+function encNearest(id, label) { // seta para o monstro do encontro mais perto, se estiver fora da tela
+  let b = null, bd = 1e9; for (const mb of G.mobs) if (!mb.dead && mb.encId === id) { const d = Math.hypot(mb.x - P.x, mb.y - P.y); if (d < bd) { bd = d; b = mb; } }
+  return b && bd > 150 ? { x: b.x, y: b.y, label } : null;
+}
 /* chamado por updateMob: monstro de encontro vai atrás do cavalo de carga, do totem ou da criança quando o herói não está perto dele */
 function encLure(m, dt) {
   const O = m.encGo; if (!O || O.dead || m.state === 'wind' || m.state === 'hidden' || m.state === 'return') return false;
-  if (m.dp < 64 || P.dead) return false; // herói perto: luta normal
+  if (m.dp < 96 || P.dead || Math.hypot(P.x - O.x, P.y - O.y) < 128) return false; // herói perto do monstro ou do cavalo/totem/menino: luta normal (robô 11/12: o Mago luta a ~115 px e o cavalo morria)
   if (m.state === 'idle') m.state = 'chase';
   const d = Math.hypot(O.x - m.x, O.y - m.y);
   if (d > 16 + m.r) { moveMob(m, O.x, O.y, mobSpd(m), dt, 12); return true; }
   m.encCd = (m.encCd || 0) - dt; m.ma = Math.atan2(O.y - m.y, O.x - m.x);
-  if (m.encCd <= 0) { m.encCd = 1.2; O.hp = Math.max(0, O.hp - (m.elite ? 7 : 4)); O.minHp = Math.min(O.minHp ?? 100, O.hp); O.hitT = .25; burst(O.x, O.y - 10, 0xff6a5a, 5, 40, 30); if (!O.warnT || G.time > O.warnT) { O.warnT = G.time + 4; floatText(O.x, O.y - 26, `${O.name} sob ataque!`, '#ff8a7a', .9); } }
+  if (m.encCd <= 0) { m.encCd = 1.2; O.hp = Math.max(0, O.hp - (m.elite ? 4 : 2)); /* robô 11/12: com 3 o Mago perdia a escolta do deserto (nv 25) lutando com monstros comuns */ O.minHp = Math.min(O.minHp ?? 100, O.hp); O.hitT = .25; burst(O.x, O.y - 10, 0xff6a5a, 5, 40, 30); if (!O.warnT || G.time > O.warnT) { O.warnT = G.time + 4; floatText(O.x, O.y - 26, `${O.name} sob ataque!`, '#ff8a7a', .9); } }
   return true;
 }
 /* pessoas e objetos do encontro (sprites do pacote, sem colisão: andam pelo caminho calculado) */
@@ -4341,6 +4370,8 @@ function encStart(of) {
   const E = G.enc = { id: 'e' + Math.random().toString(36).slice(2, 7), k: of.k, of, src: of.src, t: 0, par: ENC[of.k].par, reg: G.map.id, label: of.label, hp0: P.hp };
   ENC_RUN[of.k].start(E, s); sfx('quest');
 }
+/* medalha: 3 Ouro, 2 Prata, 1 Bronze. Defesa e caravana têm duração fixa: o tempo não conta (antes nunca davam Ouro, porque o fim vem um instante depois do par) */
+function encMedal(k, t, par, low) { const fixed = k === 'defesa' || k === 'caravana'; return (fixed || t <= par) && !low ? 3 : (fixed || t <= par * 1.5) ? 2 : 1; }
 function encEnd(ok, why) {
   const E = G.enc; if (!E) return; G.enc = null;
   ENC_RUN[E.k].end && ENC_RUN[E.k].end(E);
@@ -4349,7 +4380,7 @@ function encEnd(ok, why) {
   encClear(E.id, ok);
   if (!ok) { G.toast(why || 'Não deu certo. Fale de novo para tentar outra vez (sem penalidade).', 3500); sfx('close'); later(1, offerProps); return; }
   const prot = E.obj ? E.obj.minHp ?? 100 : null, low = prot !== null ? prot < 50 : (E.minHero || 1) < .25;
-  const med = E.t <= E.par && !low ? 3 : E.t <= E.par * 1.5 ? 2 : 1, got = [];
+  const med = encMedal(E.k, E.t, E.par, low), got = [];
   medalPay(med, E.reg, got);
   if (E.src.q) { const a = P.quests.active[E.src.q], q = questDef(E.src.q); if (a && q) { a.p[E.src.i] = q.obj[E.src.i].n; G.toast(`${q.title}: objetivo concluído! Volte para ${NPCS[q.giver].name}.`, 3500); } }
   questProgress('enc', `${E.k}:${E.reg}`, 1); P.encDone[E.k] = (P.encDone[E.k] || 0) + 1; // contratos e diárias do mesmo tipo e região
@@ -4374,11 +4405,11 @@ const ENC_RUN = {
       G.banner('Escolta', 'Fique perto do mercador. Se ele parar, é emboscada!');
     },
     tick(E, dt) {
-      const N = E.npc, O = E.obj, alive = encAlive(E.id), dh = Math.hypot(P.x - N.x, P.y - N.y);
+      encStray(E.id, dt); const N = E.npc, O = E.obj, alive = encAlive(E.id), dh = Math.hypot(P.x - N.x, P.y - N.y);
       if (O.hp <= 0) return encEnd(false, 'O cavalo de carga fugiu assustado! Fale com o mercador para tentar de novo.');
       if (E.ai < E.amb.length && E.pi / E.path.length >= E.amb[E.ai]) { // emboscada à frente
         const p = E.path[Math.min(E.path.length - 1, E.pi + 4)]; encSpawn(p.x, p.y, 3 + E.ai + (P.diff === 'pesadelo' ? 1 : 0), { id: E.id, go: O, dmin: 70, dmax: 110, elite: E.ai === 2 });
-        E.ai++; G.toast('Emboscada! Acerte os monstros para tirá-los do cavalo de carga.', 3000); sfx('roar');
+        E.ai++; G.toast('Emboscada! Fique perto do cavalo de carga: os monstros vêm atrás de você.', 3000); sfx('roar');
       }
       let moving = false;
       if (!alive && dh < 110) { const p = E.path[E.pi]; if (p && actorTo(N, p.x, p.y, P.st.spd * .7, dt)) E.pi++; moving = true; }
@@ -4386,18 +4417,18 @@ const ENC_RUN = {
       const a = DIRA[N.d] ?? 0; O.x = N.x - Math.cos(a) * 18; O.y = N.y - Math.sin(a) * 8 + 1; N.cart.setPosition(snap(O.x), snap(O.y)).setDepth(O.y); animate(N.cart, N.d, moving); // o cavalo vem atrás do mercador
       if (O.hitT > 0) { O.hitT -= dt; N.cart.setTint(0xff8a8a); } else N.cart.clearTint();
       if (E.pi >= E.path.length) return encEnd(true);
-      E.hud = { t: 'Escolta', bar: O.hp / O.maxhp, txt: alive ? `Emboscada! ${alive} monstro(s)` : moving ? 'A caminho' : 'Esperando você' };
-      E.goal = alive ? null : { x: E.dest.x, y: E.dest.y, label: 'Destino' };
+      E.hud = { t: 'Escolta', bar: O.hp / O.maxhp, txt: alive ? `Emboscada! ${alive} monstros` : moving ? 'A caminho' : 'Esperando você' };
+      E.goal = alive ? encNearest(E.id, 'Emboscada') : { x: E.dest.x, y: E.dest.y, label: 'Destino' };
     }
   },
   defesa: {
     start(E, s) {
       E.obj = { x: s.x, y: s.y + 2, hp: 100, maxhp: 100, name: 'O totem' }; E.sprs = [propSpr('ND:28', s.x, s.y + 4, 2)]; E.dur = 75; E.wave = 0;
-      G.banner('Defesa', 'Proteja o totem por 75 segundos: 3 ondas de monstros.');
+      G.banner('Defesa', 'Proteja o totem por 75 segundos (3 ondas). Fique perto dele.');
     },
     tick(E, dt) {
-      const O = E.obj; if (O.hp <= 0) return encEnd(false, 'O totem quebrou! Toque nele de novo para recomeçar.');
-      if (E.wave < 3 && E.t >= E.wave * 25) { encSpawn(O.x, O.y, 3 + E.wave + (P.diff === 'pesadelo' ? 1 : 0), { id: E.id, go: O, dmin: 130, dmax: 175, elite: E.wave === 2 }); E.wave++; G.toast(E.wave === 1 ? 'Onda 1 de 3! Acerte os monstros para tirá-los do totem.' : `Onda ${E.wave} de 3!`, E.wave === 1 ? 3000 : 2000); sfx('roar'); }
+      encStray(E.id, dt); const O = E.obj; if (O.hp <= 0) return encEnd(false, 'O totem quebrou! Toque nele de novo para recomeçar.');
+      if (E.wave < 3 && E.t >= E.wave * 25) { encSpawn(O.x, O.y, 3 + E.wave + (P.diff === 'pesadelo' ? 1 : 0), { id: E.id, go: O, dmin: 130, dmax: 175, elite: E.wave === 2 }); E.wave++; G.toast(E.wave === 1 ? 'Onda 1 de 3! Fique perto do totem: os monstros vêm atrás de você.' : `Onda ${E.wave} de 3!`, E.wave === 1 ? 3000 : 2000); sfx('roar'); }
       E.sprs[0].setTint(O.hitT > 0 ? 0xff8a8a : 0xffffff); if (O.hitT > 0) O.hitT -= dt;
       if (E.t >= E.dur) return encEnd(true);
       const left = Math.ceil(E.dur - E.t); E.hud = { t: 'Defesa do totem', bar: O.hp / O.maxhp, txt: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} · onda ${E.wave}/3` };
@@ -4459,7 +4490,7 @@ const ENC_RUN = {
       else if (d > 22) actorTo(C, P.x - Math.cos(P.face) * 12, P.y - Math.sin(P.face) * 8, P.st.spd * 1.05, dt); else animate(C.s, C.d, false);
       O.x = C.x; O.y = C.y; if (O.hitT > 0) { O.hitT -= dt; C.s.setTint(0xff8a8a); } else C.s.clearTint();
       const left = Math.hypot(E.dest.x - C.x, E.dest.y - C.y);
-      if (!E.amb && left < E.d0 * .55) { E.amb = 1; encSpawn(C.x, C.y, 3 + (P.diff === 'pesadelo' ? 1 : 0), { id: E.id, go: O, dmin: 100, dmax: 140 }); G.toast('Monstros! Acerte-os para afastá-los do menino.', 3000); sfx('roar'); }
+      if (!E.amb && left < E.d0 * .55) { E.amb = 1; encSpawn(C.x, C.y, 3 + (P.diff === 'pesadelo' ? 1 : 0), { id: E.id, go: O, dmin: 100, dmax: 140 }); G.toast('Monstros! Fique perto do menino: eles vêm atrás de você.', 3000); sfx('roar'); }
       if (left < 26) return encEnd(true);
       E.hud = { t: 'Resgate', bar: O.hp / O.maxhp, txt: `Pedra-guia a ${Math.round(left / 16)} passos` }; E.goal = { x: E.dest.x, y: E.dest.y, label: 'Pedra-guia' };
     }
@@ -4479,7 +4510,7 @@ function spawnNamed(type, lvl, x, y, name, o = {}) {
 const EVENTS = {
   invasao: { name: 'Invasão', sub: 'Monstros montaram acampamento: vença 3 ondas em 90 s.', par: 70 },
   caravana: { name: 'Caravana atacada', sub: 'Defenda o mercador e o cavalo de carga por 60 s.', par: 60 },
-  guaxinim: { name: 'Guaxinim Dourado', sub: 'Acerte o guaxinim 5 vezes em 40 s. Pegue os sacos que ele deixa cair!', par: 40 },
+  guaxinim: { name: 'Guaxinim Dourado', sub: 'Acerte o guaxinim 5 vezes em 40 s: cada acerto derruba um saco de tesouro.', par: 40 },
   meteoros: { name: 'Chuva de meteoros', sub: 'Recolha 5 fragmentos antes de esfriarem. Fuja dos círculos!', par: 30 }
 };
 function evCan() { return combatMap() && !G.enc && !G.ev && !P.dead && !G.changing && !(G.boss && !G.boss.dead && G.boss.state !== 'idle' && G.boss.state !== 'return' && G.boss.dp < 320); }
@@ -4499,19 +4530,19 @@ function evEnd(ok) {
   encClear(V.id, ok);
   if (!V.on) { G.toast('O evento acabou antes de você chegar.'); return; }
   if (!ok) { G.toast(`${EVENTS[V.k].name}: não deu desta vez.`, 3000); return; }
-  const med = V.t <= EVENTS[V.k].par && (V.minHp ?? 100) >= 50 ? 3 : 2, got = [], xp = Math.round(xpNeed(P.lvl) * (V.k === 'invasao' ? .06 : .045));
-  giveList([[(REG_MAT[V.reg] || REG_MAT.campina)[0], med >= 3 ? 2 : 1]], got); if (chance(.25)) giveList([[randomGem(advTier(P.lvl)), 1]], got); // gemas: só 25% (meta: no máximo +30% de gemas por hora)
+  const med = Math.max(2, encMedal(V.k, V.t, EVENTS[V.k].par, (V.minHp ?? 100) < 50)), got = [], xp = Math.round(xpNeed(P.lvl) * (V.k === 'invasao' ? .06 : .045));
+  giveList([[(REG_MAT[V.reg] || REG_MAT.campina)[0], med >= 3 ? 2 : 1]], got); if (chance(.1)) giveList([[randomGem(advTier(P.lvl)), 1]], got); // gemas: só 10% (meta: no máximo ~+30% de gemas por hora; auditoria 11/12 mediu ~1 gema por guaxinim com 15%)
   const mk = marksAdd(V.k === 'invasao' ? 8 : 6); P.evWins++;
   G.banner(`${EVENTS[V.k].name}: vitória! (${DG_MEDAL[med]})`, `+${fmt(xp)} XP${mk ? ` · +${mk} Marcas` : ''}${got.length ? ' · ' + got.join(' · ') : ''}`); sfx('questDone'); gainXP(xp); G.save(true);
 }
 const EV_RUN = {
   invasao(V, dt) {
     if (V.wave === undefined) { V.wave = 0; }
-    const alive = encAlive(V.id);
+    encStray(V.id, dt); const alive = encAlive(V.id);
     if (!alive && V.wave < 3) { encSpawn(V.x, V.y, 4 + V.wave + (P.diff === 'pesadelo' ? 1 : 0), { id: V.id, dmin: 20, dmax: 60, elite: V.wave === 2 }); V.wave++; G.toast(`Onda ${V.wave} de 3!`, 1800); sfx('roar'); }
     else if (!alive && V.wave >= 3) return evEnd(true);
     if (V.t > 90) return evEnd(false);
-    const left = Math.ceil(90 - V.t); V.hud = { t: 'Invasão', bar: left / 90, txt: `Onda ${V.wave}/3 · ${alive} monstro(s) · ${left} s` };
+    const left = Math.ceil(90 - V.t); V.hud = { t: 'Invasão', bar: left / 90, txt: `Onda ${V.wave}/3 · ${alive} monstros · ${left}s` }; // texto curto: a barra fica numa linha só (auditoria 11/12, B7)
   },
   caravana(V, dt) {
     const O = V.obj; if (V.wave === undefined) V.wave = 0;
@@ -4522,11 +4553,12 @@ const EV_RUN = {
     V.hud = { t: 'Caravana', bar: O.hp / O.maxhp, txt: `Aguente mais ${Math.ceil(60 - V.t)} s` };
   },
   guaxinim(V, dt) {
-    if (!V.gold) { V.gold = makeMob('guaxinim_dourado', P.lvl, V.x, V.y, { camp: null, minion: 1 }); V.gold.encId = V.id; V.gold.hp = V.gold.maxhp = 5; V.bags = []; V.bagT = 2; G.named = V.gold; }
-    const g = V.gold; if (g.dead) { V.gotIt = 1; return evEnd(true); }
-    g.dots = []; V.bagT -= dt;
-    if (V.bagT <= 0) { V.bagT = 4; const s = propSpr('i_Bag', g.x, g.y + 2, 1); V.bags.push({ x: g.x, y: g.y, spr: s }); }
-    for (const b of V.bags) if (!b.got && Math.hypot(P.x - b.x, P.y - b.y) < 16) { b.got = 1; b.spr.destroy(); const [k] = REG_MAT[V.reg] || REG_MAT.campina; const it = chance(.6) ? k : randomGem(0); addItem(it, 1, 1); G.pop(`Saco: +1 ${ITEMS[it].name}`, '#fee761'); sfx('coins'); V.got++; }
+    if (!V.gold) { V.gold = makeMob('guaxinim_dourado', P.lvl, V.x, V.y, { camp: null, minion: 1 }); V.gold.encId = V.id; V.gold.hp = V.gold.maxhp = 5; V.bags = []; G.named = V.gold; }
+    const g = V.gold, bag = b => { b.got = 1; if (b.spr) b.spr.destroy(); const [k] = REG_MAT[V.reg] || REG_MAT.campina; const it = chance(.9) ? k : randomGem(0); addItem(it, 1, 1); G.pop(`Saco: +1 ${ITEMS[it].name}`, '#fee761'); sfx('coins'); V.got++; };
+    g.dots = []; if (V.hp0 === undefined) V.hp0 = 5;
+    while (V.hp0 > Math.max(0, g.hp)) { V.hp0--; const bx = g.x + rand(-8, 8), by = g.y + rand(-4, 6); V.bags.push({ x: bx, y: by, spr: propSpr('i_Bag', bx, by + 2, 1) }); } // cada acerto derruba 1 saco (no máximo 5)
+    if (g.dead) { for (const b of V.bags) if (!b.got) bag(b); V.gotIt = 1; return evEnd(true); } // pegou o guaxinim: os sacos que ficaram no chão vêm junto
+    for (const b of V.bags) if (!b.got && Math.hypot(P.x - b.x, P.y - b.y) < 16) bag(b);
     if (V.t > 40) { fxPlay('smoke', g.x, g.y - 8); despawnMob(g); G.toast('O Guaxinim Dourado fugiu!'); return evEnd(false); }
     V.hud = { t: 'Guaxinim Dourado', bar: g.hp / 5, txt: `${5 - g.hp}/5 acertos · ${Math.ceil(40 - V.t)} s` };
   },
@@ -4565,20 +4597,23 @@ AI.ouro_foge = (m, dt) => {
 /* ---------- item 17: Quadro de Caçadas (Caçadora Vera) ---------- */
 function huntRefresh() {
   const B = P.bounty, d = dayKey(); if (B.day === d && B.list.length) return;
-  const regs = ADV_REG.filter(k => REGIONS[k].lv[0] <= P.lvl + 2).slice(-3), rnd = seedRnd(d + P.cid), used = [];
-  B.day = d; B.list = [];
+  // auditoria 11/12 (M1): alvo abatido e ainda não entregue não se perde na virada do dia; alvo já pago não paga de novo se o relógio
+  // do aparelho for mexido (o quadro de um dia é sempre o mesmo, então refazê-lo devolvia alvos já entregues como novos)
+  const keep = B.list.filter(h => h.st === 'killed'), paid = Array.isArray(B.paid) ? B.paid : (B.paid = []);
+  const regs = ADV_REG.filter(k => REGIONS[k].lv[0] <= P.lvl + 2).slice(-3), rnd = seedRnd(d + P.cid), used = keep.map(h => h.name.split(',')[0]);
+  B.day = d; B.list = keep.slice();
   for (let i = 0; i < 3; i++) {
     const reg = regs[Math.min(regs.length - 1, i % regs.length)] || 'campina', R = REGIONS[reg], cs = [];
     for (const c of R.camps) for (const t of [c[0], c[5]]) if (t && MOBS[t] && !MOBS[t].static && MOBS[t].ai !== 'ambush' && !cs.includes(t)) cs.push(t);
     const type = cs[Math.floor(rnd() * cs.length)] || 'gosma', lvl = clamp(P.lvl + 1, R.lv[0], R.lv[1] + 2);
     let name = namedName(reg, rnd); for (let k = 0; k < 20 && used.includes(name.split(',')[0]); k++) name = namedName(reg, rnd); used.push(name.split(',')[0]);
-    B.list.push({ id: 'h' + i + d.replace(/-/g, ''), reg, type, lvl, name, st: 'open' });
+    const id = 'h' + i + d.replace(/-/g, ''); if (!keep.some(h => h.id === id)) B.list.push({ id, reg, type, lvl, name, st: paid.includes(id) ? 'done' : 'open' });
   }
 }
 const huntPay = h => { const L = Math.min(P.lvl, h.lvl); return { xp: Math.round(xpNeed(L) * .12), gold: Math.round((15 + 6 * L) * 3.2), marks: 10 }; }; // pelo nível do alvo (subir de nível antes de entregar não paga mais)
 function huntAccept(id) { const h = P.bounty.list.find(x => x.id === id); if (!h || h.st !== 'open') return; h.st = 'active'; G.toast(`Alvo aceito: ${h.name}. Vá até ${REGIONS[h.reg].name}.`, 3000); sfx('quest'); G.save(true); }
 function huntClaim(id) {
-  const h = P.bounty.list.find(x => x.id === id); if (!h || h.st !== 'killed') return; const p = huntPay(h); h.st = 'done';
+  const h = P.bounty.list.find(x => x.id === id); if (!h || h.st !== 'killed') return; const p = huntPay(h); h.st = 'done'; P.bounty.paid = (P.bounty.paid || []).concat(h.id).slice(-30);
   P.gold += p.gold; gainXP(p.xp); const mk = marksAdd(p.marks); P.rep += 6;
   G.banner('Caçada entregue!', `${h.name} · +${fmt(p.xp)} XP · +${p.gold} ouro${mk ? ` · +${mk} Marcas` : ''}`); sfx('questDone'); G.save(true);
 }
@@ -4600,10 +4635,11 @@ bus.on('kill', m => {
 });
 
 /* ---------- loja de Marcas (Caçadora Vera): gemas, Pedra de Proteção, receitas raras e poções; nunca equipamento ---------- */
-const MARK_SHOP = [['gema_rubi_0', 15], ['gema_safira_0', 15], ['gema_esmeralda_0', 15], ['gema_topazio_0', 15], ['gema_ametista_0', 15],
-  ['gema_rubi_1', 40], ['gema_safira_1', 40], ['gema_esmeralda_1', 40], ['gema_topazio_1', 40], ['gema_ametista_1', 40], ['pedra_protecao', 30], ['pocao_maior', 3]]; // teto de 60 Marcas/dia = no máximo 4 gemas simples por dia
+const MARK_SHOP = [['gema_rubi_0', 20], ['gema_safira_0', 20], ['gema_esmeralda_0', 20], ['gema_topazio_0', 20], ['gema_ametista_0', 20],
+  ['gema_rubi_1', 55], ['gema_safira_1', 55], ['gema_esmeralda_1', 55], ['gema_topazio_1', 55], ['gema_ametista_1', 55], ['pedra_protecao', 30], ['pocao_maior', 3]]; // teto de 60 Marcas/dia = no máximo 3 gemas simples por dia
 const MARK_REC = { mingau_cristal: 20, ensopado_pantano: 25, infusao_lunar: 25, banquete: 45 };
-function markBuy(k, p, rec) {
+function markBuy(k, _p, rec) { // o preço vem da tabela, não do botão
+  const p = rec ? MARK_REC[k] : (MARK_SHOP.find(x => x[0] === k) || [])[1]; if (!p) return;
   if (P.marks < p) return G.toast('Marcas insuficientes.');
   if (rec) { if (P.known.includes(k)) return; P.marks -= p; P.known.push(k); G.toast(`Aprendeu: ${DISHES[k].name}`); sfx('mastery'); }
   else { P.marks -= p; addItem(k, 1, 1); G.toast(`Comprou: ${ITEMS[k].name}`); sfx('coins'); }
@@ -4695,6 +4731,7 @@ function advOverlay(x, S, z, label) {
     label(g.label, clamp(px - Math.cos(a) * 30, 60, W - 60), clamp(py - Math.sin(a) * 24 + 4, 64, H - 12), g.hunt ? '#ffcf9a' : '#bfefff', 12);
   }
   const hud = G.enc ? G.enc.hud : G.ev ? G.ev.hud : null, eb = $('encbar');
+  if (G._encOn !== !!hud) { G._encOn = !!hud; document.body.classList.toggle('encOn', G._encOn); } // telas estreitas: o aviso desce para não cobrir a barra
   if (eb) { eb.hidden = !hud; if (hud) { const t = `${hud.t} · ${hud.txt}`; if (eb.dataset.t !== t) { eb.dataset.t = t; $('encN').textContent = t; } $('encF').style.width = clamp(hud.bar, 0, 1) * 100 + '%'; } }
   for (const O of [G.enc && G.enc.obj, G.ev && G.ev.obj]) if (O && O.hp > 0) { const s = S(O.x, O.y - 34); if (!s.ok) continue; x.fillStyle = 'rgba(20,14,22,.85)'; x.fillRect(s.x - 21, s.y - 1, 42, 7); x.fillStyle = O.hp > 50 ? '#7bd389' : O.hp > 25 ? '#feae34' : '#ff6a5a'; x.fillRect(s.x - 20, s.y, 40 * O.hp / O.maxhp, 5); }
 }
@@ -4747,7 +4784,7 @@ const WORLD = { vila: [13, 89], campina: [37, 89], bosque: [37, 67], mina: [13, 
 const WORLD_LINKS = [['vila', 'campina'], ['campina', 'bosque'], ['bosque', 'mina'], ['bosque', 'pantano'], ['pantano', 'ruinas'], ['ruinas', 'deserto'], ['deserto', 'vulcao']];
 function worldTab() {
   const here = G.map.dg ? DUNGEONS[G.map.dg].from : G.map.id;
-  let h = '<p class="note">Toque numa região com pedra-guia ativada para viajar. Os pontos marcam masmorras e chefes.</p><div class="world"><img src="assets/mundo.png" alt="Mapa-múndi"><svg viewBox="0 0 100 100" preserveAspectRatio="none">';
+  let h = '<div class="world"><img src="assets/mundo.png" alt="Mapa-múndi"><svg viewBox="0 0 100 100" preserveAspectRatio="none">';
   for (const [a, b] of WORLD_LINKS) { const [x1, y1] = WORLD[a], [x2, y2] = WORLD[b]; h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }
   h += '</svg>';
   for (const [k, [x, y]] of Object.entries(WORLD)) {
@@ -4757,7 +4794,7 @@ function worldTab() {
       + `<small>${k === 'vila' ? 'segura' : `nv ${R.lv[0]}–${R.lv[1]}`}${k === here ? ' · você' : ''}</small>`
       + `<span class="wmk">${on ? '<i class="w-way" title="Pedra-guia">◆</i>' : ''}${boss ? `<i class="${bd ? 'w-ok' : 'w-boss'}" title="Chefe">${bd ? '✓' : '☠'}</i>` : ''}${dg ? `<i class="${dr && dr.n ? 'w-ok' : 'w-dg'}" title="${esc(DUNGEONS[dg[0]].name)}">${dr && dr.n ? '▣' : '▢'}</i>` : ''}</span></button>`;
   }
-  h += '</div><p class="note">◆ pedra-guia ativada · ☠ chefe ainda vivo · ✓ chefe vencido · ▢ masmorra · ▣ masmorra vencida.</p>';
+  h += '</div><p class="note">Toque numa região com pedra-guia ativada para viajar. ◆ pedra-guia ativada · ☠ chefe ainda vivo · ✓ chefe vencido · ▢ masmorra · ▣ masmorra vencida.</p>'; // instrução embaixo: no celular deitado o mapa cabe inteiro na tela
   const dl = Object.entries(DUNGEONS).map(([k, D]) => { const r = P.dg[k] || {}; return `<div class="obj">${r.n ? '▣' : '▢'} ${esc(D.name)} · ${esc(REGIONS[D.from].name)} · nv ${D.lv[0]}–${D.lv[1]}${r.n ? ` · vitórias ${r.n}${r.medal ? ` · ${DG_MEDAL[r.medal]}` : ''}` : r.seen ? ' · encontrada' : ''}</div>`; }).join('');
   return h + '<h3>Masmorras</h3>' + dl;
 }
@@ -4789,10 +4826,19 @@ G.toast = (t, ms = 2600) => {
   const bye = d => { clearTimeout(d._t); d.remove(); e.hidden = !e.children.length; };
   for (const c of e.children) if (c.textContent === t) { clearTimeout(c._t); c._t = setTimeout(() => bye(c), ms); return; }
   const d = document.createElement('div'); d.className = 't'; d.textContent = t; e.appendChild(d);
-  while (e.children.length > 2) bye(e.firstChild);
+  const eb = $('encbar'), mx = G._bossOn || (eb && !eb.hidden) ? 1 : 2; while (e.children.length > mx) bye(e.firstChild); // com barra de chefe ou de encontro, 1 aviso só (auditoria 11/12, M5: dois avisos desciam até o meio da tela)
   e.hidden = false; d._t = setTimeout(() => bye(d), ms);
 };
-G.banner = (a, b) => { $('bannerHost').innerHTML = `<div class="banner"><b>${esc(a)}</b><small>${esc(b || '')}</small></div>`; };
+/* letreiros em fila (auditoria 11/12, B3: o letreiro de nível novo apagava o da vitória): cada um fica no mínimo 1,5 s; repetido é ignorado */
+G.banQ = []; G.banCur = '';
+const banShow = (a, b) => { $('bannerHost').innerHTML = `<div class="banner"><b>${esc(a)}</b><small>${esc(b || '')}</small></div>`; G.banCur = a + '|' + (b || ''); G.banAt = performance.now(); clearTimeout(G.banTo); G.banTo = setTimeout(banNext, G.banQ.length ? 1500 : 2600); };
+const banNext = () => { G.banCur = ''; const n = G.banQ.shift(); if (n) banShow(n[0], n[1]); };
+G.banner = (a, b) => {
+  const k = a + '|' + (b || ''); if (k === G.banCur || G.banQ.some(x => x[2] === k)) return;
+  if (!G.banCur) return banShow(a, b);
+  if (G.banQ.length >= 3) G.banQ.shift(); G.banQ.push([a, b, k]);
+  clearTimeout(G.banTo); G.banTo = setTimeout(banNext, Math.max(0, G.banAt + 1500 - performance.now()));
+};
 G.feed = html => { const f = $('feed'), d = document.createElement('div'); d.innerHTML = html; f.prepend(d); while (f.children.length > 3) f.lastChild.remove(); setTimeout(() => d.remove(), 6500); };
 /* textos curtos que sobem da cabeça do herói e somem rápido */
 G.pops = [];

@@ -4,7 +4,7 @@ const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage();
 const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message+' @ '+(e.stack||'').split('\n').slice(1,3).join(' | ')));
 p.on('console',m=>{if(m.type()==='error'||m.type()==='warning')errs.push('C '+m.text().slice(0,200))});
 const W=ms=>p.waitForTimeout(ms);const ev=(f,a)=>p.evaluate(f,a);
-await p.goto('http://localhost:8790/');await W(4000);
+await p.goto(`http://localhost:${process.env.PV_PORT || 8790}/`);await W(4000);
 await p.screenshot({path:'v3_title.png'});
 await p.click('[data-new="0"]');await p.click('[data-cls="'+(process.argv[2]||'mag')+'"]');await p.click('[data-start]');await W(2500);
 await p.screenshot({path:'v3_vila.png'});

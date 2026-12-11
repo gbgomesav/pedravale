@@ -5,7 +5,7 @@ const res={};const errs=[];
 const ctx=await b.newContext({viewport:{width:844,height:390},deviceScaleFactor:1,acceptDownloads:true});
 const p=await ctx.newPage();p.on('pageerror',e=>errs.push('PE '+e.message));
 const ev=(f,a)=>p.evaluate(f,a),W=ms=>p.waitForTimeout(ms);
-await p.goto('http://localhost:8790/');await W(3500);
+await p.goto(`http://localhost:${process.env.PV_PORT || 8790}/`);await W(3500);
 res.botoes=await ev(()=>[...document.querySelectorAll('#title .tmain button')].map(x=>x.textContent));
 await p.screenshot({path:'sa_titulo.png'});
 await p.click('[data-new="0"]');await p.click('[data-cls="arq"]');await p.fill('#nmIn','Joaçã');await p.click('[data-start]');await W(2000);
@@ -17,7 +17,7 @@ res.arquivo=dl.suggestedFilename();const sv=JSON.parse(fs.readFileSync(f,'utf8')
 await W(300);res.msg=await ev(()=>document.getElementById('fileMsg').textContent);
 // navegador zerado: carregar o arquivo
 const p2=await (await b.newContext({viewport:{width:844,height:390}})).newPage();p2.on('pageerror',e=>errs.push('PE2 '+e.message));
-await p2.goto('http://localhost:8790/');await p2.waitForTimeout(3500);
+await p2.goto(`http://localhost:${process.env.PV_PORT || 8790}/`);await p2.waitForTimeout(3500);
 const [fc]=await Promise.all([p2.waitForEvent('filechooser'),p2.click('[data-load]')]);
 res.multiplo=fc.isMultiple();await fc.setFiles(f);await p2.waitForTimeout(2500);
 res.carregado=await p2.evaluate(()=>({mode:window.__pv.G.mode,lvl:window.__pv.P.lvl,gold:window.__pv.P.gold,name:window.__pv.P.name,slot:window.__pv.P.slot}));

@@ -320,16 +320,17 @@ function dgOpenChest(c) {
   if (!c.big && dgLeft(G.dg.id, 'lastS') > 0) { c.open = 1; G.toast(`O baú está vazio. Volta a ter tesouro em ${Math.ceil(dgLeft(G.dg.id, 'lastS') / 60000)} min.`); dgChestTile(c); return; }
   c.open = 1; dgChestTile(c); sfx('rare'); burst(c.x * 16 + 8, c.y * 16, 0xfeae34, 24, 70, 70);
   if (c.big) {
-    R.last = Date.now(); const H = G.dg.heroic;
+    R.last = Date.now(); const H = G.dg.heroic, easy = P.lvl > dgLvl() + 4; // A1 (auditoria 11/12): masmorra muito abaixo do seu nível, sem risco, não dá gema nem único
     const piece = typeof setDropFor === 'function' ? setDropFor(D.set, H ? 2 : 1) : null; if (piece) got.push(`<b>${GEAR[piece.key].name}</b>`);
-    for (let k = 0; k < (H ? 2 : 1); k++) give(randomGem(H && chance(.5) ? 1 : 0), 1);
+    if (!easy) { if (H || chance(.5)) give(randomGem(H && chance(.5) ? 1 : 0), 1); if (H && chance(.5)) give(randomGem(0), 1); } // A2: Normal 50% de 1 gema; Heroico 1 gema + 50% de outra (meta do item 16: no máximo ~+30% de gemas por hora)
     for (const [id, n] of Object.entries(dgMats(randi(3, 5)))) give(id, n);
     give('fragmento_reliquia', H ? 4 : 2);
-    if (chance(.25)) { const k = chance(.7) ? `u_${D.boss}_${P.cls}` : `u_${D.boss}_acc`; giveGear(k, 3); got.push(`<b>${GEAR[k].name}</b>`); G.banner('Equipamento único!', GEAR[k].name); }
+    if (easy) got.push('<i>Masmorra fácil para o seu nível: sem gema e sem único.</i>');
+    else if (chance(.25)) { const k = chance(.7) ? `u_${D.boss}_${P.cls}` : `u_${D.boss}_acc`; giveGear(k, 3); got.push(`<b>${GEAR[k].name}</b>`); G.banner('Equipamento único!', GEAR[k].name); }
     const xp = Math.round(xpNeed(Math.min(P.lvl, dgLvl())) * (H ? .18 : .12)); /* robô 11/12: com 20% o XP/min passava de 2,5× o da caça; nível limitado ao da masmorra (auditoria 11/12: nível 29 na Toca ganhava 7.166 de XP em 75 s) */ gainXP(xp); got.push(`${fmt(xp)} de XP`);
     later(2.7, () => { if (G.dg && !P.dead) G.openPanel('dgend'); }); // depois do letreiro da peça (2,6 s), para não cobrir o painel
   } else {
-    R.lastS = Date.now(); for (const [id, n] of Object.entries(dgMats(randi(2, 3)))) give(id, n); give(randomGem(0), 1);
+    R.lastS = Date.now(); for (const [id, n] of Object.entries(dgMats(randi(2, 3)))) give(id, n); if (P.lvl <= dgLvl() + 4 && chance(.25)) give(randomGem(0), 1); else give('fragmento_reliquia', 1); // A2: gema só em 25% (antes sempre)
     G.toast('Tesouro escondido! ' + got.slice(-3).join(' · '), 3000);
   }
   G.bagPulse(); G.save(true);

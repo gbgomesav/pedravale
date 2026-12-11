@@ -124,7 +124,7 @@ São **18 itens** em 4 fases (A: arrumar o que existe · B: mundo maior · C: ma
 | Cajado de Gosma | **Cajado de Cobre** | custo passa a ser 2 tábuas + 1 lingote de cobre + 4 géis, para o nome bater com o material, como a Espada de Cobre |
 | Cajado Esporento | **Cajado Druídico** | custo igual |
 | Arco de Cobre | **Arco de Freixo** | custo igual (é de madeira) |
-| Arco Lupino | **Arco do Caçador** | custo igual |
+| Arco Lupino | **Arco de Caça** (proposta: "Arco do Caçador"; trocado depois da auditoria para não confundir com o conjunto Caçador) | custo igual |
 | Anel de Gosma | **Anel do Aprendiz** | custo igual |
 | Lâmina Gelatinosa | **Lâmina Corrosiva** | efeito igual; texto: "Golpes têm 15% de chance de corroer o alvo, deixando-o lento." |
 | Arco Elástico | **Arco Corrosivo** | idem |
@@ -505,6 +505,14 @@ Todas as fases (A, B, C e D) foram implementadas. A fase A foi publicada em 10/1
 - **Mapa-múndi:** a nota de uso foi para baixo do mapa, junto da legenda, e o mapa limita a largura pela altura da tela (no iPhone deitado aparecia cortado embaixo).
 - **Correção encontrada pelo caminho:** desde a fase B o mini-chefe não dava gema nem pedra de proteção (um comentário engoliu o código); voltou.
 - **Busca de lugar das missões** olha todos os ladrilhos da faixa (antes sorteava 900 pontos e às vezes a missão dos braseiros não começava na mina).
+
+- **Auditoria independente (11/12) — achados corrigidos antes de publicar:**
+  - **Baús de masmorra (gemas, meta do item 16):** o baú do chefe dá gema em **50%** no Normal (a proposta dizia 1 sempre) e **1 + 50% de outra** no Heroico (a proposta dizia 2); o baú escondido dá gema em **25%** (senão 1 Fragmento de Relíquia). Herói **mais de 4 níveis acima** da masmorra não recebe gema nem único (peça do conjunto, materiais, fragmentos e XP continuam) e a tela de fim avisa "Masmorra fácil para o seu nível". O XP do baú usa o nível da masmorra, não o do herói.
+  - **Medalhas:** defesa e caravana duram tempo fixo; nelas a medalha olha só a vida do objeto (antes nunca davam Ouro).
+  - **Senhor das Chamas:** ao se dividir não fica mais "vulnerável!" nem enfurecido.
+  - **Quadro de Caçadas:** alvo derrotado e não entregue não some à meia-noite; voltar o relógio não refaz o quadro.
+  - **Tela:** letreiros em fila (o de nível novo não apaga o de vitória); com barra de chefe ou de encontro aparece 1 aviso só, e em tela estreita o aviso desce abaixo da barra; barra de encontro numa linha; abas com 44 px no toque; aura do Olho Flamejante mais forte (sumia na areia); contrato não paga duas vezes com toque duplo.
+  - **Nomes:** "Arco do Caçador" virou **"Arco de Caça"** (confundia com o conjunto Caçador) e "Amuleto Lupino" virou **"Amuleto da Alcateia"**.
 
 ### Fora do escopo, anotado para depois
 - Classes nos chefes e masmorras: o Arqueiro mata chefes de masmorra 2 a 4× mais rápido; o Mago caiu 6 vezes e não venceu o chefe do Ninho do Tengu no robô (nível 29, equipamento comum).

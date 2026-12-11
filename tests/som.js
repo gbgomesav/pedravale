@@ -2,7 +2,7 @@ const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
 const p=await (await b.newContext({viewport:{width:844,height:390},hasTouch:true})).newPage();
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()!=='log')errs.push(m.text().slice(0,150))});
-await p.goto('http://localhost:8790/');await p.waitForTimeout(4000);
+await p.goto(`http://localhost:${process.env.PV_PORT || 8790}/`);await p.waitForTimeout(4000);
 const st=()=>p.evaluate(()=>{const sm=window.__pv.G.game.sound;return {ctx:sm.context&&sm.context.state,locked:sm.locked,unlocked:sm.unlocked,hit:window.__pv.G.game.cache.audio.exists('hit1'),mus:window.__pv.G.game.cache.audio.exists('mus_vila'),cur:window.__pv.G.curMusic&&[window.__pv.G.curMusic.mkey,window.__pv.G.curMusic.isPlaying],nsounds:sm.sounds.length}});
 console.log('before',JSON.stringify(await st()));
 await p.tap('[data-new="0"]');await p.waitForTimeout(500);

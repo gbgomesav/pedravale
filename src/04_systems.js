@@ -500,7 +500,7 @@ function acceptContract(id) {
 }
 function dropContract(id) { const C = P.contracts; if (!C.active.some(c => c.id === id)) return; C.active = C.active.filter(c => c.id !== id); P.rep = Math.max(0, P.rep - 5); G.toast('Contrato abandonado: −5 de reputação.'); }
 function claimContract(c, daily) {
-  if (c.prog < c.n) return; const pay = contractPay(c); c.xp = pay.xp; c.gold = pay.gold; P.gold += c.gold; P.rep += c.rep; gainXP(c.xp);
+  if (c.prog < c.n || c.paid || (daily && c.claimed)) return; c.paid = 1; /* toque duplo pagava duas vezes (auditoria 11/12, B1) */ const pay = contractPay(c); c.xp = pay.xp; c.gold = pay.gold; P.gold += c.gold; P.rep += c.rep; gainXP(c.xp);
   for (const [k, v] of Object.entries(c.items || {})) addItem(k, v);
   if (c.setPiece) { const it = giveGear(setPieceFor(c.setPiece), 3); G.toast(`Recompensa: ${GEAR[it.key].name}`); }
   if (daily) { c.claimed = 1; if (P.daily.list.every(x => x.claimed)) { P.daily.streak++; const b = 50 * Math.min(7, P.daily.streak); /* teto de 7 dias (350): sem teto dava 1.500 no dia 30 */ P.gold += b; G.banner('Diárias completas!', `Sequência de ${P.daily.streak} dia(s): +${b} ouro`); } }

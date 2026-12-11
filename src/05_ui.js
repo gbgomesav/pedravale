@@ -16,10 +16,19 @@ G.toast = (t, ms = 2600) => {
   const bye = d => { clearTimeout(d._t); d.remove(); e.hidden = !e.children.length; };
   for (const c of e.children) if (c.textContent === t) { clearTimeout(c._t); c._t = setTimeout(() => bye(c), ms); return; }
   const d = document.createElement('div'); d.className = 't'; d.textContent = t; e.appendChild(d);
-  while (e.children.length > 2) bye(e.firstChild);
+  const eb = $('encbar'), mx = G._bossOn || (eb && !eb.hidden) ? 1 : 2; while (e.children.length > mx) bye(e.firstChild); // com barra de chefe ou de encontro, 1 aviso só (auditoria 11/12, M5: dois avisos desciam até o meio da tela)
   e.hidden = false; d._t = setTimeout(() => bye(d), ms);
 };
-G.banner = (a, b) => { $('bannerHost').innerHTML = `<div class="banner"><b>${esc(a)}</b><small>${esc(b || '')}</small></div>`; };
+/* letreiros em fila (auditoria 11/12, B3: o letreiro de nível novo apagava o da vitória): cada um fica no mínimo 1,5 s; repetido é ignorado */
+G.banQ = []; G.banCur = '';
+const banShow = (a, b) => { $('bannerHost').innerHTML = `<div class="banner"><b>${esc(a)}</b><small>${esc(b || '')}</small></div>`; G.banCur = a + '|' + (b || ''); G.banAt = performance.now(); clearTimeout(G.banTo); G.banTo = setTimeout(banNext, G.banQ.length ? 1500 : 2600); };
+const banNext = () => { G.banCur = ''; const n = G.banQ.shift(); if (n) banShow(n[0], n[1]); };
+G.banner = (a, b) => {
+  const k = a + '|' + (b || ''); if (k === G.banCur || G.banQ.some(x => x[2] === k)) return;
+  if (!G.banCur) return banShow(a, b);
+  if (G.banQ.length >= 3) G.banQ.shift(); G.banQ.push([a, b, k]);
+  clearTimeout(G.banTo); G.banTo = setTimeout(banNext, Math.max(0, G.banAt + 1500 - performance.now()));
+};
 G.feed = html => { const f = $('feed'), d = document.createElement('div'); d.innerHTML = html; f.prepend(d); while (f.children.length > 3) f.lastChild.remove(); setTimeout(() => d.remove(), 6500); };
 /* textos curtos que sobem da cabeça do herói e somem rápido */
 G.pops = [];

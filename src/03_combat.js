@@ -1065,7 +1065,8 @@ function updateMob(m, dt) {
   if (m.dots.length) { m.dotT -= dt; if (m.dotT <= 0) { m.dotT = .5; let tot = 0, col = '#ff9a4a'; for (const d of m.dots) { tot += d.dps * .5; d.t -= .5; col = d.col; } m.dots = m.dots.filter(d => d.t > 0); tot = Math.max(1, Math.round(tot)); m.hp -= tot; floatText(m.x, m.y - m.h * .8, tot, col, .8); if (m.hp <= 0) { killMob(m); return; } } }
   if (m.affix && m.affix.regenerante && m.lastHit > 3) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .02 * dt);
   /* proteção do Lich: conferida a cada quadro, em qualquer estado (antes só dentro da IA, e o chefe podia ficar "Imune" para sempre) */
-  if (m.invuln && (!m.phyl || m.phyl.every(f => f.dead))) { m.invuln = 0; m.phylDone = 1; m.enraged = 1; G.toast(`${m.def.name}: vulnerável!`); G.shake = .5; }
+  if (m.invuln && !m.split && (!m.phyl || m.phyl.every(f => f.dead))) { // !m.split: na divisão do Senhor das Chamas a proteção é da própria divisão (auditoria 11/12, M2)
+    m.invuln = 0; m.phylDone = 1; m.enraged = 1; G.toast(`${m.def.name}: vulnerável!`); G.shake = .5; }
   if (m.def.enrage && !m.enraged && m.hp < m.maxhp * .3) { m.enraged = 1; floatText(m.x, m.y - m.h - 6, 'Fúria!', '#ff6a5a', .9); }
   if (m.kx || m.ky) { moveEnt(m, m.kx * dt, m.ky * dt, Math.min(m.r, 6), m.def.fly); m.kx *= Math.pow(.02, dt); m.ky *= Math.pow(.02, dt); if (Math.abs(m.kx) + Math.abs(m.ky) < 3) m.kx = m.ky = 0; }
   if (m.slow > 0) m.slow -= dt; if (m.lsT > 0) m.lsT -= dt; if (m.soaked > 0) m.soaked -= dt; if (m.weakT > 0) m.weakT -= dt; if (m.root > 0) m.root -= dt; if (m.guardBroken > 0 && m.def.ai !== 'shield') m.guardBroken -= dt;
@@ -1121,7 +1122,7 @@ function updateMob(m, dt) {
   if (m.def.night) s.setAlpha(m.intangible ? .35 : isNight() ? 1 : .75);
   if (m.def.ai === 'totem' && G.scene) { // aura visível do Olho Flamejante
     if (!m.auraG) m.auraG = G.scene.add.graphics().setDepth(2.5);
-    const g = m.auraG; g.clear(); if (s.visible) { g.lineStyle(1, 0xff9a3a, .5 + .2 * Math.sin(m.anim * 4)); g.strokeCircle(m.x, m.y, 90); g.fillStyle(0xff9a3a, .06); g.fillCircle(m.x, m.y, 90); }
+    const g = m.auraG; g.clear(); if (s.visible) { g.lineStyle(1, 0xd8401a, .75 + .2 * Math.sin(m.anim * 4)); g.strokeCircle(m.x, m.y, 90); g.fillStyle(0xff7a2a, .1); /* mais forte: no deserto a aura laranja sumia na areia (auditoria 11/12, B6) */ g.fillCircle(m.x, m.y, 90); }
   }
   if (!m.def.static && m.dp < 170 && m.state !== 'idle' && m.state !== 'return' && m.state !== 'hidden') P.combatT = 0; // perseguido também é combate
 }

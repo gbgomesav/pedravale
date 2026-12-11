@@ -5,7 +5,7 @@ for (const cls of ['esp','mag','arq']) {
 const p=await (await b.newContext({viewport:{width:844,height:390},deviceScaleFactor:1})).newPage();
 const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message+' '+(e.stack||'').split('\n')[1]));
 const ev=(f,a)=>p.evaluate(f,a),W=ms=>p.waitForTimeout(ms);
-await p.goto('http://localhost:8790/');await W(3500);
+await p.goto(`http://localhost:${process.env.PV_PORT || 8790}/`);await W(3500);
 await p.click('[data-new="0"]');await p.click(`[data-cls="${cls}"]`);await p.click('[data-start]');await W(2000);
 await ev(()=>window.__pv.G.gotoRegion('campina','way'));await W(1800);
 // visual: equip tiers
