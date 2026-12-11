@@ -9,7 +9,7 @@ const { start } = require('./audit/lib.js');
   await ev(() => { window.__pv.gainXP(2e5); calcStats(); P.hp = P.st.hp; P.inv = 1e9; G.ev = null; G.evT = 1e9; });
 
   /* 1) textos e números fixos */
-  R.textos = await ev(() => ({ cd: SK.investida.cd, inv: SK.investida.desc(1).includes('7 m'), grito: SK.grito.desc(1).includes('Provoca os monstros a até 8 m'),
+  R.textos = await ev(() => ({ cd: SK.investida.cd, inv: SK.investida.desc(1).includes('7 m'), grito: SK.grito.desc(1).includes('Provoca por 3 s os monstros comuns a até 8 m'),
     passiva: CLASSES.esp.passive[1].includes('Vigor: +4 por golpe') && SK.vigor.desc(1).includes('Vigor: +4 por golpe'), des: ATTRS.DES[1].includes('0,25%') && ATTRS.DES[1].includes('0,3%'),
     grow: JSON.stringify(CLASSES.mag.grow) }));
   ok(R.textos.cd === 4 && R.textos.inv && R.textos.grito && R.textos.passiva && R.textos.des, 'textos/recarga: ' + JSON.stringify(R.textos));
@@ -64,23 +64,38 @@ const { start } = require('./audit/lib.js');
       ok(R.parede.anda < 44 && !R.parede.dentro, 'Investida atravessou a parede: ' + JSON.stringify(R.parede));
     } else falhas.push('sem parede para testar a Investida');
 
-    /* 6) Grito provoca: parado a 100 px acorda e vem; parado a 200 px fica; atirador provocado chega perto */
+    /* 6) Grito provoca: parado a 100 px acorda e vem; parado a 200 px fica; atirador provocado continua atirando (auditoria M2);
+          enraizado não anda (auditoria M3) */
     await ev(s => { P.x = s.x; P.y = s.y; P.face = 0; }, spot); await limpa();
     R.grito = await ev(t => {
       G.paused = true;
       const perto = makeMob(t, 1, P.x + 100, P.y, { camp: null }), longe = makeMob(t, 1, P.x - 200, P.y, { camp: null });
       const at = Object.keys(MOBS).find(k => MOBS[k].ai === 'archer' && !MOBS[k].boss), arq = makeMob(at, 5, P.x + 96, P.y + 6, { camp: null });
       for (const m of [perto, longe]) { m.state = 'idle'; m.maxhp = m.hp = 1e6; } arq.state = 'chase'; arq.maxhp = arq.hp = 1e6;
-      CAST.grito(1); window.__g = { perto, longe, arq };
+      const raiz = makeMob(t, 1, P.x, P.y + 100, { camp: null }); raiz.state = 'chase'; raiz.maxhp = raiz.hp = 1e6; raiz.root = 5;
+      window.__tiros = 0; window.__shoot0 = shoot; shoot = function (o) { if (o && o.src === arq) __tiros++; return __shoot0.apply(this, arguments); };
+      CAST.grito(1); window.__g = { perto, longe, arq, raiz }; window.__raiz0 = { x: raiz.x, y: raiz.y };
       const r = { perto: perto.state, tauntPerto: perto.tauntT, longe: longe.state, tauntLonge: longe.tauntT || 0, arq: Math.round(Math.hypot(arq.x - P.x, arq.y - P.y)) };
       G.paused = false; return r;
     }, tipo);
-    await gwait(2);
-    R.grito.arqDepois = await ev(() => Math.round(Math.hypot(__g.arq.x - P.x, __g.arq.y - P.y)));
+    await gwait(1.5);
+    R.grito.raizAndou = await ev(() => Math.round(Math.hypot(__g.raiz.x - __raiz0.x, __g.raiz.y - __raiz0.y)));
+    await gwait(1.5);
+    R.grito.arqTiros = await ev(() => __tiros);
     R.grito.pertoDepois = await ev(() => Math.round(Math.hypot(__g.perto.x - P.x, __g.perto.y - P.y)));
-    await ev(() => { for (const m of Object.values(__g)) despawnMob(m); });
+    await ev(() => { shoot = __shoot0; for (const m of Object.values(__g)) despawnMob(m); });
     ok(R.grito.perto === 'chase' && R.grito.tauntPerto === 3 && R.grito.longe === 'idle' && !R.grito.tauntLonge, 'Grito não provocou certo: ' + JSON.stringify(R.grito));
-    ok(R.grito.arqDepois <= 45 && R.grito.pertoDepois <= 40, 'monstro provocado não veio: ' + JSON.stringify(R.grito));
+    ok(R.grito.pertoDepois <= 40, 'monstro provocado não veio: ' + JSON.stringify(R.grito));
+    ok(R.grito.arqTiros >= 1, 'atirador provocado parou de atirar: ' + JSON.stringify(R.grito));
+    ok(R.grito.raizAndou <= 3, 'monstro enraizado andou com o Grito: ' + JSON.stringify(R.grito));
+
+    /* bruxa comum continua recuando quando o herói chega perto (lugar aberto: 210 px livres a oeste); a Bruxa-Mãe, no 8b, não */
+    R.recuoComum = await ev(s => {
+      G.paused = true; P.x = s.x; P.y = s.y; const b = makeMob('bruxa', 18, P.x - 40, P.y, { camp: null }); b.state = 'chase'; b.cd = 99; b.healCd = 99; b.hp = b.maxhp;
+      const d0 = Math.hypot(P.x - b.x, P.y - b.y);
+      for (let i = 0; i < 30; i++) { b.dp = Math.hypot(P.x - b.x, P.y - b.y); b.ap = Math.atan2(P.y - b.y, P.x - b.x); AI[b.def.ai](b, 1 / 30); }
+      const r = Math.round(Math.hypot(P.x - b.x, P.y - b.y) - d0); despawnMob(b); G.tele.length = 0; G.paused = false; return r;
+    }, spot);
   }
 
   /* 7) vida dos chefes: fator próprio só nos chefes de região; mini-chefes e fragmentos usam a vida sem o fator */
@@ -133,10 +148,10 @@ const { start } = require('./audit/lib.js');
       for (let i = 0; i < 30; i++) { mob.dp = Math.hypot(P.x - mob.x, P.y - mob.y); mob.ap = Math.atan2(P.y - mob.y, P.x - mob.x); AI[mob.def.ai](mob, 1 / 30); }
       return Math.round(Math.hypot(P.x - mob.x, P.y - mob.y) - d0); };
     out.mae = prova(m); m.x = x0; m.y = y0; m.state = st0;
-    const b = makeMob('bruxa', 18, P.x + 60, P.y, { camp: null }); out.comum = prova(b); despawnMob(b);
     G.tele.length = 0; G.paused = false; return out;
   });
-  ok(R.recuo && R.recuo.mae <= 2 && R.recuo.comum >= 10, 'recuo da Bruxa-Mãe / bruxa comum (px que se afastou em 1 s): ' + JSON.stringify(R.recuo));
+  ok(R.recuo && R.recuo.mae <= 2, 'Bruxa-Mãe recuou (px que se afastou em 1 s): ' + JSON.stringify(R.recuo));
+  ok(R.recuoComum >= 10, 'bruxa comum parou de recuar (px em 1 s, lugar aberto da Campina): ' + R.recuoComum);
 
   /* 8c) Senhor das Chamas: os 12 s dividido (imune e invisível) não contam como "sem acertá-lo". Antes, ao se recompor com o herói
         a mais de 15 ladrilhos da casa, voltava na hora com a vida cheia; agora só reinicia se o herói continuar fora 6 s depois */
@@ -154,6 +169,36 @@ const { start } = require('./audit/lib.js');
     return out;
   });
   ok(R.divisao && R.divisao.lastHit === 0 && R.divisao.logo !== 'return' && R.divisao.reinicioS >= 5.9 && R.divisao.reinicioS <= 6.5, 'Senhor das Chamas depois da divisão: ' + JSON.stringify(R.divisao));
+
+  /* 8d) acertar um ajudante do chefe perto da arena conta como lutar com ele (auditoria M1); longe da arena, não */
+  await region('ruinas'); await gwait(.3);
+  R.ajudante = await ev(() => {
+    const b = G.boss; if (!b) return null;
+    G.paused = true; const out = {};
+    const perto = makeMob('esq_arco', 25, b.home.x + 60, b.home.y, { minion: 1, camp: null }), longe = makeMob('esq_arco', 25, b.home.x + 400, b.home.y, { minion: 1, camp: null });
+    for (const m of [perto, longe]) m.maxhp = m.hp = 1e6;
+    b.lastHit = 5; hitMob(perto, 1, 'fis'); out.perto = +b.lastHit.toFixed(2);
+    b.lastHit = 5; hitMob(longe, 1, 'fis'); out.longe = +b.lastHit.toFixed(2);
+    despawnMob(perto); despawnMob(longe); b.lastHit = 99; G.paused = false; return out;
+  });
+  ok(R.ajudante && R.ajudante.perto === 0 && R.ajudante.longe === 5, 'ajudante do chefe e a volta do chefe: ' + JSON.stringify(R.ajudante));
+
+  /* 8e) tiro da Bruxa-Mãe sai na linha avisada, mesmo que o herói ande de lado (auditoria B2) */
+  await region('pantano'); await gwait(.3);
+  R.tiroBruxa = await ev(() => {
+    const m = G.boss; if (!m) return null;
+    G.paused = true; const x0 = m.x, y0 = m.y; m.state = 'chase'; m.cd = 0; m.tpT = 99; m.sumT = 99; m.rainT = 99; m.selfHealCd = 99; m.healCd = 99; m.hp = m.maxhp;
+    P.x = m.x + 90; P.y = m.y; const n0 = G.projs.length; let ang = null, aviso = null;
+    for (let i = 0; i < 90 && ang === null; i++) {
+      m.dp = Math.hypot(P.x - m.x, P.y - m.y); m.ap = Math.atan2(P.y - m.y, P.x - m.x); AI.boss_bruxa(m, 1 / 30);
+      if (m.state === 'wind' && aviso === null) { aviso = m.ap; P.y = m.y + 60; } // ângulo do aviso (linha no chão); depois o herói anda de lado
+      const q = G.projs.slice(n0).find(q => q.src === m); if (q) ang = Math.atan2(q.vy, q.vx);
+    }
+    for (const q of G.projs.slice(n0)) { q.sprite && q.sprite.destroy(); } G.projs.length = n0;
+    m.x = x0; m.y = y0; m.state = 'idle'; G.tele.length = 0; G.paused = false;
+    return { aviso: aviso === null ? null : +aviso.toFixed(2), tiro: ang === null ? null : +ang.toFixed(2) };
+  });
+  ok(R.tiroBruxa && R.tiroBruxa.aviso !== null && R.tiroBruxa.tiro !== null && Math.abs(R.tiroBruxa.tiro - R.tiroBruxa.aviso) < .05, 'tiro da Bruxa-Mãe fora da linha avisada: ' + JSON.stringify(R.tiroBruxa));
 
   /* 9) aviso único: save sem balV mostra a novidade uma vez; save novo não mostra */
   R.aviso = await ev(async () => {
