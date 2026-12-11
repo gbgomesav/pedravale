@@ -3,7 +3,7 @@ const ATLAS = {"cols":64,"tile":16,"count":5394,"offsets":{"T":0,"D":132,"F":264
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = 'c6f62c0d';
+const BUILD = '5925b1b0';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -77,7 +77,7 @@ const EL = { fogo: ['Fogo', '#ff8a3a'], gelo: ['Gelo (água)', '#9fe2ff'], raio:
 
 const CLASSES = {
   esp: { name: 'Guerreiro', sprite: 'D:96', res: 'Vigor', css: '#e0634c', passive: ['Vigor de Batalha', '+20% de vida. Recupera 0,6% da vida por segundo, mesmo em combate, e 2% a cada abate. Recebe 15% menos dano, e mais 6% para cada inimigo colado além do primeiro (até 18%). +25% de dano em chefes. Vigor: +4 por golpe que acerta e +2 por golpe recebido.', 'vida volta em combate'], desc: 'Linha de frente. Muita vida e defesa, golpes em área e investidas. Dano físico.',
-    base: { FOR: 8, INT: 2, DES: 4, VIT: 7, ESP: 3 }, grow: { FOR: 1, VIT: 1 }, atkW: { FOR: 2, DES: .5 }, armor: 'placas',
+    base: { FOR: 8, INT: 2, DES: 4, VIT: 7, ESP: 3 }, grow: { FOR: 1, VIT: 1 }, atkW: { FOR: 2.3, DES: .5 } /* FOR 2 → 2,3: 2º passo do item 3 (Guerreiro com 63% da melhor classe no Deserto; ajuste 11/12/2026) */, armor: 'placas',
     basic: { name: 'Golpe', icon: 'D:104', kind: 'melee', range: 22, cd: .5, mult: 1, dmg: 'fis' },
     slots: ['investida', 'giro', 'grito', 'sismo'], cp: 'vigor', branches: ['Cavaleiro', 'Berserker', 'Comandante'] },
   mag: { name: 'Mago', sprite: 'D:84', res: 'Mana', css: '#8b8cf5', passive: ['Fluxo Arcano', '+30% de regeneração de mana. Barreira Arcana: absorve dano igual a 25% da vida e volta cheia após 5 s sem levar golpe. −15% de dano mágico em chefes.', '+30% de mana e barreira arcana'], desc: 'Magia à distância com fogo, gelo e raio. Pouca vida, muito controle. Dano mágico (ATKM).',
@@ -2278,7 +2278,7 @@ function updatePlayer(dt) {
 const BOSS_RESPAWN = 600000, BOSS_HP = 3.5; // chefe volta em 10 min (antes 4); vida ×3,5 (morriam em segundos)
 /* vida própria de cada chefe de região, sobre o ×3,5 (ajuste 11/12/2026, item 5: lutas de 1,5 a 4 min no Normal com equipamento comum).
    Mini-chefes e caçadas continuam com o teto calculado sem este fator; chefes de masmorra não entram na tabela */
-const BOSS_HPX = { rei_gosma: 1, mae_aranha: 1, golem_antigo: 1, bruxa_mae: 1, lich: 1, ciclope_areias: 1, senhor_chamas: 1 };
+const BOSS_HPX = { rei_gosma: 4.4, mae_aranha: 3.2, golem_antigo: 4.5, bruxa_mae: 3.2, lich: 3.5, ciclope_areias: 1.9, senhor_chamas: 1.2 };
 /* hierarquia de força (ajuste 6/12/2026, item 10): comum < elite < mini-chefe < chefe.
    Antes o ataque do chefe não crescia com o nível (Lich 36 contra esqueleto comum 75) e o mini-chefe das Ruínas tinha 3,3× a vida do Lich. */
 const BOSS_LVL = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25, ciclope_areias: 28, senhor_chamas: 30 };
