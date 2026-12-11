@@ -33,7 +33,12 @@ window.BOT = {
       if (T.color === 0xff8a3a && !T.owner && T.r === 46) continue;
       if (tk && T.kind === 'cone' && T.owner && T.owner.def && !T.owner.def.boss && !T.owner.def.mini) continue;
       const dx = P.x - T.x, dy = P.y - T.y, d = Math.hypot(dx, dy);
-      if (T.kind === 'circle' && d < T.r + 6) return Math.atan2(dy, dx);
+      if (T.kind === 'circle' && d < T.r + 6) {
+        // círculo centrado no próprio herói (pulo do Rei Gosma, chuvas): o ângulo de (0,0) sai sempre "para leste", às vezes contra a parede ou o chefe.
+        // Nas lutas de chefe (window.DODGE_PROJ) foge para longe de quem atacou (ou do alvo), com um desvio sorteado uma vez por aviso.
+        if (d < 6 && window.DODGE_PROJ) { if (T._ea === undefined) { const o = T.owner && T.owner.x !== undefined ? T.owner : this.target; T._ea = (o ? Math.atan2(P.y - o.y, P.x - o.x) : Math.random() * 6.28) + (Math.random() - .5); } return T._ea; }
+        return Math.atan2(dy, dx);
+      }
       if (T.kind === 'cone' && d < T.r + 6) { const a = Math.atan2(dy, dx), da = Math.abs(Math.atan2(Math.sin(a - T.a), Math.cos(a - T.a))); if (da < T.arc + .3) return T.a + Math.PI / 2 * (da > 0 ? 1 : -1); }
       if (T.kind === 'line') { const c = Math.cos(T.a), s = Math.sin(T.a), along = dx * c + dy * s, perp = -dx * s + dy * c; if (along > -6 && along < T.len + 6 && Math.abs(perp) < T.w / 2 + 8) return T.a + Math.PI / 2 * (perp >= 0 ? 1 : -1); }
     }
