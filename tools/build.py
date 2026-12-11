@@ -30,15 +30,16 @@ def copy_assets(out):
     open(f'{out}/game.js', 'w', encoding='utf-8-sig').write(js)  # BOM: acentos certos mesmo se o servidor não mandar o charset
 
 # ---------- artefato ----------
-shutil.rmtree('dist', ignore_errors=True); os.makedirs('dist')
-copy_assets('dist')
-shutil.copy('tools/thumb.png', 'dist/thumb.png')  # imagem do cartão na galeria do Claude
+DIST = os.environ.get('PV_DIST', 'dist')  # pastas de saída: PV_DIST/PV_DOCS permitem gerar um build de teste sem mexer no que está servido
+shutil.rmtree(DIST, ignore_errors=True); os.makedirs(DIST)
+copy_assets(DIST)
+shutil.copy('tools/thumb.png', f'{DIST}/thumb.png')  # imagem do cartão na galeria do Claude
 html = tpl.replace('{{HEAD}}', '<meta charset="utf-8">\n<link rel="artifact-thumbnail" href="thumb.png">\n<meta name="claude:viewport-fit-sides" content="cover">').replace(
     '{{PHASER}}', f'<script src="https://cdn.jsdelivr.net/npm/phaser@{PHASER_VER}/dist/phaser.min.js"></script>').replace('{{PWA}}', '')
-open('dist/index.html', 'w', encoding='utf-8').write(html)
+open(f'{DIST}/index.html', 'w', encoding='utf-8').write(html)
 
 # ---------- site instalável (PWA) ----------
-D = 'docs'
+D = os.environ.get('PV_DOCS', 'docs')
 shutil.rmtree(D, ignore_errors=True); os.makedirs(f'{D}/icons')
 copy_assets(D)
 shutil.copy('tools/phaser.min.js', f'{D}/phaser.min.js')

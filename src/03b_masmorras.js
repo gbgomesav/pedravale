@@ -326,7 +326,7 @@ function dgOpenChest(c) {
     for (const [id, n] of Object.entries(dgMats(randi(3, 5)))) give(id, n);
     give('fragmento_reliquia', H ? 4 : 2);
     if (chance(.25)) { const k = chance(.7) ? `u_${D.boss}_${P.cls}` : `u_${D.boss}_acc`; giveGear(k, 3); got.push(`<b>${GEAR[k].name}</b>`); G.banner('Equipamento único!', GEAR[k].name); }
-    const xp = Math.round(xpNeed(P.lvl) * (H ? .18 : .12)); /* robô 11/12: com 20% o XP/min passava de 2,5× o da caça */ gainXP(xp); got.push(`${fmt(xp)} de XP`);
+    const xp = Math.round(xpNeed(Math.min(P.lvl, dgLvl())) * (H ? .18 : .12)); /* robô 11/12: com 20% o XP/min passava de 2,5× o da caça; nível limitado ao da masmorra (auditoria 11/12: nível 29 na Toca ganhava 7.166 de XP em 75 s) */ gainXP(xp); got.push(`${fmt(xp)} de XP`);
     later(2.7, () => { if (G.dg && !P.dead) G.openPanel('dgend'); }); // depois do letreiro da peça (2,6 s), para não cobrir o painel
   } else {
     R.lastS = Date.now(); for (const [id, n] of Object.entries(dgMats(randi(2, 3)))) give(id, n); give(randomGem(0), 1);

@@ -14,6 +14,14 @@ window.BOT = {
     this.lastHp = P.hp; this.on = true; clearInterval(this.iv);
     this.iv = setInterval(() => { try { this.tick(); } catch (e) { S.err = String(e && e.stack || e); } }, 33);
   },
+  navTo(tx, ty) { // caminho a pé (ladrilhos) até (tx, ty): direção do próximo passo
+    const M = G.map, gx = Math.floor(tx / 16), gy = Math.floor((ty - 4) / 16), k = gx + ',' + gy;
+    if (!this.nav || this.nav.k !== k || this.nav.map !== M || G.time - this.nav.t > .8) this.nav = { k, map: M, t: G.time, D: bfs(gx, gy) };
+    const D = this.nav.D, i = Math.floor((P.y - 4) / 16) * M.w + Math.floor(P.x / 16); let best = -1, bd = D[i] >= 0 ? D[i] : 1e9;
+    for (const j of [i - 1, i + 1, i - M.w, i + M.w]) if (j >= 0 && j < D.length && D[j] >= 0 && D[j] < bd) { bd = D[j]; best = j; }
+    if (best < 0) return Math.atan2(ty - P.y, tx - P.x);
+    return Math.atan2(Math.floor(best / M.w) * 16 + 12 - P.y, (best % M.w) * 16 + 8 - P.x);
+  },
   stop() { this.on = false; clearInterval(this.iv); G.joy.x = G.joy.y = 0; G.atkHeld = false; return this.stats; },
   inTele() {
     for (const T of G.tele) {
@@ -61,6 +69,7 @@ window.BOT = {
     this.chk = (this.chk || 0) + .033;
     if (this.chk > 1) { this.chk = 0; const mv = Math.hypot(P.x - S.lastPos[0], P.y - S.lastPos[1]); S.lastPos = [P.x, P.y]; if (mv < 3 && (G.joy.x || G.joy.y)) { S.stuckT++; this.unstick = .6; this.ua = Math.atan2(t.y - P.y, t.x - P.x) + (Math.random() < .5 ? 1.6 : -1.6); return; } }
     const cls = P.cls, rng = cls === 'esp' ? o.minRange : (o.keep || 90);
+    if (typeof bfs === 'function' && !los(P.x, P.y - 6, t.x, t.y - 6) && bd > 30 + t.r) { const na = this.navTo(t.x, t.y); G.joy.x = Math.cos(na); G.joy.y = Math.sin(na); G.atkHeld = false; return; } // sem linha de visão: contorna a parede pelo caminho a pé
     const a = Math.atan2(t.y - P.y, t.x - P.x);
     if (cls === 'esp') { if (bd > rng + t.r) { G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); } else { G.joy.x = G.joy.y = 0; } }
     else { if (bd > rng + 25) { G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); } else if (bd < rng - 35) { G.joy.x = -Math.cos(a); G.joy.y = -Math.sin(a); } else { G.joy.x = G.joy.y = 0; } }

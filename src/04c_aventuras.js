@@ -116,15 +116,28 @@ function encSpawn(cx, cy, n, o = {}) { // n monstros da região entre 6 e 9 ladr
 }
 function encClear(id, flee) { for (const mb of G.mobs) if (!mb.dead && mb.encId === id) { if (flee) { fxPlay('smoke', mb.x, mb.y - 8); despawnMob(mb); } else { mb.encId = null; mb.encGo = null; } } }
 const encAlive = id => G.mobs.filter(mb => !mb.dead && mb.encId === id).length;
+/* monstro do encontro perdido longe do herói (sem levar golpe e sem atacar o cavalo/totem): foge depois de 10 s, para a missão não travar */
+function encStray(id, dt) {
+  for (const mb of G.mobs) if (!mb.dead && mb.encId === id) {
+    mb.strayC = (mb.strayC || 0) + dt; if (mb.strayC < 2) continue; mb.strayC = 0;
+    const O = mb.encGo, lost = mb.lastHit > 6 && Math.hypot(mb.x - P.x, mb.y - P.y) > 220 && !(O && Math.hypot(mb.x - O.x, mb.y - O.y) < 40);
+    mb.strayT = lost ? (mb.strayT || 0) + 2 : 0;
+    if (mb.strayT >= 10) { fxPlay('smoke', mb.x, mb.y - 8); floatText(mb.x, mb.y - 16, 'Fugiu!', '#c0cbdc', .9); despawnMob(mb); }
+  }
+}
+function encNearest(id, label) { // seta para o monstro do encontro mais perto, se estiver fora da tela
+  let b = null, bd = 1e9; for (const mb of G.mobs) if (!mb.dead && mb.encId === id) { const d = Math.hypot(mb.x - P.x, mb.y - P.y); if (d < bd) { bd = d; b = mb; } }
+  return b && bd > 150 ? { x: b.x, y: b.y, label } : null;
+}
 /* chamado por updateMob: monstro de encontro vai atrás do cavalo de carga, do totem ou da criança quando o herói não está perto dele */
 function encLure(m, dt) {
   const O = m.encGo; if (!O || O.dead || m.state === 'wind' || m.state === 'hidden' || m.state === 'return') return false;
-  if (m.dp < 64 || P.dead) return false; // herói perto: luta normal
+  if (m.dp < 96 || P.dead || Math.hypot(P.x - O.x, P.y - O.y) < 128) return false; // herói perto do monstro ou do cavalo/totem/menino: luta normal (robô 11/12: o Mago luta a ~115 px e o cavalo morria)
   if (m.state === 'idle') m.state = 'chase';
   const d = Math.hypot(O.x - m.x, O.y - m.y);
   if (d > 16 + m.r) { moveMob(m, O.x, O.y, mobSpd(m), dt, 12); return true; }
   m.encCd = (m.encCd || 0) - dt; m.ma = Math.atan2(O.y - m.y, O.x - m.x);
-  if (m.encCd <= 0) { m.encCd = 1.2; O.hp = Math.max(0, O.hp - (m.elite ? 7 : 4)); O.minHp = Math.min(O.minHp ?? 100, O.hp); O.hitT = .25; burst(O.x, O.y - 10, 0xff6a5a, 5, 40, 30); if (!O.warnT || G.time > O.warnT) { O.warnT = G.time + 4; floatText(O.x, O.y - 26, `${O.name} sob ataque!`, '#ff8a7a', .9); } }
+  if (m.encCd <= 0) { m.encCd = 1.2; O.hp = Math.max(0, O.hp - (m.elite ? 4 : 2)); /* robô 11/12: com 3 o Mago perdia a escolta do deserto (nv 25) lutando com monstros comuns */ O.minHp = Math.min(O.minHp ?? 100, O.hp); O.hitT = .25; burst(O.x, O.y - 10, 0xff6a5a, 5, 40, 30); if (!O.warnT || G.time > O.warnT) { O.warnT = G.time + 4; floatText(O.x, O.y - 26, `${O.name} sob ataque!`, '#ff8a7a', .9); } }
   return true;
 }
 /* pessoas e objetos do encontro (sprites do pacote, sem colisão: andam pelo caminho calculado) */
@@ -185,6 +198,8 @@ function encStart(of) {
   const E = G.enc = { id: 'e' + Math.random().toString(36).slice(2, 7), k: of.k, of, src: of.src, t: 0, par: ENC[of.k].par, reg: G.map.id, label: of.label, hp0: P.hp };
   ENC_RUN[of.k].start(E, s); sfx('quest');
 }
+/* medalha: 3 Ouro, 2 Prata, 1 Bronze. Defesa e caravana têm duração fixa: o tempo não conta (antes nunca davam Ouro, porque o fim vem um instante depois do par) */
+function encMedal(k, t, par, low) { const fixed = k === 'defesa' || k === 'caravana'; return (fixed || t <= par) && !low ? 3 : (fixed || t <= par * 1.5) ? 2 : 1; }
 function encEnd(ok, why) {
   const E = G.enc; if (!E) return; G.enc = null;
   ENC_RUN[E.k].end && ENC_RUN[E.k].end(E);
@@ -193,7 +208,7 @@ function encEnd(ok, why) {
   encClear(E.id, ok);
   if (!ok) { G.toast(why || 'Não deu certo. Fale de novo para tentar outra vez (sem penalidade).', 3500); sfx('close'); later(1, offerProps); return; }
   const prot = E.obj ? E.obj.minHp ?? 100 : null, low = prot !== null ? prot < 50 : (E.minHero || 1) < .25;
-  const med = E.t <= E.par && !low ? 3 : E.t <= E.par * 1.5 ? 2 : 1, got = [];
+  const med = encMedal(E.k, E.t, E.par, low), got = [];
   medalPay(med, E.reg, got);
   if (E.src.q) { const a = P.quests.active[E.src.q], q = questDef(E.src.q); if (a && q) { a.p[E.src.i] = q.obj[E.src.i].n; G.toast(`${q.title}: objetivo concluído! Volte para ${NPCS[q.giver].name}.`, 3500); } }
   questProgress('enc', `${E.k}:${E.reg}`, 1); P.encDone[E.k] = (P.encDone[E.k] || 0) + 1; // contratos e diárias do mesmo tipo e região
@@ -218,11 +233,11 @@ const ENC_RUN = {
       G.banner('Escolta', 'Fique perto do mercador. Se ele parar, é emboscada!');
     },
     tick(E, dt) {
-      const N = E.npc, O = E.obj, alive = encAlive(E.id), dh = Math.hypot(P.x - N.x, P.y - N.y);
+      encStray(E.id, dt); const N = E.npc, O = E.obj, alive = encAlive(E.id), dh = Math.hypot(P.x - N.x, P.y - N.y);
       if (O.hp <= 0) return encEnd(false, 'O cavalo de carga fugiu assustado! Fale com o mercador para tentar de novo.');
       if (E.ai < E.amb.length && E.pi / E.path.length >= E.amb[E.ai]) { // emboscada à frente
         const p = E.path[Math.min(E.path.length - 1, E.pi + 4)]; encSpawn(p.x, p.y, 3 + E.ai + (P.diff === 'pesadelo' ? 1 : 0), { id: E.id, go: O, dmin: 70, dmax: 110, elite: E.ai === 2 });
-        E.ai++; G.toast('Emboscada! Acerte os monstros para tirá-los do cavalo de carga.', 3000); sfx('roar');
+        E.ai++; G.toast('Emboscada! Fique perto do cavalo de carga: os monstros vêm atrás de você.', 3000); sfx('roar');
       }
       let moving = false;
       if (!alive && dh < 110) { const p = E.path[E.pi]; if (p && actorTo(N, p.x, p.y, P.st.spd * .7, dt)) E.pi++; moving = true; }
@@ -231,17 +246,17 @@ const ENC_RUN = {
       if (O.hitT > 0) { O.hitT -= dt; N.cart.setTint(0xff8a8a); } else N.cart.clearTint();
       if (E.pi >= E.path.length) return encEnd(true);
       E.hud = { t: 'Escolta', bar: O.hp / O.maxhp, txt: alive ? `Emboscada! ${alive} monstro(s)` : moving ? 'A caminho' : 'Esperando você' };
-      E.goal = alive ? null : { x: E.dest.x, y: E.dest.y, label: 'Destino' };
+      E.goal = alive ? encNearest(E.id, 'Emboscada') : { x: E.dest.x, y: E.dest.y, label: 'Destino' };
     }
   },
   defesa: {
     start(E, s) {
       E.obj = { x: s.x, y: s.y + 2, hp: 100, maxhp: 100, name: 'O totem' }; E.sprs = [propSpr('ND:28', s.x, s.y + 4, 2)]; E.dur = 75; E.wave = 0;
-      G.banner('Defesa', 'Proteja o totem por 75 segundos: 3 ondas de monstros.');
+      G.banner('Defesa', 'Proteja o totem por 75 segundos (3 ondas). Fique perto dele.');
     },
     tick(E, dt) {
-      const O = E.obj; if (O.hp <= 0) return encEnd(false, 'O totem quebrou! Toque nele de novo para recomeçar.');
-      if (E.wave < 3 && E.t >= E.wave * 25) { encSpawn(O.x, O.y, 3 + E.wave + (P.diff === 'pesadelo' ? 1 : 0), { id: E.id, go: O, dmin: 130, dmax: 175, elite: E.wave === 2 }); E.wave++; G.toast(E.wave === 1 ? 'Onda 1 de 3! Acerte os monstros para tirá-los do totem.' : `Onda ${E.wave} de 3!`, E.wave === 1 ? 3000 : 2000); sfx('roar'); }
+      encStray(E.id, dt); const O = E.obj; if (O.hp <= 0) return encEnd(false, 'O totem quebrou! Toque nele de novo para recomeçar.');
+      if (E.wave < 3 && E.t >= E.wave * 25) { encSpawn(O.x, O.y, 3 + E.wave + (P.diff === 'pesadelo' ? 1 : 0), { id: E.id, go: O, dmin: 130, dmax: 175, elite: E.wave === 2 }); E.wave++; G.toast(E.wave === 1 ? 'Onda 1 de 3! Fique perto do totem: os monstros vêm atrás de você.' : `Onda ${E.wave} de 3!`, E.wave === 1 ? 3000 : 2000); sfx('roar'); }
       E.sprs[0].setTint(O.hitT > 0 ? 0xff8a8a : 0xffffff); if (O.hitT > 0) O.hitT -= dt;
       if (E.t >= E.dur) return encEnd(true);
       const left = Math.ceil(E.dur - E.t); E.hud = { t: 'Defesa do totem', bar: O.hp / O.maxhp, txt: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} · onda ${E.wave}/3` };
@@ -303,7 +318,7 @@ const ENC_RUN = {
       else if (d > 22) actorTo(C, P.x - Math.cos(P.face) * 12, P.y - Math.sin(P.face) * 8, P.st.spd * 1.05, dt); else animate(C.s, C.d, false);
       O.x = C.x; O.y = C.y; if (O.hitT > 0) { O.hitT -= dt; C.s.setTint(0xff8a8a); } else C.s.clearTint();
       const left = Math.hypot(E.dest.x - C.x, E.dest.y - C.y);
-      if (!E.amb && left < E.d0 * .55) { E.amb = 1; encSpawn(C.x, C.y, 3 + (P.diff === 'pesadelo' ? 1 : 0), { id: E.id, go: O, dmin: 100, dmax: 140 }); G.toast('Monstros! Acerte-os para afastá-los do menino.', 3000); sfx('roar'); }
+      if (!E.amb && left < E.d0 * .55) { E.amb = 1; encSpawn(C.x, C.y, 3 + (P.diff === 'pesadelo' ? 1 : 0), { id: E.id, go: O, dmin: 100, dmax: 140 }); G.toast('Monstros! Fique perto do menino: eles vêm atrás de você.', 3000); sfx('roar'); }
       if (left < 26) return encEnd(true);
       E.hud = { t: 'Resgate', bar: O.hp / O.maxhp, txt: `Pedra-guia a ${Math.round(left / 16)} passos` }; E.goal = { x: E.dest.x, y: E.dest.y, label: 'Pedra-guia' };
     }
@@ -323,7 +338,7 @@ function spawnNamed(type, lvl, x, y, name, o = {}) {
 const EVENTS = {
   invasao: { name: 'Invasão', sub: 'Monstros montaram acampamento: vença 3 ondas em 90 s.', par: 70 },
   caravana: { name: 'Caravana atacada', sub: 'Defenda o mercador e o cavalo de carga por 60 s.', par: 60 },
-  guaxinim: { name: 'Guaxinim Dourado', sub: 'Acerte o guaxinim 5 vezes em 40 s. Pegue os sacos que ele deixa cair!', par: 40 },
+  guaxinim: { name: 'Guaxinim Dourado', sub: 'Acerte o guaxinim 5 vezes em 40 s: cada acerto derruba um saco de tesouro.', par: 40 },
   meteoros: { name: 'Chuva de meteoros', sub: 'Recolha 5 fragmentos antes de esfriarem. Fuja dos círculos!', par: 30 }
 };
 function evCan() { return combatMap() && !G.enc && !G.ev && !P.dead && !G.changing && !(G.boss && !G.boss.dead && G.boss.state !== 'idle' && G.boss.state !== 'return' && G.boss.dp < 320); }
@@ -343,15 +358,15 @@ function evEnd(ok) {
   encClear(V.id, ok);
   if (!V.on) { G.toast('O evento acabou antes de você chegar.'); return; }
   if (!ok) { G.toast(`${EVENTS[V.k].name}: não deu desta vez.`, 3000); return; }
-  const med = V.t <= EVENTS[V.k].par && (V.minHp ?? 100) >= 50 ? 3 : 2, got = [], xp = Math.round(xpNeed(P.lvl) * (V.k === 'invasao' ? .06 : .045));
-  giveList([[(REG_MAT[V.reg] || REG_MAT.campina)[0], med >= 3 ? 2 : 1]], got); if (chance(.25)) giveList([[randomGem(advTier(P.lvl)), 1]], got); // gemas: só 25% (meta: no máximo +30% de gemas por hora)
+  const med = Math.max(2, encMedal(V.k, V.t, EVENTS[V.k].par, (V.minHp ?? 100) < 50)), got = [], xp = Math.round(xpNeed(P.lvl) * (V.k === 'invasao' ? .06 : .045));
+  giveList([[(REG_MAT[V.reg] || REG_MAT.campina)[0], med >= 3 ? 2 : 1]], got); if (chance(.1)) giveList([[randomGem(advTier(P.lvl)), 1]], got); // gemas: só 10% (meta: no máximo ~+30% de gemas por hora; auditoria 11/12 mediu ~1 gema por guaxinim com 15%)
   const mk = marksAdd(V.k === 'invasao' ? 8 : 6); P.evWins++;
   G.banner(`${EVENTS[V.k].name}: vitória! (${DG_MEDAL[med]})`, `+${fmt(xp)} XP${mk ? ` · +${mk} Marcas` : ''}${got.length ? ' · ' + got.join(' · ') : ''}`); sfx('questDone'); gainXP(xp); G.save(true);
 }
 const EV_RUN = {
   invasao(V, dt) {
     if (V.wave === undefined) { V.wave = 0; }
-    const alive = encAlive(V.id);
+    encStray(V.id, dt); const alive = encAlive(V.id);
     if (!alive && V.wave < 3) { encSpawn(V.x, V.y, 4 + V.wave + (P.diff === 'pesadelo' ? 1 : 0), { id: V.id, dmin: 20, dmax: 60, elite: V.wave === 2 }); V.wave++; G.toast(`Onda ${V.wave} de 3!`, 1800); sfx('roar'); }
     else if (!alive && V.wave >= 3) return evEnd(true);
     if (V.t > 90) return evEnd(false);
@@ -366,11 +381,12 @@ const EV_RUN = {
     V.hud = { t: 'Caravana', bar: O.hp / O.maxhp, txt: `Aguente mais ${Math.ceil(60 - V.t)} s` };
   },
   guaxinim(V, dt) {
-    if (!V.gold) { V.gold = makeMob('guaxinim_dourado', P.lvl, V.x, V.y, { camp: null, minion: 1 }); V.gold.encId = V.id; V.gold.hp = V.gold.maxhp = 5; V.bags = []; V.bagT = 2; G.named = V.gold; }
-    const g = V.gold; if (g.dead) { V.gotIt = 1; return evEnd(true); }
-    g.dots = []; V.bagT -= dt;
-    if (V.bagT <= 0) { V.bagT = 4; const s = propSpr('i_Bag', g.x, g.y + 2, 1); V.bags.push({ x: g.x, y: g.y, spr: s }); }
-    for (const b of V.bags) if (!b.got && Math.hypot(P.x - b.x, P.y - b.y) < 16) { b.got = 1; b.spr.destroy(); const [k] = REG_MAT[V.reg] || REG_MAT.campina; const it = chance(.6) ? k : randomGem(0); addItem(it, 1, 1); G.pop(`Saco: +1 ${ITEMS[it].name}`, '#fee761'); sfx('coins'); V.got++; }
+    if (!V.gold) { V.gold = makeMob('guaxinim_dourado', P.lvl, V.x, V.y, { camp: null, minion: 1 }); V.gold.encId = V.id; V.gold.hp = V.gold.maxhp = 5; V.bags = []; G.named = V.gold; }
+    const g = V.gold, bag = b => { b.got = 1; if (b.spr) b.spr.destroy(); const [k] = REG_MAT[V.reg] || REG_MAT.campina; const it = chance(.9) ? k : randomGem(0); addItem(it, 1, 1); G.pop(`Saco: +1 ${ITEMS[it].name}`, '#fee761'); sfx('coins'); V.got++; };
+    g.dots = []; if (V.hp0 === undefined) V.hp0 = 5;
+    while (V.hp0 > Math.max(0, g.hp)) { V.hp0--; const bx = g.x + rand(-8, 8), by = g.y + rand(-4, 6); V.bags.push({ x: bx, y: by, spr: propSpr('i_Bag', bx, by + 2, 1) }); } // cada acerto derruba 1 saco (no máximo 5)
+    if (g.dead) { for (const b of V.bags) if (!b.got) bag(b); V.gotIt = 1; return evEnd(true); } // pegou o guaxinim: os sacos que ficaram no chão vêm junto
+    for (const b of V.bags) if (!b.got && Math.hypot(P.x - b.x, P.y - b.y) < 16) bag(b);
     if (V.t > 40) { fxPlay('smoke', g.x, g.y - 8); despawnMob(g); G.toast('O Guaxinim Dourado fugiu!'); return evEnd(false); }
     V.hud = { t: 'Guaxinim Dourado', bar: g.hp / 5, txt: `${5 - g.hp}/5 acertos · ${Math.ceil(40 - V.t)} s` };
   },
@@ -444,10 +460,11 @@ bus.on('kill', m => {
 });
 
 /* ---------- loja de Marcas (Caçadora Vera): gemas, Pedra de Proteção, receitas raras e poções; nunca equipamento ---------- */
-const MARK_SHOP = [['gema_rubi_0', 15], ['gema_safira_0', 15], ['gema_esmeralda_0', 15], ['gema_topazio_0', 15], ['gema_ametista_0', 15],
-  ['gema_rubi_1', 40], ['gema_safira_1', 40], ['gema_esmeralda_1', 40], ['gema_topazio_1', 40], ['gema_ametista_1', 40], ['pedra_protecao', 30], ['pocao_maior', 3]]; // teto de 60 Marcas/dia = no máximo 4 gemas simples por dia
+const MARK_SHOP = [['gema_rubi_0', 20], ['gema_safira_0', 20], ['gema_esmeralda_0', 20], ['gema_topazio_0', 20], ['gema_ametista_0', 20],
+  ['gema_rubi_1', 55], ['gema_safira_1', 55], ['gema_esmeralda_1', 55], ['gema_topazio_1', 55], ['gema_ametista_1', 55], ['pedra_protecao', 30], ['pocao_maior', 3]]; // teto de 60 Marcas/dia = no máximo 3 gemas simples por dia
 const MARK_REC = { mingau_cristal: 20, ensopado_pantano: 25, infusao_lunar: 25, banquete: 45 };
-function markBuy(k, p, rec) {
+function markBuy(k, _p, rec) { // o preço vem da tabela, não do botão
+  const p = rec ? MARK_REC[k] : (MARK_SHOP.find(x => x[0] === k) || [])[1]; if (!p) return;
   if (P.marks < p) return G.toast('Marcas insuficientes.');
   if (rec) { if (P.known.includes(k)) return; P.marks -= p; P.known.push(k); G.toast(`Aprendeu: ${DISHES[k].name}`); sfx('mastery'); }
   else { P.marks -= p; addItem(k, 1, 1); G.toast(`Comprou: ${ITEMS[k].name}`); sfx('coins'); }
@@ -591,7 +608,7 @@ const WORLD = { vila: [13, 89], campina: [37, 89], bosque: [37, 67], mina: [13, 
 const WORLD_LINKS = [['vila', 'campina'], ['campina', 'bosque'], ['bosque', 'mina'], ['bosque', 'pantano'], ['pantano', 'ruinas'], ['ruinas', 'deserto'], ['deserto', 'vulcao']];
 function worldTab() {
   const here = G.map.dg ? DUNGEONS[G.map.dg].from : G.map.id;
-  let h = '<p class="note">Toque numa região com pedra-guia ativada para viajar. Os pontos marcam masmorras e chefes.</p><div class="world"><img src="assets/mundo.png" alt="Mapa-múndi"><svg viewBox="0 0 100 100" preserveAspectRatio="none">';
+  let h = '<div class="world"><img src="assets/mundo.png" alt="Mapa-múndi"><svg viewBox="0 0 100 100" preserveAspectRatio="none">';
   for (const [a, b] of WORLD_LINKS) { const [x1, y1] = WORLD[a], [x2, y2] = WORLD[b]; h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }
   h += '</svg>';
   for (const [k, [x, y]] of Object.entries(WORLD)) {
@@ -601,7 +618,7 @@ function worldTab() {
       + `<small>${k === 'vila' ? 'segura' : `nv ${R.lv[0]}–${R.lv[1]}`}${k === here ? ' · você' : ''}</small>`
       + `<span class="wmk">${on ? '<i class="w-way" title="Pedra-guia">◆</i>' : ''}${boss ? `<i class="${bd ? 'w-ok' : 'w-boss'}" title="Chefe">${bd ? '✓' : '☠'}</i>` : ''}${dg ? `<i class="${dr && dr.n ? 'w-ok' : 'w-dg'}" title="${esc(DUNGEONS[dg[0]].name)}">${dr && dr.n ? '▣' : '▢'}</i>` : ''}</span></button>`;
   }
-  h += '</div><p class="note">◆ pedra-guia ativada · ☠ chefe ainda vivo · ✓ chefe vencido · ▢ masmorra · ▣ masmorra vencida.</p>';
+  h += '</div><p class="note">Toque numa região com pedra-guia ativada para viajar. ◆ pedra-guia ativada · ☠ chefe ainda vivo · ✓ chefe vencido · ▢ masmorra · ▣ masmorra vencida.</p>'; // instrução embaixo: no celular deitado o mapa cabe inteiro na tela
   const dl = Object.entries(DUNGEONS).map(([k, D]) => { const r = P.dg[k] || {}; return `<div class="obj">${r.n ? '▣' : '▢'} ${esc(D.name)} · ${esc(REGIONS[D.from].name)} · nv ${D.lv[0]}–${D.lv[1]}${r.n ? ` · vitórias ${r.n}${r.medal ? ` · ${DG_MEDAL[r.medal]}` : ''}` : r.seen ? ' · encontrada' : ''}</div>`; }).join('');
   return h + '<h3>Masmorras</h3>' + dl;
 }

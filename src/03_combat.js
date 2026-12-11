@@ -603,6 +603,20 @@ function moveMob(m, tx, ty, spd, dt, stop = 0) {
   }
   m.moving = true; m.ma = Math.atan2(dy, dx); return false;
 }
+/* sem linha de visão: segue o caminho a pé até o herói (mapa de distâncias a partir do herói, refeito a cada 0,5 s e usado por todos) */
+function heroDist() {
+  const tx = Math.floor(P.x / 16), ty = Math.floor((P.y - 4) / 16), H = G.hd;
+  if (!H || H.map !== G.map || ((H.tx !== tx || H.ty !== ty) && G.time - H.t > .5)) G.hd = { map: G.map, tx, ty, t: G.time, D: bfs(tx, ty) };
+  return G.hd.D;
+}
+function navMob(m, spd, dt, stop) {
+  if (m.def.fly) return moveMob(m, P.x, P.y, spd, dt, stop);
+  const M = G.map, D = heroDist(), i = Math.floor((m.y - 4) / 16) * M.w + Math.floor(m.x / 16);
+  let best = -1, bd = D[i] >= 0 ? D[i] : 1e9;
+  for (const j of [i - 1, i + 1, i - M.w, i + M.w]) if (j >= 0 && j < D.length && D[j] >= 0 && D[j] < bd) { bd = D[j]; best = j; }
+  if (best < 0) return moveMob(m, P.x, P.y, spd, dt, stop);
+  moveMob(m, (best % M.w) * 16 + 8, Math.floor(best / M.w) * 16 + 12, spd, dt, 0); return false;
+}
 function mobSpd(m) { return m.def.spd * (m.slow > 0 ? (rankOf('coracao') ? .35 : .5) : 1) * (m.lsT > 0 ? m.lsF : 1) * (m.weakT > 0 ? 1 : 1) * (m.spdMul || 1) * (m.buff > 0 ? 1.3 : 1) * (m.enraged ? 1.3 : 1); }
 function cancelWind(m) {
   m.state = 'chase'; m.cd = Math.max(m.cd, m.def.cd * .8); m.lungeNext = 0;
@@ -749,8 +763,8 @@ const AI = {
   archer(m, dt) {
     if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 8, a: m.wa, speed: 200, range: 160, owner: 'm', fx: 'p_arrow', tint: 0xd0d0d0, src: m, mult: 1, dtype: 'fis' }); sfx('bow', .5); } return; }
     if (m.dp < 60) moveMob(m, m.x - Math.cos(m.ap) * 50, m.y - Math.sin(m.ap) * 50, mobSpd(m), dt);
+    else if (!los(m.x, m.y - 6, P.x, P.y - 6)) navMob(m, mobSpd(m), dt, 40); // sem linha de visão (atrás de coluna ou parede): vem pelo caminho a pé em vez de ficar preso na parede
     else if (m.dp > 125) moveMob(m, P.x, P.y, mobSpd(m), dt, 110);
-    else if (!los(m.x, m.y - 6, P.x, P.y - 6)) moveMob(m, P.x, P.y, mobSpd(m), dt, 40); // sem linha de visão (atrás de coluna ou parede): chega mais perto em vez de ficar parado
     else if (m.cd <= 0) { m.wa = m.ap; windup(m, .55, 'line', { a: m.wa, len: 150, w: 6 }); }
   },
   phase(m, dt) {
@@ -764,8 +778,8 @@ const AI = {
     const n = m.def.fan || 1, Fx = m.def.fanFx || {};
     if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd * (m.enraged ? .75 : 1); for (let i = 0; i < n; i++) shoot({ x: m.x, y: m.y - 8, a: m.wa + (i - (n - 1) / 2) * .26, speed: 150, range: m.def.rng + 40, owner: 'm', fx: Fx.fx || 'p_energy', tint: Fx.tint, scale: Fx.scale || .7, glow: Fx.glow, src: m, mult: n > 1 ? .7 : 1, dtype: m.def.dmg || 'fis' }); sfx(Fx.fx === 'p_fire' ? 'fire' : 'cast', .45); } return; }
     if (m.dp < 55) moveMob(m, m.x - Math.cos(m.ap) * 40, m.y - Math.sin(m.ap) * 40, mobSpd(m), dt);
+    else if (!los(m.x, m.y - 6, P.x, P.y - 6)) navMob(m, mobSpd(m), dt, 40); // sem linha de visão: vem pelo caminho a pé
     else if (m.dp > m.def.rng) moveMob(m, P.x, P.y, mobSpd(m), dt, m.def.rng - 10);
-    else if (!los(m.x, m.y - 6, P.x, P.y - 6)) moveMob(m, P.x, P.y, mobSpd(m), dt, 40); // sem linha de visão: chega mais perto
     else if (m.cd <= 0) {
       m.wa = m.ap; const len = Math.min(m.dp + 20, m.def.rng + 30), col = Fx.col || 0xe84537;
       if (n > 1) windup(m, m.def.wind, 'cone', { a: m.wa, arc: (n - 1) / 2 * .26 + .08, r: len, color: col }); else windup(m, m.def.wind, 'line', { a: m.wa, len, w: 8, color: col });
@@ -1067,7 +1081,7 @@ function updateMob(m, dt) {
     const leash = m.def.boss && m.lastHit > 6 && Math.hypot(P.x - m.home.x, P.y - m.home.y) > 15 * 16; // chefe só reinicia se o herói sair da arena e ficar 6 s sem acertá-lo (antes o arqueiro que recuava atirando fazia o chefe voltar com a vida cheia)
     /* comuns e elites: sem limite de distância e sem cura (ajuste 6/12/2026, item 6). Se o herói fugir para além de 20 tiles, o monstro para onde está, com a vida que tem, e passa a vagar ali.
        Mini-chefe nunca desiste da perseguição (decisão do dono, 6/12/2026) */
-    if (!m.def.boss && !m.def.mini && m.state === 'chase' && !safe && m.dp > 20 * 16) { m.state = 'idle'; m.channel = 0; m.home = { x: m.x, y: m.y }; m.wp = null; m.wt = rand(2, 5); }
+    if (!m.def.boss && !m.def.mini && !m.encId && m.state === 'chase' && !safe && m.dp > 20 * 16) { /* monstro de encontro não desiste (senão a escolta travava esperando por ele) */ m.state = 'idle'; m.channel = 0; m.home = { x: m.x, y: m.y }; m.wp = null; m.wt = rand(2, 5); }
     if (m.state === 'idle') {
       m.wt -= dt; if (m.wt <= 0) { m.wp = { x: m.home.x + rand(-30, 30), y: m.home.y + rand(-24, 24) }; m.wt = rand(2, 5); }
       if (m.wp && !m.def.static && moveMob(m, m.wp.x, m.wp.y, mobSpd(m) * .35, dt, 2)) m.wp = null;

@@ -38,6 +38,14 @@ muda o resultado. Acrescente linhas novas com data quando o dono aprovar, recusa
 - Quer magias que mudam de visual conforme a maestria. — fala (6/12)
 - Som importa: reclamou de não ter nem música nem efeitos no iPhone. — fala
 
+## Como decide (10/12/2026)
+- "Você é o especialista, eu só quero jogar": delega as escolhas de projeto e quer receber o jogo pronto para jogar,
+  sem precisar decidir detalhes. Autorizou implementar todas as recomendações de uma vez ("Está autorizado"). — fala
+- Consequência para propostas: decisões de rotina viram suposição declarada e seguem a recomendação; perguntar só o que
+  muda o jogo de verdade (economia, regras já decididas). — inferência
+- Quer mais conteúdo e mais motivos para voltar (mapas, chefes, masmorras, conjuntos que combinam, missões variadas). — fala
+- Item com nome bobo incomoda ("cajado de gosma"); mochila cheia de drop inútil incomoda. — fala
+
 ## Ainda não sabemos (perguntar quando o item depender disso)
 - Se prefere combate mais rápido (ação) ou mais tático (posicionamento, telegrafias).
 - Quanto tempo dura uma sessão típica de jogo do dono (minutos no celular ou horas no PC).

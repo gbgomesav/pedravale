@@ -153,7 +153,8 @@ const { start } = require('./audit/lib.js');
     const s0 = await ev(() => ({ ouro: P.gold, xp: P.xp, lvl: P.lvl, marcas: P.marks, vit: P.evWins }));
     if (k === 'invasao') { await gwait(1); E.musica = await ev(() => G.musKey); for (let i = 0; i < 4 && (await ev(() => !!G.ev)); i++) { await killEnc(); await gwait(.5); } }
     if (k === 'caravana') { await ev(() => { G.ev.t = 59.5; }); await gwait(.8); }
-    if (k === 'guaxinim') { await gwait(.3); E.hits = await ev(() => { const g = G.ev && G.ev.gold; if (!g) return -1; let n = 0; while (!g.dead && n < 10) { hitMob(g, 50, 'fis', null, { flat: 9999 }); n++; } return n; }); await gwait(.3); ok(E.hits === 5, 'Guaxinim Dourado não morreu com 5 acertos: ' + E.hits); }
+    if (k === 'guaxinim') { await gwait(.3); const b0 = await ev(() => Object.values(P.bag).reduce((a, b) => a + b, 0)); E.hits = await ev(() => { const g = G.ev && G.ev.gold; if (!g) return -1; let n = 0; while (!g.dead && n < 10) { hitMob(g, 50, 'fis', null, { flat: 9999 }); n++; } return n; }); await gwait(.3); ok(E.hits === 5, 'Guaxinim Dourado não morreu com 5 acertos: ' + E.hits);
+      E.itens = (await ev(() => Object.values(P.bag).reduce((a, b) => a + b, 0))) - b0; ok(E.itens >= 6, 'Guaxinim: 5 sacos + prêmio deviam dar 6+ itens, deu ' + E.itens); }
     if (k === 'meteoros') { await gwait(4); E.cairam = await ev(() => G.ev && G.ev.frags.length); await ev(() => { G.ev.got = 5; }); await gwait(.4); }
     E.fim = await ev(() => !!G.ev); E.ban = await lastBan();
     const s1 = await ev(() => ({ ouro: P.gold, xp: P.xp, lvl: P.lvl, marcas: P.marks, vit: P.evWins }));

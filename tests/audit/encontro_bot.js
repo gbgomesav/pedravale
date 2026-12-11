@@ -24,6 +24,7 @@ const CASOS = { escolta: ['s_otto1', 'campina'], escolta2: ['s_otto2', 'deserto'
     window.ENCLOG = null; const e0 = encEnd;
     encEnd = (ok, why) => { const E = G.enc; if (E) window.ENCLOG = { ok, why: why || '', t: Math.round(E.t), par: E.par, minObj: E.obj ? Math.round(E.obj.minHp ?? 100) : null, minHero: Math.round((E.minHero ?? 1) * 100) }; return e0(ok, why); };
     window.__ban = []; const b = G.banner; G.banner = (a, s) => { window.__ban.push(a + ' | ' + s); return b(a, s); };
+    window.DANO = []; const l0 = encLure; encLure = (m, dt) => { const O = m.encGo, h0 = O && O.hp, r = l0(m, dt); if (O && O.hp < h0 && window.DANO.length < 60) window.DANO.push({ t: Math.round(G.enc ? G.enc.t : -1), tipo: m.type, elite: !!m.elite, st: m.state, dMob: Math.round(m.dp), dHeroiObj: Math.round(Math.hypot(P.x - O.x, P.y - O.y)), hp: O.hp }); return r; }; // quem bate no objeto e onde o herói estava
   }, [+L, +pots]);
   await ev(id => { delete P.quests.done[id]; P.quests.active[id] = { p: questDef(id).obj.map(() => 0), diff: P.diff }; }, qid);
   await g.region(reg, 'way'); await g.gwait(.6);
@@ -34,11 +35,13 @@ const CASOS = { escolta: ['s_otto1', 'campina'], escolta2: ['s_otto2', 'deserto'
   if (ini !== k) { console.log('FALHA: o encontro não começou:', ini); await g.close(); process.exit(1); }
   const plano = await ev(() => ({ par: G.enc.par, caminho: G.enc.path ? G.enc.path.length : 0, P: { lvl: P.lvl, hp: Math.round(P.st.hp), atk: Math.round(P.st.atk), atkm: Math.round(P.st.atkm), def: Math.round(P.st.def), spd: Math.round(P.st.spd) } }));
   console.log('PLANO', cls, tipo, reg, diff, 'L' + L, JSON.stringify(plano));
-  await ev(() => BOT.start({
+  const guarda = (process.env.ESTRATEGIA || (tipo === 'defesa' ? 'guarda' : 'caca')) === 'guarda'; // guarda: luta perto do totem (como um jogador faria); caca: corre atrás de cada monstro
+  console.log('ESTRATEGIA', guarda ? 'guarda' : 'caca');
+  await ev(g => BOT.start({
     radius: 420, potAt: .35,
-    focus: m => (G.enc && m.encId === G.enc.id) || (m.state !== 'idle' && m.state !== 'return' && Math.hypot(m.x - P.x, m.y - P.y) < 90),
+    focus: m => { const E = G.enc, near = m.state !== 'idle' && m.state !== 'return' && Math.hypot(m.x - P.x, m.y - P.y) < 90; if (!E || m.encId !== E.id) return near; if (!g || !E.obj) return true; return near || Math.hypot(m.x - E.obj.x, m.y - E.obj.y) < 120; },
     idle: () => { const E = G.enc; if (!E) return null; return E.k === 'escolta' ? { x: E.npc.x, y: E.npc.y + 4, r: 36 } : { x: E.obj.x, y: E.obj.y + 14, r: 30 }; }
-  }));
+  }), guarda);
   let fim = null;
   for (let n = 0; n < 1400; n++) { // até ~11 min de jogo
     await g.gwait(.5);
@@ -51,6 +54,7 @@ const CASOS = { escolta: ['s_otto1', 'campina'], escolta2: ['s_otto2', 'deserto'
   const med = (R.banner.match(/Medalha: (\w+)/) || [])[1] || (fim && fim.dead ? 'caiu' : 'nenhuma');
   const out = { classe: cls, tipo, nivel: +L, dif: diff, ok: !!(R.log && R.log.ok), medalha: med, tempo: R.log ? R.log.t : null, par: plano.par, menorObjeto: R.log ? R.log.minObj : null, menorHeroi: R.log ? R.log.minHero : null, caiu: !!(fim && fim.dead), pocoes: st.pots, dano: Math.round(st.dmgTaken), abates: st.kills, xp: R.xp, preso: st.stuckT, motivo: R.log ? R.log.why : '' };
   console.log('RESULTADO', JSON.stringify(out));
+  if (process.env.DIAG) console.log('DANO_NO_OBJETO', JSON.stringify(await ev(() => window.DANO)));
   const errs = await ev(() => G.errReport ? G.errReport() : []); if (st.err) console.log('ERRO DO ROBÔ', st.err);
   if (errs.length || g.logs.some(l => l.startsWith('pageerror'))) console.log('ERROS', JSON.stringify(errs).slice(0, 600), g.logs.filter(l => l.startsWith('pageerror')).slice(0, 3).join(' | '));
   await g.close();

@@ -488,3 +488,23 @@ São **18 itens** em 4 fases (A: arrumar o que existe · B: mundo maior · C: ma
 | D6 | Ouro | **(a)** masmorras e eventos sem ouro; ouro vem de missões, contratos (inclusive "conclua a masmorra") e Quadro de Caçadas · (b) o baú da masmorra dá um pouco de ouro (muda a regra "ouro só de missões") |
 | D7 | Eventos de mapa | **(a)** 1 a cada 8–12 min na região onde você está · (b) a cada 4–6 min · (c) desligados |
 | D8 | Nível das peças de conjunto novas | **(a)** acompanham o seu nível (não ficam velhas) · (b) nível fixo, como os equipamentos de hoje |
+
+## Implementação (10–11/12/2026)
+
+Todas as fases (A, B, C e D) foram implementadas. A fase A foi publicada em 10/12; B, C e D saem juntas, depois da auditoria independente (a publicação fase a fase atrasou porque as fases B–D foram testadas juntas).
+
+### Desvios conscientes (o que mudou em relação à proposta, e por quê)
+- **Masmorras:** lanternas no lugar de alavancas e colunas no lugar de estátuas (eram as peças do pacote que liam melhor no celular); baú do chefe dá **12% (Normal) / 18% (Heroico)** do XP do nível, não 20%/30% (robô: com 20% o XP/min passava de 2,5× o de caçar); **3 ondas** nas salas de desafio no Normal; XP do Guaxinim-Rei cortado pela metade (Toca rendia 1,5–2,9× a caça).
+- **Quadro de Caçadas** ficou com a **Vera** (caçadora que já existia), não com NPC nova; as caçadas renovam à **meia-noite local**, as diárias continuam no horário UTC.
+- **Arqueóloga Lia** (NPC nova na vila) cuida das masmorras e do mapa-múndi.
+- **"+50% de XP da primeira vez"** vale uma vez por missão secundária.
+- **Escolta:** o mercador leva um **cavalo de carga** do pacote (a carroça desenhada em 2× parecia um armário); todos os textos dizem "cavalo de carga".
+- **Gemas (meta de no máximo +30% por hora):** eventos dão gema só com **10%** de chance; o Guaxinim Dourado derruba **1 saco por acerto** (no máximo 5; 10% de chance de gema por saco — com 15% a auditoria mediu ~1 gema por guaxinim), antes era um saco a cada 4 s e deixar o guaxinim vivo rendia mais; loja de Marcas: gema simples **20**, gema lapidada **55** (teto de 60 Marcas/dia = no máximo 3 gemas simples/dia).
+- **Encontros (achados do robô que joga escolta e defesa):** monstro de encontro que você acerta larga o cavalo/totem/menino e vem atrás de você; o monstro deixa o objeto em paz se o herói estiver a menos de 96 px dele **ou** a menos de 128 px do cavalo/totem/menino (antes: 64 px do monstro); dano no objeto 2 (elite 4; antes 4/7); os avisos dizem "Fique perto do…"; monstro de encontro não desiste da perseguição, e se ficar perdido longe do herói por 10 s, foge (a escolta travava esperando por ele); a seta aponta para quem sobrou da emboscada.
+- **Monstros à distância** sem linha de visão agora seguem o caminho a pé até o herói, contornando paredes (o robô Arqueiro ficava parado numa sala do Templo, com o esqueleto arqueiro preso do outro lado da parede).
+- **Mapa-múndi:** a nota de uso foi para baixo do mapa, junto da legenda, e o mapa limita a largura pela altura da tela (no iPhone deitado aparecia cortado embaixo).
+- **Correção encontrada pelo caminho:** desde a fase B o mini-chefe não dava gema nem pedra de proteção (um comentário engoliu o código); voltou.
+- **Busca de lugar das missões** olha todos os ladrilhos da faixa (antes sorteava 900 pontos e às vezes a missão dos braseiros não começava na mina).
+
+### Fora do escopo, anotado para depois
+- Classes nos chefes e masmorras: o Arqueiro mata chefes de masmorra 2 a 4× mais rápido; o Mago caiu 6 vezes e não venceu o chefe do Ninho do Tengu no robô (nível 29, equipamento comum).
