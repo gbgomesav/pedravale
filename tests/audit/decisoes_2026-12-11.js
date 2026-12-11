@@ -1,4 +1,4 @@
-// Conferência das decisões aceitas pelo dono em 11/12/2026 (P1, P2, P3, P4, D6), direto no jogo.
+// Conferência das decisões aceitas pelo dono em 11/12/2026 (P1, P2, P3, P4, D6 e, depois, P6), direto no jogo.
 // uso: PV_PORT=8790 node decisoes_2026-12-11.js   (imprime OK/FALHA por item e grava capturas em shots/)
 const { start } = require('./lib');
 const res = []; const ok = (k, cond, info) => { res.push([k, !!cond, info]); console.log((cond ? 'OK    ' : 'FALHA ') + k + (info !== undefined ? ' · ' + JSON.stringify(info) : '')); };
@@ -35,6 +35,8 @@ async function arena(g, reg, dx = 110) { // herói perto do chefe, comuns em vol
     ok('P2 cone com 3 bolas na fase 2', r.ph >= 1 && ns.length >= 1 && ns.every(n => n === 3) && arcs.every(a => a === 'arco 0.34'), { fase: r.ph + 1, bolasPorDisparo: ns, avisos: arcs.slice(0, 3) });
     const lv = []; for (let i = 0; i < r.lava.length; i += 2) lv.push(r.lava[i]); const gaps = lv.slice(1).map((t, i) => +(t - lv[i]).toFixed(1));
     ok('P2 lava a cada 12 s', gaps.length >= 1 && gaps.every(x => x >= 11.8 && x <= 12.4), { lava: r.lava, intervalos: gaps });
+    const st = await g.ev(() => ({ defv: G.boss.defv, res: G.boss.res, dado: MOBS.senhor_chamas.def }));
+    ok('P6 Senhor das Chamas com defesa física 50 e resistência mágica 24', st.defv === 50 && st.res === 24 && st.dado === 50, st);
     await g.close();
   }
   /* ---------- P3: Rei Gosma (círculo do pouso visível até o impacto) ---------- */

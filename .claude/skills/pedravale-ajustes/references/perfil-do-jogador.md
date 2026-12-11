@@ -53,7 +53,11 @@ muda o resultado. Acrescente linhas novas com data quando o dono aprovar, recusa
 - Não respondeu qual classe mais joga. — fato
 - Respondeu às 8 decisões de resultado com "Aceito as recomendadas" (11/12/2026): aceitou avisos mais claros nos chefes
   (poças da Mãe-Aranha, pouso do Rei Gosma) e lutas mais longas em troca de menos quedas. Decisões de equilíbrio com
-  números medidos e uma opção recomendada funcionam bem com ele. — fala/inferência
+  números medidos e uma opção recomendada funcionam bem com o dono. — fala/inferência
+- Respondeu "aceito tudo" às propostas P6 e P7 (11/12/2026): mais defesa física no Senhor das Chamas, para o Guerreiro e
+  o Arqueiro não vencerem em menos de 1 min, e o Mago deixado como está, caindo às vezes no chefe final com equipamento
+  comum (8 vitórias em 10). — fala. Leitura: aceita um chefe final duro para a classe mais frágil, desde que medido e
+  explicado. — inferência
 
 ## Ainda não sabemos (perguntar quando o item depender disso)
 - Se prefere combate mais rápido (ação) ou mais tático (posicionamento, telegrafias).

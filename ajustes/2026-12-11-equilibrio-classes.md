@@ -710,3 +710,27 @@ Pela regra aprovada, no chefe final eu mostro o motivo medido e proponho, sem me
 **Como responder:** "ok" aceita as duas recomendadas (P6 a, P7 a). Ou responda só o que quiser mudar, por exemplo "P6 b".
 
 **Não dá para conferir daqui:** como os avisos novos aparecem e se sentem no iPhone, no toque. O robô é um jogador aproximado: desvia pior que uma pessoa em umas coisas e melhor em outras, e cada luta varia bastante. Por isso uso várias lutas por classe e digo quantas foram.
+
+### Decisões P6 e P7 (11/12/2026)
+
+**Resposta do dono:** "aceito tudo" (P6 a, P7 a).
+
+| Decisão | Escolha | O que muda no jogo |
+|---|---|---|
+| P6. Defesa do Senhor das Chamas | (a) | defesa física de 12 para 50 (`MOBS.senhor_chamas.def`); a resistência mágica continua 24, então o Mago não muda. Os fragmentos da fase 3 (Chamas) não mudam |
+| P7. Mago no Senhor das Chamas | (a) | nada: o Mago fica como está |
+
+**Conferência (build `pedravale2-1710339a3b`):**
+- Teste das decisões com a conferência da P6: **14 de 14 OK** (o chefe nasce com defesa 50 e resistência 24).
+- Regressão: **7 de 7 testes passaram**. Foram as decisões, a troca de mapas, todos os monstros, o artefato, a fase B (Senhor das Chamas e Cratera), as correções e o equilíbrio de 11/12. Escolhi o conjunto pelo tamanho da mudança: um número de um chefe.
+
+**Senhor das Chamas no Normal com a P6** (nível 30, equipamento comum, 5 poções; tempo até vencer em s · poções):
+
+| Classe | Antes da P6 | Experimento (defesa 50) | Com a P6 no jogo |
+|---|---|---|---|
+| Guerreiro | 50, 59 e 69 · 0 | 70 e 87 · 0 | 73 e 79 · 0 |
+| Arqueiro | 64, 76 e 96 · 0, 2 e 4 | 77, 88 e 134 · 0, 1 e 4 | 84 e 104 · 0 e 3 |
+| Mago | 4 vitórias em 6 (129 a 143 s) | não muda | não muda (P7; não medi de novo, porque todo o dano dele é mágico) |
+
+- Nenhuma luta do Guerreiro ou do Arqueiro ficou abaixo de 1 min (9 lutas, todas vencidas). A classe do meio passou de 76 s para ~88 s (o Arqueiro).
+- Continua fora da meta, como você aceitou na P7: o Mago cai em ~2 de 10 lutas com equipamento comum. Também fica fora: a classe do meio segue abaixo de 2 min, e o Arqueiro usou 4 poções em 1 de 5 lutas.
