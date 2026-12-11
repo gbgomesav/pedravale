@@ -408,10 +408,10 @@ function pQuests() {
   let h = P.pend && P.pend.length ? `<div class="row">${btn(`Escolher recompensa (${P.pend.length})`, 'data-fn="pend"')}</div>` : '';
   const act = Object.keys(P.quests.active);
   h += '<h3>Em andamento</h3>' + (act.length ? '' : '<p class="note">Nenhuma missão ativa. Procure NPCs com "!" na vila.</p>');
-  for (const id of act) { const q = questDef(id), a = P.quests.active[id]; h += `<div class="card">${ic(NPCS[q.giver].spr, 'big')}<div class="cb"><h4><span class="stars">${stars(questStars(q))}</span> ${esc(q.title)}${q.ch ? ` <span class="tag">Cap. ${q.ch}</span>` : ''}</h4><div class="meta">${esc(NPCS[q.giver].name)} · ${questRewTxt(q, a)}</div>${q.obj.map((o, i) => `<div class="obj${a.p[i] >= o.n ? ' ok' : ''}">${a.p[i] >= o.n ? '✔' : '•'} ${esc(o.label)} ${a.p[i]}/${o.n}</div>`).join('')}<div class="sts small">Recompensa: ${(qp => `${fmt(qp.xp)} XP · ${fmt(qp.gold)} ouro`)(questPay(q, a))}${q.rew.items ? ' · itens' : ''}</div></div></div>`; }
-  h += '<h3>Contratos ativos</h3>' + (P.contracts.active.length ? P.contracts.active.map(c => { const p = contractPay(c); return `<div class="obj${c.prog >= c.n ? ' ok' : ''}">• ${esc(c.label)} ${c.prog}/${c.n} · ${fmt(p.xp)} XP · ${p.gold} ouro</div>`; }).join('') : '<p class="note">Pegue contratos no quadro do Guarda Rui.</p>');
+  for (const id of act) { const q = questDef(id), a = P.quests.active[id]; h += `<div class="card">${ic(NPCS[q.giver].spr, 'big')}<div class="cb"><h4><span class="stars">${stars(questStars(q))}</span> ${esc(q.title)}${q.ch ? ` <span class="tag">Cap. ${q.ch}</span>` : ''}${recTag(bossRecLvl(q))}</h4><div class="meta">${esc(NPCS[q.giver].name)} · ${questRewTxt(q, a)}</div>${q.obj.map((o, i) => `<div class="obj${a.p[i] >= o.n ? ' ok' : ''}">${a.p[i] >= o.n ? '✔' : '•'} ${esc(o.label)} ${a.p[i]}/${o.n}</div>`).join('')}<div class="sts small">Recompensa: ${(qp => `${fmt(qp.xp)} XP · ${fmt(qp.gold)} ouro`)(questPay(q, a))}${q.rew.items ? ' · itens' : ''}</div></div></div>`; }
+  h += '<h3>Contratos ativos</h3>' + (P.contracts.active.length ? P.contracts.active.map(c => { const p = contractPay(c); return `<div class="obj${c.prog >= c.n ? ' ok' : ''}">• ${esc(c.label)} ${c.prog}/${c.n} · ${fmt(p.xp)} XP · ${p.gold} ouro${recTag(contractRecLvl(c))}</div>`; }).join('') : '<p class="note">Pegue contratos no quadro do Guarda Rui.</p>');
   const avail = QUESTS.filter(q => questAvailable(q));
-  h += '<h3>Disponíveis</h3>' + (avail.length ? avail.map(q => `<div class="obj">${q.lvl && q.lvl > P.lvl ? '🔒' : '!'} ${esc(q.title)} · ${esc(NPCS[q.giver].name)}${q.lvl && q.lvl > P.lvl ? ` (nível ${q.lvl})` : ''}</div>`).join('') : '<p class="note">Nada novo por enquanto.</p>');
+  h += '<h3>Disponíveis</h3>' + (avail.length ? avail.map(q => `<div class="obj">${q.lvl && q.lvl > P.lvl ? '🔒' : '!'} ${esc(q.title)} · ${esc(NPCS[q.giver].name)}${q.lvl && q.lvl > P.lvl ? ` (nível ${q.lvl})` : ''}${recTag(bossRecLvl(q))}</div>`).join('') : '<p class="note">Nada novo por enquanto.</p>');
   h += `<h3>Concluídas: ${Object.keys(P.quests.done).length} de ${QUESTS.length}</h3>`;
   $('pBody').innerHTML = h;
 }
@@ -497,10 +497,10 @@ function pContracts() {
   const rw = c => { const p = contractPay(c); return `${fmt(p.xp)} XP · ${p.gold} ouro · +${c.rep} reputação${Object.keys(c.items || {}).map(k => ' · ' + ITEMS[k].name).join('')}${c.setPiece ? ' · peça de conjunto' : ''}`; }, sh = c => `<span class="stars">${stars(c.stars || 1)}</span> `;
   for (const c of P.daily.list) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ${c.prog}/${c.n}</h4><div class="meta">${rw(c)}</div><div class="row">${c.claimed ? '<span class="note">Entregue</span>' : btn('Receber', `data-claimd="${c.id}"`, '', c.prog < c.n)}</div></div></div>`;
   h += `</div><h3>Ativos (${C.active.length}/3)</h3><div class="cards">`;
-  for (const c of C.active) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ${c.prog}/${c.n}</h4><div class="meta">${rw(c)}</div><div class="row">${btn('Receber', `data-claim="${c.id}"`, '', c.prog < c.n)}${btn('Desistir', `data-drop="${c.id}"`, 'ghost')}</div></div></div>`;
+  for (const c of C.active) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ${c.prog}/${c.n}${recTag(contractRecLvl(c))}</h4><div class="meta">${rw(c)}</div><div class="row">${btn('Receber', `data-claim="${c.id}"`, '', c.prog < c.n)}${btn('Desistir', `data-drop="${c.id}"`, 'ghost')}</div></div></div>`;
   if (!C.active.length) h += '<p class="note">Nenhum contrato ativo.</p>';
   h += `</div><h3>Oferecidos · renovam em ${mins} min</h3><div class="cards">`;
-  for (const c of C.offers) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ×${c.n}</h4><div class="meta">${rw(c)}</div><div class="row">${btn('Aceitar', `data-acc="${c.id}"`, '', C.active.length >= 3)}</div></div></div>`;
+  for (const c of C.offers) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ×${c.n}${recTag(contractRecLvl(c))}</h4><div class="meta">${rw(c)}</div><div class="row">${btn('Aceitar', `data-acc="${c.id}"`, '', C.active.length >= 3)}</div></div></div>`;
   h += '</div>'; $('pBody').innerHTML = h;
 }
 function pShop() {

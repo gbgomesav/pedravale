@@ -9,6 +9,8 @@ Suposição registrada: "tudo" inclui a sugestão extra do Grito de Guerra (atra
 
 **Implementada e publicada em 11/12/2026** (build `pedravale2-8d7dc9e953`). Resultados, desvios e decisões novas na **seção 8**.
 
+**Decisões da seção 8 respondidas em 11/12/2026:** o dono respondeu "Aceito as recomendadas" (P1 a, P2 a, D3 a, D4 a, D5 a, D6 a, P3 a, P4 a). Aplicação e medições na **seção 9**.
+
 A rodada anterior de equilíbrio (`2026-12-10-equilibrio-classes.md`) mediu só o nível 1, na Campina. As três classes ficaram próximas:
 Guerreiro 459, Mago 428 e Arqueiro 497 XP/min. Esta rodada mede do nível 10 ao 30, onde a diferença aparece.
 
@@ -608,3 +610,20 @@ Cada defeito abaixo fazia uma classe parecer pior do que é. Todos foram corrigi
 - **P5. Guerreiro em mapas abertos (Deserto):** o problema é a caminhada entre os grupos, não o dano. A Força 2,3 não mudou a caça de forma mensurável. Sugestão para outra rodada: um passo de corrida no Vigor, ou a Investida com recarga menor fora de combate.
 
 **Como responder:** "ok" aceita todas as opções recomendadas (P1 a, P2 a, D3 a, D4 a, D5 a, D6 a, P3 a, P4 a). Ou responda só o que quiser mudar, por exemplo "D4 b, P4 b".
+
+## 9. Decisões aplicadas (11/12/2026)
+
+**Resposta do dono (11/12/2026):** "Aceito as recomendadas".
+
+| Decisão | Escolha | O que muda no jogo |
+|---|---|---|
+| P1. Mãe-Aranha | (a) | aviso de 0,8 s (círculo verde) antes de cada poça de veneno; vida ×4,0 (antes ×3,2) |
+| P2. Senhor das Chamas | (a) | fases 2 e 3: cone de 3 bolas de fogo (antes 5) e lava a cada 12 s (antes 9) |
+| D3. Chefes no Difícil e no Pesadelo | (a) | nada no código: a vida nova continua em todas as dificuldades; medir de novo depois do P1 |
+| D4. Barreira do Mago | (a) | nada: continua em 25% |
+| D5. Ataque do Arqueiro | (a) | nada: a Destreza continua dando 2 de ataque ao Arqueiro |
+| D6. Missões de chefe | (a) | nível recomendado (o nível do chefe) na missão, no painel de missões e no contrato de chefe; não bloqueia |
+| P3. Rei Gosma | (a) | o círculo do pouso fica visível até o impacto |
+| P4. Mira do Guerreiro e do Arqueiro | (a) | a mira automática ignora o Espectro intangível quando há outro alvo |
+
+P5 (Guerreiro em mapas abertos) era sugestão para outra rodada, sem opção recomendada: continua pendente.

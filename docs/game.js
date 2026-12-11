@@ -3,7 +3,7 @@ const ATLAS = {"cols":64,"tile":16,"count":5394,"offsets":{"T":0,"D":132,"F":264
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = '157ccaca';
+const BUILD = '38b56266';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -1989,6 +1989,7 @@ function hitMob(m, mult, type, el, o = {}) {
 /* alvo automático: perto, de preferência à frente e com linha de visão (não mira atrás de paredes) */
 function nearestMob(range, from = P, skip) {
   let best = null, bs = 1e9; const aim = from === P ? aimDir() : null, v = from === P && G.scene ? G.scene.cameras.main.worldView : null;
+  const fis = from === P && P.cls !== 'mag'; // Guerreiro e Arqueiro: golpe físico não fere monstro intangível (Espectro)
   for (const m of G.mobs) {
     if (m.dead || m.untargetable || m.hidden || (skip && skip.has(m))) continue;
     if (v && (m.x < v.x + 4 || m.x > v.right - 4 || m.y < v.y + 8 || m.y > v.bottom + 4)) continue; // só alvos visíveis na tela
@@ -1997,6 +1998,7 @@ function nearestMob(range, from = P, skip) {
     if (aim !== null) { const a = Math.atan2(m.y - from.y, m.x - from.x); sc += 34 * (1 - Math.cos(a - aim)); }
     if (!los(from.x, from.y - 6, m.x, m.y - 6)) sc += 400;
     if (m.def.ai === 'totem') sc -= 30;
+    if (fis && m.intangible) sc += 1e5; // só mira nele se não houver outro alvo (decisão P4, 11/12/2026)
     if (sc < bs) { bs = sc; best = m; }
   }
   return best;
@@ -2279,7 +2281,7 @@ function updatePlayer(dt) {
 const BOSS_RESPAWN = 600000, BOSS_HP = 3.5; // chefe volta em 10 min (antes 4); vida ×3,5 (morriam em segundos)
 /* vida própria de cada chefe de região, sobre o ×3,5 (ajuste 11/12/2026, item 5: lutas de 1,5 a 4 min no Normal com equipamento comum).
    Mini-chefes e caçadas continuam com o teto calculado sem este fator; chefes de masmorra não entram na tabela */
-const BOSS_HPX = { rei_gosma: 4.4, mae_aranha: 3.2, golem_antigo: 4.5, bruxa_mae: 3.8, lich: 3.5, ciclope_areias: 1.9, senhor_chamas: 1.2 };
+const BOSS_HPX = { rei_gosma: 4.4, mae_aranha: 4.0 /* ×3,2 até a decisão P1 (11/12/2026): com o aviso nas poças a luta ficaria abaixo de 1 min */, golem_antigo: 4.5, bruxa_mae: 3.8, lich: 3.5, ciclope_areias: 1.9, senhor_chamas: 1.2 };
 /* hierarquia de força (ajuste 6/12/2026, item 10): comum < elite < mini-chefe < chefe.
    Antes o ataque do chefe não crescia com o nível (Lich 36 contra esqueleto comum 75) e o mini-chefe das Ruínas tinha 3,3× a vida do Lich. */
 const BOSS_LVL = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25, ciclope_areias: 28, senhor_chamas: 30 };
@@ -2645,8 +2647,8 @@ Object.assign(AI, {
     m.rainT = (m.rainT === undefined ? 6 : m.rainT) - dt;
     if (m.rainT <= 0 && m.state === 'chase') { m.rainT = ph === 2 ? 6 : 9; rainCircles(5 + ph * 2, 14, 0x69ffd4, 1.1, .9, () => applyP('slow', 2)); sfx('splash'); }
     if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'hop'; m.t = .5; m.hfrom = { x: m.x, y: m.y }; bossPose(m.sprite, 'jump', 500); } return; }
-    if (m.state === 'hop') { m.t -= dt; const f = 1 - m.t / .5; m.x = lerp(m.hfrom.x, m.tx, f); m.y = lerp(m.hfrom.y, m.ty, f); m.zoff = Math.sin(f * Math.PI) * 30; if (m.t <= 0) { m.zoff = 0; m.state = 'chase'; m.cd = ph === 2 ? 1 : 1.6; if (Math.hypot(P.x - m.x, P.y - m.y) < 40) hurtPlayer(m, 1.5, 'fis'); ringFx(m.x, m.y, 40, 0x69ffd4); G.shake = .35; burst(m.x, m.y, 0x69ffd4, 16, 80, 40); sfx('boom'); } return; }
-    if (m.cd <= 0) { m.tx = P.x; m.ty = P.y; windup(m, ph === 2 ? .7 : .95, 'circle', { x: m.tx, y: m.ty, r: 40 }); }
+    if (m.state === 'hop') { m.t -= dt; const f = 1 - m.t / .5; m.x = lerp(m.hfrom.x, m.tx, f); m.y = lerp(m.hfrom.y, m.ty, f); m.zoff = Math.sin(f * Math.PI) * 30; if (m.t <= 0) { m.zoff = 0; m.state = 'chase'; m.cd = ph === 2 ? 1 : 1.6; if (m.tk) { m.tk.cancel = 1; m.tk = null; } if (Math.hypot(P.x - m.x, P.y - m.y) < 40) hurtPlayer(m, 1.5, 'fis'); ringFx(m.x, m.y, 40, 0x69ffd4); G.shake = .35; burst(m.x, m.y, 0x69ffd4, 16, 80, 40); sfx('boom'); } return; }
+    if (m.cd <= 0) { m.tx = P.x; m.ty = P.y; const T = windup(m, ph === 2 ? .7 : .95, 'circle', { x: m.tx, y: m.ty, r: 40 }); T.life += .5; T.tick = T => { if (m.state === 'hop' && T.life - T.t < .05) T.life = T.t + .05; }; } // o círculo fica até o pouso; antes sumia no começo do pulo, 0,5 s antes do impacto (decisão P3, 11/12/2026)
     else moveMob(m, P.x, P.y, mobSpd(m) * .6, dt, 30);
   },
   boss_aranha(m, dt) {
@@ -2654,7 +2656,7 @@ Object.assign(AI, {
     m.sumT = (m.sumT === undefined ? 8 : m.sumT) - dt;
     if (m.sumT <= 0) { m.sumT = ph ? 11 : 15; for (let i = 0; i < 2 + ph; i++) { const s = makeMob('aranha', 10, m.x + rand(-30, 30), m.y + rand(-20, 20), { minion: 1, scale: .75 }); s.state = 'chase'; } floatText(m.x, m.y - m.h, 'Filhotes!', '#d176d0'); }
     m.poolT = (m.poolT === undefined ? 5 : m.poolT) - dt;
-    if (m.poolT <= 0) { m.poolT = 7; rainCircles(3 + ph, 20, 0x9be15d, 1, .5, null, 60); for (let i = 0; i < 2; i++) area({ x: P.x + rand(-40, 40), y: P.y + rand(-30, 30), r: 22, life: 6, color: 0x9be15d, owner: 'm', poison: m.atk * .15, dmg: m.atk * .15 }); }
+    if (m.poolT <= 0) { m.poolT = 7; rainCircles(3 + ph, 20, 0x9be15d, 1, .5, null, 60); for (let i = 0; i < 2; i++) { const x = P.x + rand(-40, 40), y = P.y + rand(-30, 30); tele('circle', { x, y, r: 22, life: .8, color: 0x9be15d, owner: m, done: () => area({ x, y, r: 22, life: 6, color: 0x9be15d, owner: 'm', poison: m.atk * .15, dmg: m.atk * .15 }) }); } } // poças de veneno com aviso de 0,8 s; antes surgiam embaixo do herói sem aviso e eram 68% a 95% do dano que o Mago recebia (decisão P1, 11/12/2026)
     if (m.state === 'web') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; const n = ph ? 5 : 3; for (let i = 0; i < n; i++) { const a = m.wa + (i - (n - 1) / 2) * .28; shoot({ x: m.x, y: m.y - 10, a, speed: 160, range: 170, owner: 'm', icon: 'teia', scale: .8, src: m, mult: .6, dtype: 'fis', onHitP: () => { applyP('root', 1.5); } }); } } return; }
     if (m.cd <= 0 && m.dp > 30) { m.state = 'web'; m.t = .6; m.wa = m.ap; m.tk = tele('cone', { x: m.x, y: m.y, a: m.wa, arc: ph ? .7 : .45, r: 150, life: .6, color: 0xe4edf9, owner: m }); return; }
     MELEE(m, dt, 34);
@@ -2735,15 +2737,15 @@ Object.assign(AI, {
     if (m.ringT <= 0 && m.state === 'chase') { m.ringT = ph === 2 ? 7 : 10; const x = m.x, y = m.y; let hit = 0; tele('ring', { x, y, r0: 10, r1: 170, w: 8, life: 2.2, color: 0xff7a3a, tick: T => { if (!hit && T.cur && Math.abs(Math.hypot(P.x - x, P.y - y) - T.cur) < 7 && P.inv <= 0) { hit = 1; hurtPlayer(m, 1.2, 'mag'); } } }); sfx('boom', .6); }
     if (ph >= 1) { // fase 2: poças de lava que crescem e 2 Chamas Vivas
       m.lavaT = (m.lavaT === undefined ? 1 : m.lavaT) - dt;
-      if (m.lavaT <= 0) { m.lavaT = 9; for (let i = 0; i < 2; i++) { const x = P.x + rand(-50, 50), y = P.y + rand(-40, 40); tele('circle', { x, y, r: 14, life: 1, color: 0xff5a2a, done: () => { const A = area({ x, y, r: 10, rMax: 34, grow: 5, life: 12, color: 0xff5a2a, owner: 'm', dmg: m.atk * .25, burn: m.atk * .1, tick: .5 }); A.lavaOf = m; } }); } }
+      if (m.lavaT <= 0) { m.lavaT = 12; /* antes 9 s (decisão P2, 11/12/2026) */ for (let i = 0; i < 2; i++) { const x = P.x + rand(-50, 50), y = P.y + rand(-40, 40); tele('circle', { x, y, r: 14, life: 1, color: 0xff5a2a, done: () => { const A = area({ x, y, r: 10, rMax: 34, grow: 5, life: 12, color: 0xff5a2a, owner: 'm', dmg: m.atk * .25, burn: m.atk * .1, tick: .5 }); A.lavaOf = m; } }); } }
       m.chT = (m.chT === undefined ? 2 : m.chT) - dt;
       if (m.chT <= 0) { m.chT = 18; const alive = G.mobs.filter(o => !o.dead && o.minion && o.type === 'chama' && !o.fragOf).length; if (alive < 2) { summonAround(m, 'chama', 2 - alive, 28, 50); floatText(m.x, m.y - m.h, 'Chamas, a mim!', '#ff9a4a'); } }
     }
     if (ph === 2) { m.splitT = (m.splitT === undefined ? 2 : m.splitT) - dt; if (m.splitT <= 0 && m.state === 'chase') { m.splitT = 30; flameSplit(m); return; } } // fase 3: divisão
-    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd * (ph ? .8 : 1); const n = ph ? 5 : 3; for (let i = 0; i < n; i++) shoot({ x: m.x, y: m.y - 20, a: m.wa + (i - (n - 1) / 2) * .24, speed: 150, range: 210, owner: 'm', fx: 'p_fire', scale: .9, glow: 1, src: m, mult: .8, dtype: 'mag' }); sfx('fire', .6); } return; }
+    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd * (ph ? .8 : 1); const n = 3; /* 3 bolas em todas as fases; nas fases 2 e 3 eram 5 e o Mago caía em 4 de 7 lutas (decisão P2, 11/12/2026) */ for (let i = 0; i < n; i++) shoot({ x: m.x, y: m.y - 20, a: m.wa + (i - (n - 1) / 2) * .24, speed: 150, range: 210, owner: 'm', fx: 'p_fire', scale: .9, glow: 1, src: m, mult: .8, dtype: 'mag' }); sfx('fire', .6); } return; }
     if (m.dp < 70) moveMob(m, m.x - Math.cos(m.ap) * 40, m.y - Math.sin(m.ap) * 40, mobSpd(m), dt);
     else if (m.dp > 140) moveMob(m, P.x, P.y, mobSpd(m), dt, 120);
-    else if (m.cd <= 0) { m.wa = m.ap; windup(m, .7, 'cone', { a: m.wa, arc: (ph ? 4 : 2) / 2 * .24 + .1, r: 170, color: 0xff7a3a }); }
+    else if (m.cd <= 0) { m.wa = m.ap; windup(m, .7, 'cone', { a: m.wa, arc: .34 /* aviso do cone de 3 bolas */, r: 170, color: 0xff7a3a }); }
   },
   static_x() { }
 });
@@ -4232,10 +4234,15 @@ function advTurnIn(q) {
   pendChoice(q.title, q.lvl || P.lvl, regForLvl(q.lvl || P.lvl)); if (chest) P.pend[P.pend.length - 1].chest = chest;
 }
 /* prévia da recompensa: no diálogo antes de aceitar e no painel de missões (a mesma conta da entrega) */
+/* nível recomendado das lutas de chefe: o nível do próprio chefe (BOSS_LVL). Só informa; a missão continua liberada no nível dela
+   (decisão D6, 11/12/2026: no nível da missão o Mago caía na Mãe-Aranha e no Lich, e a Bruxa-Mãe passava de 4 min) */
+function bossRecLvl(q) { const o = q && q.obj && q.obj.find(o => o.t === 'kill' && BOSS_LVL[o.mob]); return o ? BOSS_LVL[o.mob] : 0; }
+const contractRecLvl = c => c && c.t === 'cboss' ? BOSS_LVL[c.target] || 0 : 0;
+const recTag = L => L ? ` <span class="tag${P.lvl >= L ? ' ok' : ''}">Nível recomendado ${L}</span>` : '';
 function questRewTxt(q, a) { const p = questPay(q, a || { diff: P.diff }); return `${fmt(p.xp)} XP · ${fmt(p.gold)} ouro · escolha 1 de 3`; }
 function questRewHtml(q) {
   const r = q.rew, it = Object.entries(r.items || {}).map(([k, n]) => `${esc(ITEMS[k].name)} ×${n}`), last = q.ch && !QUESTS.some(o => o.ch === q.ch && o.id !== q.id && !P.quests.done[o.id]);
-  return `<div class="drew"><b>Recompensa:</b> ${questRewTxt(q)}${it.length ? ' · ' + it.join(' · ') : ''}${r.pts ? ` · ${r.pts} pontos de habilidade` : ''}${q.ch ? '' : ' <span class="ok">(inclui +50% de XP da primeira vez)</span>'}${last ? ' · <span class="ok">fecha o capítulo: baú com gemas</span>' : ''}</div>`;
+  return `<div class="drew"><b>Recompensa:</b> ${questRewTxt(q)}${it.length ? ' · ' + it.join(' · ') : ''}${r.pts ? ` · ${r.pts} pontos de habilidade` : ''}${q.ch ? '' : ' <span class="ok">(inclui +50% de XP da primeira vez)</span>'}${last ? ' · <span class="ok">fecha o capítulo: baú com gemas</span>' : ''}${(L => L ? `<br><b>Nível recomendado:</b> ${L}${P.lvl < L ? ` <span class="low">(você está no ${P.lvl})</span>` : ''}` : '')(bossRecLvl(q))}</div>`;
 }
 function medalPay(med, reg, got) { // prata: +1 material da região; ouro: +1 material e +1 gema (o ouro, a moeda, não muda)
   if (med >= 2) giveList([[(REG_MAT[reg] || REG_MAT.campina)[0], 1]], got);
@@ -5226,10 +5233,10 @@ function pQuests() {
   let h = P.pend && P.pend.length ? `<div class="row">${btn(`Escolher recompensa (${P.pend.length})`, 'data-fn="pend"')}</div>` : '';
   const act = Object.keys(P.quests.active);
   h += '<h3>Em andamento</h3>' + (act.length ? '' : '<p class="note">Nenhuma missão ativa. Procure NPCs com "!" na vila.</p>');
-  for (const id of act) { const q = questDef(id), a = P.quests.active[id]; h += `<div class="card">${ic(NPCS[q.giver].spr, 'big')}<div class="cb"><h4><span class="stars">${stars(questStars(q))}</span> ${esc(q.title)}${q.ch ? ` <span class="tag">Cap. ${q.ch}</span>` : ''}</h4><div class="meta">${esc(NPCS[q.giver].name)} · ${questRewTxt(q, a)}</div>${q.obj.map((o, i) => `<div class="obj${a.p[i] >= o.n ? ' ok' : ''}">${a.p[i] >= o.n ? '✔' : '•'} ${esc(o.label)} ${a.p[i]}/${o.n}</div>`).join('')}<div class="sts small">Recompensa: ${(qp => `${fmt(qp.xp)} XP · ${fmt(qp.gold)} ouro`)(questPay(q, a))}${q.rew.items ? ' · itens' : ''}</div></div></div>`; }
-  h += '<h3>Contratos ativos</h3>' + (P.contracts.active.length ? P.contracts.active.map(c => { const p = contractPay(c); return `<div class="obj${c.prog >= c.n ? ' ok' : ''}">• ${esc(c.label)} ${c.prog}/${c.n} · ${fmt(p.xp)} XP · ${p.gold} ouro</div>`; }).join('') : '<p class="note">Pegue contratos no quadro do Guarda Rui.</p>');
+  for (const id of act) { const q = questDef(id), a = P.quests.active[id]; h += `<div class="card">${ic(NPCS[q.giver].spr, 'big')}<div class="cb"><h4><span class="stars">${stars(questStars(q))}</span> ${esc(q.title)}${q.ch ? ` <span class="tag">Cap. ${q.ch}</span>` : ''}${recTag(bossRecLvl(q))}</h4><div class="meta">${esc(NPCS[q.giver].name)} · ${questRewTxt(q, a)}</div>${q.obj.map((o, i) => `<div class="obj${a.p[i] >= o.n ? ' ok' : ''}">${a.p[i] >= o.n ? '✔' : '•'} ${esc(o.label)} ${a.p[i]}/${o.n}</div>`).join('')}<div class="sts small">Recompensa: ${(qp => `${fmt(qp.xp)} XP · ${fmt(qp.gold)} ouro`)(questPay(q, a))}${q.rew.items ? ' · itens' : ''}</div></div></div>`; }
+  h += '<h3>Contratos ativos</h3>' + (P.contracts.active.length ? P.contracts.active.map(c => { const p = contractPay(c); return `<div class="obj${c.prog >= c.n ? ' ok' : ''}">• ${esc(c.label)} ${c.prog}/${c.n} · ${fmt(p.xp)} XP · ${p.gold} ouro${recTag(contractRecLvl(c))}</div>`; }).join('') : '<p class="note">Pegue contratos no quadro do Guarda Rui.</p>');
   const avail = QUESTS.filter(q => questAvailable(q));
-  h += '<h3>Disponíveis</h3>' + (avail.length ? avail.map(q => `<div class="obj">${q.lvl && q.lvl > P.lvl ? '🔒' : '!'} ${esc(q.title)} · ${esc(NPCS[q.giver].name)}${q.lvl && q.lvl > P.lvl ? ` (nível ${q.lvl})` : ''}</div>`).join('') : '<p class="note">Nada novo por enquanto.</p>');
+  h += '<h3>Disponíveis</h3>' + (avail.length ? avail.map(q => `<div class="obj">${q.lvl && q.lvl > P.lvl ? '🔒' : '!'} ${esc(q.title)} · ${esc(NPCS[q.giver].name)}${q.lvl && q.lvl > P.lvl ? ` (nível ${q.lvl})` : ''}${recTag(bossRecLvl(q))}</div>`).join('') : '<p class="note">Nada novo por enquanto.</p>');
   h += `<h3>Concluídas: ${Object.keys(P.quests.done).length} de ${QUESTS.length}</h3>`;
   $('pBody').innerHTML = h;
 }
@@ -5315,10 +5322,10 @@ function pContracts() {
   const rw = c => { const p = contractPay(c); return `${fmt(p.xp)} XP · ${p.gold} ouro · +${c.rep} reputação${Object.keys(c.items || {}).map(k => ' · ' + ITEMS[k].name).join('')}${c.setPiece ? ' · peça de conjunto' : ''}`; }, sh = c => `<span class="stars">${stars(c.stars || 1)}</span> `;
   for (const c of P.daily.list) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ${c.prog}/${c.n}</h4><div class="meta">${rw(c)}</div><div class="row">${c.claimed ? '<span class="note">Entregue</span>' : btn('Receber', `data-claimd="${c.id}"`, '', c.prog < c.n)}</div></div></div>`;
   h += `</div><h3>Ativos (${C.active.length}/3)</h3><div class="cards">`;
-  for (const c of C.active) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ${c.prog}/${c.n}</h4><div class="meta">${rw(c)}</div><div class="row">${btn('Receber', `data-claim="${c.id}"`, '', c.prog < c.n)}${btn('Desistir', `data-drop="${c.id}"`, 'ghost')}</div></div></div>`;
+  for (const c of C.active) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ${c.prog}/${c.n}${recTag(contractRecLvl(c))}</h4><div class="meta">${rw(c)}</div><div class="row">${btn('Receber', `data-claim="${c.id}"`, '', c.prog < c.n)}${btn('Desistir', `data-drop="${c.id}"`, 'ghost')}</div></div></div>`;
   if (!C.active.length) h += '<p class="note">Nenhum contrato ativo.</p>';
   h += `</div><h3>Oferecidos · renovam em ${mins} min</h3><div class="cards">`;
-  for (const c of C.offers) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ×${c.n}</h4><div class="meta">${rw(c)}</div><div class="row">${btn('Aceitar', `data-acc="${c.id}"`, '', C.active.length >= 3)}</div></div></div>`;
+  for (const c of C.offers) h += `<div class="card"><div class="cb"><h4>${sh(c)}${esc(c.label)} ×${c.n}${recTag(contractRecLvl(c))}</h4><div class="meta">${rw(c)}</div><div class="row">${btn('Aceitar', `data-acc="${c.id}"`, '', C.active.length >= 3)}</div></div></div>`;
   h += '</div>'; $('pBody').innerHTML = h;
 }
 function pShop() {

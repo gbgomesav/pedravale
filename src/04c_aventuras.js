@@ -52,10 +52,15 @@ function advTurnIn(q) {
   pendChoice(q.title, q.lvl || P.lvl, regForLvl(q.lvl || P.lvl)); if (chest) P.pend[P.pend.length - 1].chest = chest;
 }
 /* prévia da recompensa: no diálogo antes de aceitar e no painel de missões (a mesma conta da entrega) */
+/* nível recomendado das lutas de chefe: o nível do próprio chefe (BOSS_LVL). Só informa; a missão continua liberada no nível dela
+   (decisão D6, 11/12/2026: no nível da missão o Mago caía na Mãe-Aranha e no Lich, e a Bruxa-Mãe passava de 4 min) */
+function bossRecLvl(q) { const o = q && q.obj && q.obj.find(o => o.t === 'kill' && BOSS_LVL[o.mob]); return o ? BOSS_LVL[o.mob] : 0; }
+const contractRecLvl = c => c && c.t === 'cboss' ? BOSS_LVL[c.target] || 0 : 0;
+const recTag = L => L ? ` <span class="tag${P.lvl >= L ? ' ok' : ''}">Nível recomendado ${L}</span>` : '';
 function questRewTxt(q, a) { const p = questPay(q, a || { diff: P.diff }); return `${fmt(p.xp)} XP · ${fmt(p.gold)} ouro · escolha 1 de 3`; }
 function questRewHtml(q) {
   const r = q.rew, it = Object.entries(r.items || {}).map(([k, n]) => `${esc(ITEMS[k].name)} ×${n}`), last = q.ch && !QUESTS.some(o => o.ch === q.ch && o.id !== q.id && !P.quests.done[o.id]);
-  return `<div class="drew"><b>Recompensa:</b> ${questRewTxt(q)}${it.length ? ' · ' + it.join(' · ') : ''}${r.pts ? ` · ${r.pts} pontos de habilidade` : ''}${q.ch ? '' : ' <span class="ok">(inclui +50% de XP da primeira vez)</span>'}${last ? ' · <span class="ok">fecha o capítulo: baú com gemas</span>' : ''}</div>`;
+  return `<div class="drew"><b>Recompensa:</b> ${questRewTxt(q)}${it.length ? ' · ' + it.join(' · ') : ''}${r.pts ? ` · ${r.pts} pontos de habilidade` : ''}${q.ch ? '' : ' <span class="ok">(inclui +50% de XP da primeira vez)</span>'}${last ? ' · <span class="ok">fecha o capítulo: baú com gemas</span>' : ''}${(L => L ? `<br><b>Nível recomendado:</b> ${L}${P.lvl < L ? ` <span class="low">(você está no ${P.lvl})</span>` : ''}` : '')(bossRecLvl(q))}</div>`;
 }
 function medalPay(med, reg, got) { // prata: +1 material da região; ouro: +1 material e +1 gema (o ouro, a moeda, não muda)
   if (med >= 2) giveList([[(REG_MAT[reg] || REG_MAT.campina)[0], 1]], got);

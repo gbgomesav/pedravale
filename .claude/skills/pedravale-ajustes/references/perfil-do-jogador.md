@@ -51,6 +51,9 @@ muda o resultado. Acrescente linhas novas com data quando o dono aprovar, recusa
   alongar as lutas contra chefes para 1,5–4 min (D2 a). Aceita perder força numa classe em troca de equilíbrio. — fala/decisão
 - "Tudo" foi lido como incluindo a sugestão extra (Grito que provoca). Se reclamar, é fácil tirar. — inferência
 - Não respondeu qual classe mais joga. — fato
+- Respondeu às 8 decisões de resultado com "Aceito as recomendadas" (11/12/2026): aceitou avisos mais claros nos chefes
+  (poças da Mãe-Aranha, pouso do Rei Gosma) e lutas mais longas em troca de menos quedas. Decisões de equilíbrio com
+  números medidos e uma opção recomendada funcionam bem com ele. — fala/inferência
 
 ## Ainda não sabemos (perguntar quando o item depender disso)
 - Se prefere combate mais rápido (ação) ou mais tático (posicionamento, telegrafias).

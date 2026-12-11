@@ -33,6 +33,7 @@ Funções globais também funcionam em `page.evaluate` (calcStats, equip, upgrad
 | `som.js` | estado do áudio antes e depois do primeiro toque |
 | `artefato_smoke.js` | carrega `dist/` (Phaser local) e tira capturas |
 | `equilibrio_2026-12-11.js` | equilíbrio das classes de 11/12: Destreza, Mago com VIT, Vigor, Investida de 7 m e parede, Grito que provoca (o atirador continua atirando, o enraizado não anda), cura da Bruxa-Mãe, vida por chefe (`BOSS_HPX`), teto dos mini-chefes, Bruxa-Mãe sem recuo e com o tiro na linha avisada, Senhor das Chamas que não reinicia ao se recompor, ajudante do chefe acertado perto da arena, aviso de novidade e ficha no celular (valor numa linha). Falha no build anterior a cada correção |
+| `audit/decisoes_2026-12-11.js` | decisões de 11/12 (P1–P4, D6): aviso de 0,8 s nas poças da Mãe-Aranha e vida ×4,0, cone de 3 bolas e lava a cada 12 s no Senhor das Chamas (fase 2), círculo do Rei Gosma até o pouso, mira do Guerreiro e do Arqueiro que pula o Espectro intangível (Mago igual), nível recomendado no diálogo, no painel de missões e no contrato de chefe (capturas `d6_*.png` em `audit/shots`) |
 | `audit/auditoria_1211/mecanicas.js [porta]` e `save_antigo.js [porta]` | scripts da auditoria de 11/12: Vigor, Investida contra parede na Mina e nas Ruínas (volta ao mapa se a Investida trocar de mapa), Grito, vida no Pesadelo, capturas; save antigo sem `balV`. Saída em `tests/audit/auditoria_1211/saida` (ou `PV_OUT`), fora do git |
 | `audit/grind.js <cls> <dif> <região> <seg> [nível]` | robô que caça e mede XP/min, golpes por abate, dano, mortes, itens, dano/s por habilidade e tempo andando/atacando. Gasta **todos** os pontos e equipa o comum do nível (`PV_GEAR=0` desliga); Guerreiro "tanque" (`PV_TANK=2` padrão na caça, `0` = foge de todo aviso como o robô antigo). `PV_PATCH=arquivo.js` carrega um experimento na página (ex.: mudar a mira sem mexer no jogo) |
 | `audit/bossfight.js <cls> <dif> <região> <nível> boss\|mini [poções] [equipar=1]` | luta contra o chefe: tempo, poções, vida mínima, dano/s no chefe, % do tempo com o chefe atordoado (`stunPct`) e com a postura quebrada (`brkPct`, Golem), origem do dano recebido (`dmgSrc`: quem bateu + função; `Object.tick` = anel, `Object.done` = círculo, `updateProjs` = projétil, queimadura/veneno contínuos) e os últimos golpes antes de cair (`death`); ataca filactérios e ajudantes. `PV_CAP` = limite em segundos de jogo (padrão 480), `PV_RING=0` = robô sem rolar pelos anéis, `PV_PROJ=0` = robô de chefe antigo (sem desviar de projéteis nem as fugas novas), `PV_TRACE=1` = linhas `TRACE` quando o chefe reinicia (volta para casa) ou o robô deixa de mirá-lo, `PV_PATCH` como no grind |
@@ -51,7 +52,7 @@ Rodar sempre de dentro de `tests/` ou passar caminho absoluto; testes longos em 
   - dá um passo para o lado quando um projétil vai acertar em menos de 0,45 s (`BOT.proj`; `projDodge` = segundos desviando);
   - foge somando todos os perigos redondos por perto (círculos de aviso, poças, lugar do pouso de um salto) e procura, em 16 direções
     (passos de 8 px até 96 px), o chão livre mais perto, sem atravessar parede e puxando para a arena; antes fugia de poça para poça;
-  - continua fugindo do lugar do pouso enquanto o monstro está no ar (o aviso do Rei Gosma some 0,5 s antes do pouso);
+  - continua fugindo do lugar do pouso enquanto o monstro está no ar (até 11/12 o aviso do Rei Gosma sumia 0,5 s antes do pouso; agora fica até o impacto);
   - rola só quando andando não daria tempo de sair do aviso, e assim guarda a rolagem para os anéis;
   - Mago e Arqueiro não pisam numa poça só para acertar a distância (atacam de até 170 px).
   - anel sem rolagem disponível: corre para fora dele (o do Senhor das Chamas abre a 73 px/s e o herói anda a 72), sem passar de 220 px
@@ -75,6 +76,6 @@ Rodar sempre de dentro de `tests/` ou passar caminho absoluto; testes longos em 
   Investida só para chegar perto, quando a distância ≈ o quanto ela anda (o robô mede; 78 px antes da 1ª).
 - `AUTO`: gasta todos os pontos com builds completas (Fúria, Inferno, Tiro Certeiro no nível 15), `AUTO.gearUp()` equipa o comum do nível. Poção abaixo de 35% da vida.
 - Limitações conhecidas (o jogador de verdade faz melhor): usa as habilidades na ordem da lista, então o Arqueiro quase nunca junta energia
-  para Chuva de Flechas e Tiro Certeiro; não troca de alvo quando o Espectro fica intangível; não ataca o Escudeiro pelas costas.
+  para Chuva de Flechas e Tiro Certeiro; escolhe o próprio alvo e não troca quando o Espectro fica intangível (a mira automática do jogo troca desde 11/12, P4); não ataca o Escudeiro pelas costas.
   Uma rodada de 4 min varia até 2×: use 2 rodadas e leia diferença menor que 20% como empate.
 Corrigido quando: nenhum erro de página e `G.errReport()` vazio.
