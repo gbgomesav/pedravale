@@ -6,7 +6,9 @@ description: Testa o Crônicas de Pedravale de verdade num navegador (Playwright
 # Testes do jogo
 
 ## Preparar
-- Servidor do PWA: `cd docs && nohup python3 -m http.server 8790 >/dev/null 2>&1 &` (some se o contêiner reiniciar).
+- Servidor do PWA: `nohup python3 -m http.server 8790 --directory /home/user/pedravale/docs >/dev/null 2>&1 &` (some se o contêiner reiniciar).
+  Use `--directory`: o build apaga e recria `docs/`, e um servidor aberto **dentro** da pasta antiga para de responder.
+- Para comparar com a versão anterior: copie `docs/` antes do build e sirva a cópia em outra porta (`PV_PORT=8791`).
 - Servidor do artefato (para `artefato_smoke.js`): `cd dist && nohup python3 -m http.server 8772 >/dev/null 2>&1 &`.
 - Playwright já instalado. `chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']})`, viewport 844x390.
   Mensagens "GPU stall" e "AudioContext was not allowed" são normais.
@@ -26,8 +28,12 @@ Funções globais também funcionam em `page.evaluate` (calcStats, equip, upgrad
 | `nuvem.js` | salvamento na nuvem com banco simulado; recupera num navegador zerado |
 | `som.js` | estado do áudio antes e depois do primeiro toque |
 | `artefato_smoke.js` | carrega `dist/` (Phaser local) e tira capturas |
-| `audit/grind.js <cls> <dif> <região> <seg> [nível]` | robô que joga e mede XP/min, golpes por abate, dano, mortes, itens |
-| `audit/bossfight.js`, `audit/boss.js`, `audit/bosses.js` | tempo de luta contra chefes por classe e nível |
+| `equilibrio_2026-12-11.js` | equilíbrio das classes de 11/12: Destreza, Mago com VIT, Vigor, Investida de 7 m e parede, Grito que provoca, cura da Bruxa-Mãe, vida por chefe (`BOSS_HPX`), teto dos mini-chefes e aviso de novidade |
+| `audit/grind.js <cls> <dif> <região> <seg> [nível]` | robô que caça e mede XP/min, golpes por abate, dano, mortes, itens, dano/s por habilidade e tempo andando/atacando. Gasta **todos** os pontos e equipa o comum do nível (`PV_GEAR=0` desliga); Guerreiro "tanque" (`PV_TANK=2` padrão na caça, `0` = foge de todo aviso como o robô antigo) |
+| `audit/bossfight.js <cls> <dif> <região> <nível> boss\|mini [poções] [equipar=1]` | luta contra o chefe: tempo, poções, vida mínima, dano/s no chefe, % do tempo com o chefe atordoado; ataca filactérios e ajudantes. `PV_CAP` = limite em segundos de jogo (padrão 480) |
+| `audit/classes.sh [pasta] [partes]` | lista de medição das 3 classes (caça, chefes, Campina nível 1, Pesadelo) com até 3 navegadores e tabela com as metas (`classes_resumo.py`). Caça+chefes ≈ 1 h |
+| `audit/ficha_classes.js` | ficha teórica das 3 classes por nível (vida, DEF, RES, ATK, crítico, velocidade, dano/s do básico) |
+| `audit/boss.js`, `audit/bosses.js` | robôs antigos de chefe (mantidos para comparar) |
 | `audit/contracts3.js`, `audit/econ.js`, `audit/chop.js` | exploits de contratos e economia |
 | `audit/lib.js` | `start(cls,{diff})` e utilidades comuns |
 

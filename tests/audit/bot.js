@@ -41,11 +41,28 @@ window.BOT = {
     for (const A of G.areas || []) { if (A.owner !== 'm' || !(A.dmg || A.burn || A.poison)) continue; if (tk >= 2 && P.hp > P.st.hp * .5) continue; const dx = P.x - A.x, dy = P.y - A.y; if (Math.hypot(dx, dy) < A.r + 8) return Math.atan2(dy, dx); }
     return null;
   },
-  tick() { this.tick0(); this.gap(); },
+  tick() { this.tick0(); this.ring(); this.gap(); },
+  // Anéis que se abrem do chefe (Golem, Lich, Ciclope, Senhor das Chamas): rola através do anel quando ele está a ~25 px,
+  // como um jogador faria (a rolagem dá 0,3 s de invulnerabilidade). Antes o robô não olhava anéis e levava todos.
+  // window.NO_RING = 1 desliga (para comparar com o robô antigo).
+  ring() {
+    if (window.NO_RING || !this.on || !this.opts.dodge || G.mode !== 'play' || G.paused || G.changing || !P || P.dead || P.dash || P.inv > 0) return;
+    for (const T of G.tele) {
+      if (T.kind !== 'ring' || !T.cur || (T.owner && (T.owner === P || T.owner === 'p'))) continue;
+      const gap = Math.hypot(P.x - T.x, P.y - T.y) - T.cur;
+      if (gap > 0 && gap < 26) { const a = Math.atan2(T.y - P.y, T.x - P.x); G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); dodge(); if (P.dash && P.dash.roll) { this.stats.dodges++; this.stats.rings = (this.stats.rings || 0) + 1; } return; }
+    }
+  },
+  // Investida só para chegar perto (como um jogador faria): usa quando a distância até o alvo ≈ o quanto ela anda de fato.
+  // O robô aprende esse comprimento medindo cada Investida (o maior visto, para batidas em parede não contarem);
+  // antes da 1ª medida usa 78 px, que reproduz a janela 45–105 px do estudo de 11/12 (Investida de 4,9 m).
+  // Sem isso, com a Investida de 7 m o robô atravessava o chefe e voltava (26 Investidas no Ciclope) e faltava Vigor.
   gap() {
+    if (P && P.dash && P.dash.mult && !this.dash0) this.dash0 = [P.x, P.y];
+    if (this.dash0 && !(P && P.dash && P.dash.mult)) { const L = Math.hypot(P.x - this.dash0[0], P.y - this.dash0[1]); this.dash0 = null; if (L > 20) this.dashLen = Math.max(this.dashLen || 0, L); }
     if (!this.opts.tank || P.cls !== 'esp' || !this.on || G.paused || G.mode !== 'play' || !P || P.casting || P.dash || P.dead) return;
-    const t = this.target; if (!t || t.dead) return; const d = Math.hypot(t.x - P.x, t.y - P.y);
-    if (d > 45 && d < 105 && rankOf('investida') && !(P.cds.investida > 0) && P.mp >= skillCost('investida') && los(P.x, P.y - 6, t.x, t.y - 6) && tryCast('investida')) this.stats.casts.investida = (this.stats.casts.investida || 0) + 1;
+    const t = this.target; if (!t || t.dead) return; const d = Math.hypot(t.x - P.x, t.y - P.y), L = this.dashLen || 78;
+    if (d > Math.max(L - 33, 32 + t.r) && d < L + 27 && rankOf('investida') && !(P.cds.investida > 0) && P.mp >= skillCost('investida') && los(P.x, P.y - 6, t.x, t.y - 6) && tryCast('investida')) this.stats.casts.investida = (this.stats.casts.investida || 0) + 1;
   },
   tick0() {
     if (!this.on || G.mode !== 'play' || G.paused || G.changing || !P || P.dead) { G.joy.x = G.joy.y = 0; G.atkHeld = false; return; }
@@ -92,6 +109,7 @@ window.BOT = {
       if (P.mp < skillCost(id)) { S.noRes++; continue; }
       if (id === 'giro' && bd > 36) continue; if (id === 'gelo' && bd > 50) continue; if (id === 'grito' && P.sbuff.grito > 0) continue;
       if (id === 'rolar') continue;
+      if (id === 'investida' && o.tank && cls === 'esp') continue; // no modo tanque a Investida é só para chegar perto (gap)
       if (tryCast(id)) { S.casts[id] = (S.casts[id] || 0) + 1; break; }
     }
   }

@@ -3,7 +3,7 @@ const ATLAS = {"cols":64,"tile":16,"count":5394,"offsets":{"T":0,"D":132,"F":264
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = 'a3d24a61';
+const BUILD = 'c6f62c0d';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -69,19 +69,19 @@ const noLig = t => String(t).replace(/f(?=[ilf])/g, 'f\u200c');
 const ATTRS = {
   FOR: ['Força', 'Aumenta o ATK (dano físico) e um pouco a DEF.'],
   INT: ['Inteligência', 'Aumenta o ATKM (dano mágico), a energia máxima e a regeneração de energia (+0,25/s a cada 10).'],
-  DES: ['Destreza', 'Aumenta crítico, velocidade de ataque e esquiva. ATK do Arqueiro.'],
+  DES: ['Destreza', 'Por ponto: +0,25% de crítico, +0,3% de velocidade de ataque e +0,2% de esquiva. ATK do Arqueiro (+2 por ponto).'],
   VIT: ['Vitalidade', 'Aumenta a vida máxima e a DEF.'],
   ESP: ['Espírito', 'Aumenta a RES (defesa mágica) e a energia máxima.']
 };
 const EL = { fogo: ['Fogo', '#ff8a3a'], gelo: ['Gelo (água)', '#9fe2ff'], raio: ['Raio', '#ffe45c'], arcano: ['Arcano', '#b9a7ff'], veneno: ['Veneno', '#9be15d'], sombra: ['Sombra', '#b07ad8'] };
 
 const CLASSES = {
-  esp: { name: 'Guerreiro', sprite: 'D:96', res: 'Vigor', css: '#e0634c', passive: ['Vigor de Batalha', '+20% de vida. Recupera 0,6% da vida por segundo, mesmo em combate, e 2% a cada abate. Recebe 15% menos dano, e mais 6% para cada inimigo colado além do primeiro (até 18%). +25% de dano em chefes.', 'vida volta em combate'], desc: 'Linha de frente. Muita vida e defesa, golpes em área e investidas. Dano físico.',
+  esp: { name: 'Guerreiro', sprite: 'D:96', res: 'Vigor', css: '#e0634c', passive: ['Vigor de Batalha', '+20% de vida. Recupera 0,6% da vida por segundo, mesmo em combate, e 2% a cada abate. Recebe 15% menos dano, e mais 6% para cada inimigo colado além do primeiro (até 18%). +25% de dano em chefes. Vigor: +4 por golpe que acerta e +2 por golpe recebido.', 'vida volta em combate'], desc: 'Linha de frente. Muita vida e defesa, golpes em área e investidas. Dano físico.',
     base: { FOR: 8, INT: 2, DES: 4, VIT: 7, ESP: 3 }, grow: { FOR: 1, VIT: 1 }, atkW: { FOR: 2, DES: .5 }, armor: 'placas',
     basic: { name: 'Golpe', icon: 'D:104', kind: 'melee', range: 22, cd: .5, mult: 1, dmg: 'fis' },
     slots: ['investida', 'giro', 'grito', 'sismo'], cp: 'vigor', branches: ['Cavaleiro', 'Berserker', 'Comandante'] },
   mag: { name: 'Mago', sprite: 'D:84', res: 'Mana', css: '#8b8cf5', passive: ['Fluxo Arcano', '+30% de regeneração de mana. Barreira Arcana: absorve dano igual a 25% da vida e volta cheia após 5 s sem levar golpe. −15% de dano mágico em chefes.', '+30% de mana e barreira arcana'], desc: 'Magia à distância com fogo, gelo e raio. Pouca vida, muito controle. Dano mágico (ATKM).',
-    base: { FOR: 2, INT: 9, DES: 4, VIT: 4, ESP: 6 }, grow: { INT: 1, ESP: 1 }, atkW: { FOR: 1, DES: .3 }, armor: 'tecido',
+    base: { FOR: 2, INT: 9, DES: 4, VIT: 4, ESP: 6 }, grow: { INT: 1, VIT: 1 } /* VIT no lugar de ESP: vida 300 → 588 no nível 25 (ajuste 11/12/2026, item 2) */, atkW: { FOR: 1, DES: .3 }, armor: 'tecido',
     basic: { name: 'Projétil Arcano', icon: 'D:130', kind: 'bolt', range: 150, cd: .6, mult: .95, dmg: 'mag', el: 'arcano', speed: 220 },
     slots: ['fogo', 'gelo', 'raio', 'meteoro'], cp: 'fluxo', branches: ['Piromante', 'Criomante', 'Arcanista'] },
   arq: { name: 'Arqueiro', sprite: 'D:112', res: 'Foco', css: '#77c25e', passive: ['Olho de Caçador', '+10% de dano em alvos a mais de 6 m.', '+10% de dano de longe'], desc: 'Ágil e preciso. Críticos altos, chuva de flechas e esquivas. Dano físico.',
@@ -91,9 +91,9 @@ const CLASSES = {
 };
 
 const SK = {
-  investida: { name: 'Investida', icon: 'D:105', cost: 12, cd: 6, dmg: 'fis', heavy: 2, mult: r => 1.4 + .25 * (r - 1), desc: r => `Avança 7 m atingindo tudo no caminho com ${pct(SK.investida.mult(r))} do ATK. Imune a dano durante o avanço. Quebra guarda.` },
+  investida: { name: 'Investida', icon: 'D:105', cost: 12, cd: 4, /* recarga 6 → 4 s (ajuste 11/12/2026, item 3) */ dmg: 'fis', heavy: 2, mult: r => 1.4 + .25 * (r - 1), desc: r => `Avança 7 m atingindo tudo no caminho com ${pct(SK.investida.mult(r))} do ATK. Imune a dano durante o avanço. Quebra guarda.` },
   giro: { name: 'Giro de Lâmina', icon: 'D:106', cost: 18, cd: 7, dmg: 'fis', mult: r => 1.5 + .3 * (r - 1), desc: r => `Gira a lâmina e atinge todos ao redor com ${pct(SK.giro.mult(r))} do ATK.` },
-  grito: { name: 'Grito de Guerra', icon: 'T:95', cost: 22, cd: 18, buff: r => .2 + .06 * (r - 1), desc: r => `Por 8 s: +${pct(SK.grito.buff(r))} de ATK e +30% de DEF. Recupera 15% da vida.` },
+  grito: { name: 'Grito de Guerra', icon: 'T:95', cost: 22, cd: 18, buff: r => .2 + .06 * (r - 1), desc: r => `Por 8 s: +${pct(SK.grito.buff(r))} de ATK e +30% de DEF. Recupera 15% da vida. Provoca os monstros a até 8 m, que vêm até você.` },
   sismo: { name: 'Golpe Sísmico', icon: 'T:128', cost: 30, cd: 11, dmg: 'fis', heavy: 3, mult: r => 2.6 + .5 * (r - 1), stun: r => 1.2 + .2 * r, desc: r => `Golpe no chão à frente: ${pct(SK.sismo.mult(r))} do ATK em área e atordoa por ${SK.sismo.stun(r).toFixed(1)} s. Quebra postura e guarda.` },
   ferro: { name: 'Pele de Ferro', icon: 'D:101', passive: 1, desc: r => `+${8 * r}% de vida máxima e +${3 * r} de DEF.` },
   sangue: { name: 'Sede de Sangue', icon: 'D:115', passive: 1, desc: r => `Recupera ${2 * r}% do dano causado como vida.` },
@@ -113,7 +113,7 @@ const SK = {
   leve: { name: 'Pés Leves', icon: 'botas_lobo', passive: 1, desc: r => `+${5 * r}% de velocidade, +${3 * r}% de esquiva e esquiva recarrega ${5 * r}% mais rápido.` },
   veneno: { name: 'Pontas Envenenadas', icon: 'veneno', passive: 1, desc: r => `${20 + 6 * r}% de chance de envenenar: ${pct(.12 * r)} do ATK por segundo durante 4 s.` },
   // passivas de classe (ajuste 6/12/2026, item 5): começam no nível 1 de graça e sobem com pontos
-  vigor: { name: 'Vigor de Batalha', icon: 'coracao_golem', passive: 1, cp: 1, desc: r => `+20% de vida. Recupera ${(.6 + .1 * (r - 1)).toFixed(1).replace('.', ',')}% da vida por segundo, mesmo em combate, e 2% a cada abate. Recebe 15% menos dano, e mais 6% para cada inimigo colado além do primeiro (até 18%). +25% de dano em chefes.` },
+  vigor: { name: 'Vigor de Batalha', icon: 'coracao_golem', passive: 1, cp: 1, desc: r => `+20% de vida. Recupera ${(.6 + .1 * (r - 1)).toFixed(1).replace('.', ',')}% da vida por segundo, mesmo em combate, e 2% a cada abate. Recebe 15% menos dano, e mais 6% para cada inimigo colado além do primeiro (até 18%). +25% de dano em chefes. Vigor: +4 por golpe que acerta e +2 por golpe recebido.` },
   fluxo: { name: 'Fluxo Arcano', icon: 'pocao_energia', passive: 1, cp: 1, desc: r => `+${30 + 5 * (r - 1)}% de regeneração de mana. Barreira Arcana: absorve dano igual a 25% da vida e volta cheia após 5 s sem levar golpe (faixa azul na barra de vida). −15% de dano mágico em chefes.` },
   olho: { name: 'Olho de Caçador', icon: 'ferrao', passive: 1, cp: 1, desc: r => `+${10 + 3 * (r - 1)}% de dano em alvos a mais de 6 m.` },
   // novas (ajuste 6/12/2026, item 4): três ramos por classe
@@ -1880,7 +1880,7 @@ function hurtPlayer(m, mult, type, o = {}) {
     if (d < .5) { P.combatT = 0; if (!P.barr) fxPlay('shieldfx', P.x, P.y - 8, { follow: P, dy: -8 }); return 0; }
   }
   d = Math.max(1, Math.round(d));
-  P.hp -= d; P.combatT = 0; G.cancelChannel && G.cancelChannel();
+  P.hp -= d; P.combatT = 0; G.cancelChannel && G.cancelChannel(); if (P.cls === 'esp' && m && !o.noFlinch) gainRes(2); /* Guerreiro: +2 de Vigor por golpe recebido (ajuste 11/12/2026, item 3) */
   if (P.st.uq.u_cinzas && P.hp > 0 && P.hp < P.st.hp * .3 && G.time - (P.cinzasT ?? -99) > 60) { // Coração do Vulcão
     P.cinzasT = G.time; fxPlay('explo', P.x, P.y - 8, { scale: 2.2 }); ringFx(P.x, P.y, 60, 0xff7a3a, .5); floatText(P.x, P.y - 32, 'Cinzas!', '#ff9a4a'); sfx('boom');
     for (const o2 of G.mobs) if (!o2.dead && Math.hypot(o2.x - P.x, o2.y - P.y) < 60 + o2.r) hitMob(o2, 0, 'mag', 'fogo', { flat: Math.max(P.st.atk, P.st.atkm) * 2.5, col: 0xff8a3a });
@@ -1954,7 +1954,7 @@ function hitMob(m, mult, type, el, o = {}) {
   }
   d = Math.max(1, Math.round(d)); m.hp -= d; m.flash = .08; m.lastHit = 0; P.combatT = 0;
   if (m.encGo) m.encGo = null; // monstro de encontro atingido larga o cavalo de carga, o totem ou o menino e vem atrás de você
-  if (m.channel) { m.chDmg = (m.chDmg || 0) + d; if (m.chDmg > m.maxhp * .08) { m.channel = 0; m.state = 'chase'; m.cd = 1.5; floatText(m.x, m.y - m.h - 8, 'Interrompido!', '#ffe45c', .9); if (m.chTele) m.chTele.cancel = 1; } }
+  if (m.channel) { m.chDmg = (m.chDmg || 0) + d; if (m.chDmg > m.maxhp / (m.hpx || 1) * .08) { /* chefe: sobre a vida sem o fator de 11/12, para a interrupção continuar possível */ m.channel = 0; m.state = 'chase'; m.cd = 1.5; floatText(m.x, m.y - m.h - 8, 'Interrompido!', '#ffe45c', .9); if (m.chTele) m.chTele.cancel = 1; } }
   floatText(m.x, m.y - m.h, d, crit ? '#ffd25a' : type === 'mag' ? '#b9b2ff' : type === 'mista' ? '#e7b6ff' : '#ffffff', crit ? 1.35 : 1);
   if (note) floatText(m.x, m.y - m.h - 9, note, '#c0cbdc', .8);
   if (P.st.ls > 0) P.hp = Math.min(P.st.hp, P.hp + d * P.st.ls);
@@ -2048,7 +2048,7 @@ const CAST = {
         if (m.dead || m.hidden) continue; const dx = m.x - P.x, dy = (m.y - 4) - (P.y - 4), d = Math.hypot(dx, dy);
         if (d > rg + m.r) continue; if (d > 6 && (dx * f.x + dy * f.y) / d < .25) continue; if (hitMob(m, mult, 'fis', null, { skill: 'basic' })) n++;
       }
-      if (n) { gainRes(2 + Math.min(2, n - 1)); P.hp = Math.min(P.st.hp, P.hp + P.st.hp * (.006 + (P.st.uq.muralha ? .004 : 0))); } // sustento do corpo a corpo: 0,6% da vida por golpe que acerta
+      if (n) { gainRes(4 + Math.min(2, n - 1)); /* Vigor: +4 por golpe (antes 2) e +1 por inimigo extra, até +2 (ajuste 11/12/2026, item 3) */ P.hp = Math.min(P.st.hp, P.hp + P.st.hp * (.006 + (P.st.uq.muralha ? .004 : 0))); } // sustento do corpo a corpo: 0,6% da vida por golpe que acerta
       P.atkAnim = .25; P.atkKind = 'swing'; sfx('swing'); slashFx(); return true;
     }
     const crit = P.cls === 'arq' && P.nextCrit > 0; const o = { arrow: P.cls === 'arq', forceCrit: crit, critBonus: crit ? P.critBonus : 0, skill: 'basic' }; if (crit) P.nextCrit = 0;
@@ -2056,9 +2056,9 @@ const CAST = {
     shoot({ x: P.x + Math.cos(P.face) * 6, y: P.y - 8 + Math.sin(P.face) * 4, a: P.face, speed: b.speed, range: rg + 20, owner: 'p', fx: bolt ? 'p_energy' : 'p_arrow', scale: bolt ? .75 : 1, mult, dtype: b.dmg, el: b.el, target: t, homing: t ? 9 : 0, opts: o, glow: bolt, tint: bolt ? 0xd8c8ff : 0, onHit: bolt ? null : 'arrow' });
     P.atkAnim = .25; P.atkKind = 'cast'; sfx(bolt ? 'cast' : 'bow'); return true;
   },
-  investida(r) { const t = nearestMob(110); if (t) faceTo(t.x, t.y); P.dash = { t: .26, a: P.face, speed: 300, hit: new Set(), mult: SK.investida.mult(r) * mDmg('investida'), heavy: 2 }; P.inv = .32; P.atkAnim = .3; P.atkKind = 'swing'; fxPlay('smoke', P.x, P.y - 6, { scale: .7 * mVis('investida') }); mFlair('investida', P.x, P.y, 20, 0xe8d6a8); sfx('dash'); return true; },
+  investida(r) { const t = nearestMob(120); if (t) faceTo(t.x, t.y); P.dash = { t: .37, a: P.face, speed: 300, hit: new Set(), mult: SK.investida.mult(r) * mDmg('investida'), heavy: 2 }; P.inv = .43; /* 7 m (111 px), como diz o texto; antes 0,26 s = 4,9 m (ajuste 11/12/2026, item 3) */ P.atkAnim = .3; P.atkKind = 'swing'; fxPlay('smoke', P.x, P.y - 6, { scale: .7 * mVis('investida') }); mFlair('investida', P.x, P.y, 20, 0xe8d6a8); sfx('dash'); return true; },
   giro(r) { const mult = SK.giro.mult(r) * mDmg('giro'), A = mArea('giro'); if (m10('giro')) pullTo(P.x, P.y, 70 * A, 22); for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 38 * A + m.r) hitMob(m, mult, 'fis', null, { skill: 'giro' }); P.spin = .4; fxPlay('circ', P.x, P.y - 7, { scale: 2.4 * A, fps: 16, tint: mTier('giro') >= 3 ? 0xffe9a0 : undefined }); mFlair('giro', P.x, P.y, 38 * A, 0xe8d6a8); sfx('swing'); return true; },
-  grito(r) { P.sbuff.grito = 8; P.sbuff.gritoAtk = SK.grito.buff(r); P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .15); if (m10('grito')) for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 80 + m.r) { m.weakT = 6; floatText(m.x, m.y - m.h - 6, '−ATK', '#feae34', .7); } ringFx(P.x, P.y - 4, 60 * mVis('grito'), 0xfeae34, .6); mFlair('grito', P.x, P.y, 60, 0xfeae34); fxPlay('boost', P.x, P.y - 10, { follow: P, dy: -10, tint: 0xffc070 }); sfx('shout'); return true; },
+  grito(r) { P.sbuff.grito = 8; P.sbuff.gritoAtk = SK.grito.buff(r); P.hp = Math.min(P.st.hp, P.hp + P.st.hp * .15); tauntAround(128); if (m10('grito')) for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 80 + m.r) { m.weakT = 6; floatText(m.x, m.y - m.h - 6, '−ATK', '#feae34', .7); } ringFx(P.x, P.y - 4, 60 * mVis('grito'), 0xfeae34, .6); mFlair('grito', P.x, P.y, 60, 0xfeae34); fxPlay('boost', P.x, P.y - 10, { follow: P, dy: -10, tint: 0xffc070 }); sfx('shout'); return true; },
   sismo(r) {
     const t = nearestMob(60); if (t) faceTo(t.x, t.y); const f = fwd(), cx = P.x + f.x * 32, cy = P.y + f.y * 32, mult = SK.sismo.mult(r) * mDmg('sismo'), A = mArea('sismo');
     for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 40 * A + m.r) hitMob(m, mult, 'fis', null, { stun: SK.sismo.stun(r), heavy: 3, skill: 'sismo', col: 0xc9a26a });
@@ -2276,6 +2276,9 @@ function updatePlayer(dt) {
 }
 /* ---------- monstros ---------- */
 const BOSS_RESPAWN = 600000, BOSS_HP = 3.5; // chefe volta em 10 min (antes 4); vida ×3,5 (morriam em segundos)
+/* vida própria de cada chefe de região, sobre o ×3,5 (ajuste 11/12/2026, item 5: lutas de 1,5 a 4 min no Normal com equipamento comum).
+   Mini-chefes e caçadas continuam com o teto calculado sem este fator; chefes de masmorra não entram na tabela */
+const BOSS_HPX = { rei_gosma: 1, mae_aranha: 1, golem_antigo: 1, bruxa_mae: 1, lich: 1, ciclope_areias: 1, senhor_chamas: 1 };
 /* hierarquia de força (ajuste 6/12/2026, item 10): comum < elite < mini-chefe < chefe.
    Antes o ataque do chefe não crescia com o nível (Lich 36 contra esqueleto comum 75) e o mini-chefe das Ruínas tinha 3,3× a vida do Lich. */
 const BOSS_LVL = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25, ciclope_areias: 28, senhor_chamas: 30 };
@@ -2283,11 +2286,11 @@ const commonAtk = (t, lvl) => { const k = lvl - 1; return MOBS[t].atk * (1 + .22
 /* ataque do monstro comum mais forte da região, no nível dado */
 function refAtk(reg, lvl) { const R = REGIONS[reg]; let a = 0; for (const c of R.camps) for (const t of [c[0], c[5]]) if (t && !MOBS[t].static) a = Math.max(a, commonAtk(t, lvl)); return a; }
 const bossRegion = t => (MOBS[t] && MOBS[t].reg) || Object.keys(REGIONS).find(k => REGIONS[k].boss === t || REGIONS[k].bossDg === t); // chefes de masmorra: região da instância
-function mobStats(type, lvl, elite) {
+function mobStats(type, lvl, elite, base) { // base: vida do chefe sem o fator BOSS_HPX (teto dos mini-chefes e das caçadas)
   const d = MOBS[type], D = DIFFS[P.diff], k = lvl - 1;
   const boss = d.boss;
   return {
-    maxhp: Math.round((boss ? d.hp * BOSS_HP : d.hp * (1.5 + .9 * clamp((8 - k) / 8, 0, 1)) * (1 + .4 * k)) * D.hp * (elite ? 2.6 : 1) * (d.rare ? 1 + .25 * k : 1)),
+    maxhp: Math.round((boss ? d.hp * BOSS_HP * (base ? 1 : BOSS_HPX[type] || 1) : d.hp * (1.5 + .9 * clamp((8 - k) / 8, 0, 1)) * (1 + .4 * k)) * D.hp * (elite ? 2.6 : 1) * (d.rare ? 1 + .25 * k : 1)),
     atk: (boss ? Math.max(d.atk, 1.25 * refAtk(bossRegion(type), BOSS_LVL[type] || lvl)) : commonAtk(type, lvl)) * (elite ? 1.15 : 1), // chefe: 1,25× o comum mais forte da região; elite ×1,15 (era 1,35)
     defv: (boss ? d.def : d.def * (1 + .15 * k)) * (elite && elite.blindado ? 1.6 : 1),
     res: (boss ? d.res : d.res * (1 + .15 * k)) * (elite && elite.blindado ? 1.6 : 1),
@@ -2305,9 +2308,9 @@ function makeMob(type, lvl, x, y, o = {}) {
   const s = mobStats(type, lvl, elite), mdiff = P.diff;
   if (o.mini) { // mini-chefe: no máximo 40% da vida do chefe da região; ataque 1,2× o comum mais forte
     const reg = Object.keys(MINIS).find(k => MINIS[k] === o.mini), B = REGIONS[reg].boss;
-    s.maxhp = Math.round(Math.min(s.maxhp * o.mini.hp, .4 * mobStats(B, BOSS_LVL[B], null).maxhp)); s.atk = 1.2 * refAtk(reg, lvl); /* 1,2 e não 1,15: com 1,15 o mini das Ruínas ficava abaixo do elite (86 × 87) */ s.xp *= 5; }
+    s.maxhp = Math.round(Math.min(s.maxhp * o.mini.hp, .4 * mobStats(B, BOSS_LVL[B], null, 1).maxhp)); s.atk = 1.2 * refAtk(reg, lvl); /* 1,2 e não 1,15: com 1,15 o mini das Ruínas ficava abaixo do elite (86 × 87) */ s.xp *= 5; }
   const scale = (def.scale || 1) * (elite ? 1.3 : 1) * (o.scale || 1);
-  const m = Object.assign({ type, def, lvl, x, y, home: { x, y }, state: def.ai === 'ambush' ? 'hidden' : def.static ? 'chase' : 'idle', t: 0, cd: rand(0, 1), wt: rand(.5, 3), face: 0, slow: 0, stun: 0, root: 0, freeze: 0, dots: [], dotT: .5, flash: 0, kx: 0, ky: 0,
+  const m = Object.assign({ type, def, lvl, x, y, hpx: def.boss && !o.mini ? BOSS_HPX[type] || 1 : 1, home: { x, y }, state: def.ai === 'ambush' ? 'hidden' : def.static ? 'chase' : 'idle', t: 0, cd: rand(0, 1), wt: rand(.5, 3), face: 0, slow: 0, stun: 0, root: 0, freeze: 0, dots: [], dotT: .5, flash: 0, kx: 0, ky: 0,
     r: 6 * scale, h: 14 * scale, scale, elite, affix: elite, camp: o.camp, minion: o.minion, buff: 0, lastHit: 99, guard: def.ai === 'shield', guardBroken: 0, postureMax: def.posture ? def.posture * (def.boss ? 1 : 1 + .1 * (lvl - 1)) : 0, phase: 0, anim: rand(0, 6) }, s);
   if (elite && elite.rapido) m.spdMul = 1.5;
   m.hp = m.maxhp; m.posture = m.postureMax;
@@ -2682,8 +2685,8 @@ Object.assign(AI, {
     if (m.sumT <= 0) { m.sumT = 14; for (let i = 0; i < 2 + (ph === 2 ? 1 : 0); i++) { const s = makeMob('sapo', 18, m.x + rand(-30, 30), m.y + rand(-20, 20), { minion: 1 }); s.state = 'chase'; } floatText(m.x, m.y - m.h, 'Venham, meus filhos!', '#7bd389'); }
     m.rainT = (m.rainT === undefined ? 3 : m.rainT) - dt;
     if (m.rainT <= 0) { m.rainT = ph ? 5 : 7; for (let i = 0; i < 3 + ph * 2; i++) { const x = P.x + rand(-70, 70), y = P.y + rand(-50, 50); tele('circle', { x, y, r: 20, life: 1.2, color: 0x9be15d, done: () => area({ x, y, r: 20, life: 5, color: 0x9be15d, owner: 'm', poison: m.atk * .12, dmg: m.atk * .2 }) }); } }
-    if (m.healCd === undefined) m.healCd = 10; m.healCd -= dt;
-    if (m.healCd <= 0 && G.mobs.some(o => !o.dead && o.type === 'sapo')) { m.healCd = 12; m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .04); floatText(m.x, m.y - m.h, '+cura', '#7bd389'); }
+    if (m.selfHealCd === undefined) m.selfHealCd = 10; m.selfHealCd -= dt; /* recarga própria: antes dividia m.healCd com AI.healer, que descontava de novo no mesmo quadro (curava a cada ~6 s em vez de 12; ajuste 11/12/2026, item 4) */
+    if (m.selfHealCd <= 0 && G.mobs.some(o => !o.dead && o.type === 'sapo')) { m.selfHealCd = 12; m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .04); floatText(m.x, m.y - m.h, '+cura', '#7bd389'); }
     AI.healer(m, dt);
   },
   boss_lich(m, dt) {
@@ -2789,7 +2792,7 @@ function flameSplit(m) {
   for (let k = 0; k < 3; k++) {
     const a = k / 3 * Math.PI * 2 + rand(-.3, .3); let x = cx + Math.cos(a) * 70, y = cy + Math.sin(a) * 50; if (blocked(x, y, 5)) { x = cx; y = cy; }
     const f = makeMob('chama', 30, x, y, { minion: 1 });
-    f.def = Object.assign({}, f.def, { name: 'Fragmento das Chamas', drops: [] }); f.maxhp = f.hp = Math.max(50, Math.round(m.maxhp * .025)); f.state = 'chase'; f.xp = 0; f.fragOf = m; f.baseTint = 0xffd25a;
+    f.def = Object.assign({}, f.def, { name: 'Fragmento das Chamas', drops: [] }); f.maxhp = f.hp = Math.max(50, Math.round(m.maxhp / (m.hpx || 1) * .025)); /* sobre a vida sem o fator de 11/12: as 3 chamas em 12 s continuam possíveis */ f.state = 'chase'; f.xp = 0; f.fragOf = m; f.baseTint = 0xffd25a;
     m.split.frags.push(f);
   }
   G.toast('O Senhor das Chamas se dividiu! Apague as 3 chamas em 12 s.', 3000);
@@ -2849,7 +2852,7 @@ function updateMob(m, dt) {
     m.invuln = 0; m.phylDone = 1; m.enraged = 1; G.toast(`${m.def.name}: vulnerável!`); G.shake = .5; }
   if (m.def.enrage && !m.enraged && m.hp < m.maxhp * .3) { m.enraged = 1; floatText(m.x, m.y - m.h - 6, 'Fúria!', '#ff6a5a', .9); }
   if (m.kx || m.ky) { moveEnt(m, m.kx * dt, m.ky * dt, Math.min(m.r, 6), m.def.fly); m.kx *= Math.pow(.02, dt); m.ky *= Math.pow(.02, dt); if (Math.abs(m.kx) + Math.abs(m.ky) < 3) m.kx = m.ky = 0; }
-  if (m.slow > 0) m.slow -= dt; if (m.lsT > 0) m.lsT -= dt; if (m.soaked > 0) m.soaked -= dt; if (m.weakT > 0) m.weakT -= dt; if (m.root > 0) m.root -= dt; if (m.guardBroken > 0 && m.def.ai !== 'shield') m.guardBroken -= dt;
+  if (m.slow > 0) m.slow -= dt; if (m.tauntT > 0) m.tauntT -= dt; if (m.lsT > 0) m.lsT -= dt; if (m.soaked > 0) m.soaked -= dt; if (m.weakT > 0) m.weakT -= dt; if (m.root > 0) m.root -= dt; if (m.guardBroken > 0 && m.def.ai !== 'shield') m.guardBroken -= dt;
   if (m.shieldT > 0) { m.shieldT -= dt; if (m.shieldT <= 0) m.shieldHp = 0; } if (m.blindT > 0) m.blindT -= dt;
   const disabled = m.stun > 0 || m.freeze > 0;
   if ((disabled || m.root > 0) && m.state === 'wind' && !m.def.static) cancelWind(m); // controle no meio da preparação cancela o golpe
@@ -2874,6 +2877,7 @@ function updateMob(m, dt) {
       if (m.retT > 3) { m.x = m.home.x; m.y = m.home.y; }
       if (m.retT > 3 || moveMob(m, m.home.x, m.home.y, mobSpd(m) * 1.4, dt, 3) || m.def.fly && dh < 4) { m.state = 'idle'; m.hp = m.maxhp; m.posture = m.postureMax; m.retT = 0; m.retBest = 0; if (m.def.boss) resetBossFight(m); }
     } else if (m.state !== 'hidden' && (safe || (leash && m.state === 'chase'))) { m.state = 'return'; m.channel = 0; }
+    else if (m.tauntT > 0 && m.state === 'chase' && m.dp > 22 + m.r) moveMob(m, P.x, P.y, mobSpd(m) * 1.15, dt, 18 + m.r); /* provocado pelo Grito: vem até o Guerreiro */
     else if ((G.decoy && sxLure(m, dt)) || (m.encGo && encLure(m, dt))) { /* miragem do conjunto Dunas; monstros de encontro atacam o cavalo de carga, o totem ou o menino */ }
     else if (!(m.root > 0) || m.def.static) (AI[m.def.ai] || AI.melee)(m, dt);
     if (m.def.boss && G.map.arena && m.state !== 'return') { const R = (G.map.arena.r + .5) * 16, ax = m.x - m.home.x, ay = m.y - m.home.y, ad = Math.hypot(ax, ay); if (ad > R) { m.x = m.home.x + ax / ad * R; m.y = m.home.y + ay / ad * R; } }
@@ -3024,6 +3028,9 @@ function later(sec, fn) { let t = 0; G.fx.push({ upd: dt => { t += dt; if (t >= 
 function soak(m, frz) { if (m.def.boss) m.slow = Math.max(m.slow, 2); else m.freeze = Math.max(m.freeze, frz); m.soaked = 4; floatText(m.x, m.y - m.h - 12, m.def.boss ? 'Encharcado' : 'Congelado!', '#9fe2ff', .8); burst(m.x, m.y - m.h * .5, 0x9fe2ff, 6, 30, 30, .5, 2); }
 const inFlag = () => P.flag && Math.hypot(P.x - P.flag.x, P.y - P.flag.y) < P.flag.r;
 /* puxa os inimigos (não chefes) a até r px para perto de (x, y) */
+/* Grito de Guerra provoca os monstros a até r px com linha de visão: os parados acordam e todos vêm até o Guerreiro por 3 s.
+   Chefes, mini-chefes e monstros fixos não são provocados (ajuste 11/12/2026, sugestão extra aprovada) */
+function tauntAround(r) { for (const m of G.mobs) if (!m.dead && !m.def.boss && !m.def.mini && !m.def.static && m.state !== 'hidden' && m.state !== 'return' && Math.hypot(m.x - P.x, m.y - P.y) < r + m.r && los(m.x, m.y - 4, P.x, P.y - 4)) { if (m.state === 'idle') { aggroMob(m); floatText(m.x, m.y - m.h - 6, '!', '#feae34', .7); } m.tauntT = 3; } }
 function pullTo(x, y, r, step) { for (const m of G.mobs) if (!m.dead && !m.def.boss && !m.def.static && Math.hypot(m.x - x, m.y - y) < r + m.r) { const d = Math.hypot(m.x - x, m.y - y), a = Math.atan2(y - m.y, x - m.x), s = Math.min(step, Math.max(0, d - 12)); moveEnt(m, Math.cos(a) * s, Math.sin(a) * s, Math.min(m.r, 6), m.def.fly); } }
 /* Rolamento na maestria 10: fumaça de 2 s que deixa os inimigos 40% mais lentos */
 function smokeCloud(x, y) { let t = 0; fxPlay('smoke', x, y - 6, { scale: 1.6, alpha: .8 }); G.fx.push({ upd: dt => { t += dt; if (t > .5 && t - dt <= .5) fxPlay('smoke', x, y - 6, { scale: 1.6, alpha: .7 }); for (const m of G.mobs) if (!m.dead && Math.hypot(m.x - x, m.y - y) < 36 + m.r) { m.lsT = .3; m.lsF = .6; } return t < 2; } }); }
@@ -3515,7 +3522,7 @@ function newPlayer(cls, name, diff, slot) {
     eq: { arma: 1 }, uidN: 2, tools: { machado: 1, picareta: 1, foice: 1, vara: 0 }, prof: {}, buffs: {}, known: ['espetinho', 'cha_ervas', 'suco_frutas'],
     quests: { active: {}, done: {} }, contracts: { offers: [], active: [], refresh: 0, done: 0 }, daily: { date: '', list: [], streak: 0 }, rep: 0,
     best: {}, plots: [], ways: { vila: 1 }, visited: { vila: 1 }, region: 'vila', pos: null, stats: { kills: 0, elites: 0, crafts: 0, deaths: 0 }, play: 0, clock: 60, slots: {}, dg: {}, col: {},
-    marks: 0, marksDay: { d: '', n: 0 }, bounty: { day: '', list: [], kills: 0 }, achv: {}, pend: [], encDone: {}, evWins: 0, title: '' // Fase D
+    marks: 0, marksDay: { d: '', n: 0 }, bounty: { day: '', list: [], kills: 0 }, achv: {}, pend: [], encDone: {}, evWins: 0, title: '', balV: 1 // Fase D; balV: aviso do equilíbrio de 11/12/2026 já visto (saves antigos não têm)
   };
 }
 function itemDef(key) { const [id, q] = key.split('|'); const it = ITEMS[id]; return it ? Object.assign({ q: +q || 0 }, it) : null; }
@@ -3564,7 +3571,7 @@ function calcStats() {
     hp: 60 + A.VIT * 12 + (L - 1) * 8 + (g.hp || 0), mp: 30 + A.INT * 4 + A.ESP * 3 + (L - 1) * 3 + (g.mp || 0),
     atk: Object.entries(c.atkW).reduce((s, [k, w]) => s + A[k] * w, 0) + (g.atk || 0), atkm: A.INT * 2.2 + A.ESP * .6 + (g.atkm || 0),
     def: A.VIT * .8 + A.FOR * .2 + (g.def || 0), res: A.ESP * 1.2 + A.INT * .2 + (g.res || 0),
-    crit: .05 + A.DES * .004 + (g.crit || 0), critDmg: 1.5, aspd: 1 + A.DES * .006, spd: 72 * (1 + (g.spd || 0)), mpr: (P.cls === 'mag' ? 1 : .5) + .25 * Math.floor(A.INT / 10) + (g.mpr || 0),
+    crit: .05 + A.DES * .0025 + (g.crit || 0), critDmg: 1.5, aspd: 1 + A.DES * .003, /* DES: +0,25% de crítico e +0,3% de velocidade por ponto (antes 0,4% e 0,6%; ajuste 11/12/2026, item 1) */ spd: 72 * (1 + (g.spd || 0)), mpr: (P.cls === 'mag' ? 1 : .5) + .25 * Math.floor(A.INT / 10) + (g.mpr || 0),
     dodge: A.DES * .002 + (g.dodge || 0), range: 1, ls: g.ls || 0, shield: 0, skill: g.skill || 0, poisonR: 0, cdr: g.cdr || 0, bossP: g.bossP || 0, uq, A, fx
   };
   st.aspd += g.aspd || 0; st.critDmg += g.critDmg || 0; if (g.burn) fx.burn = (fx.burn || 0) + g.burn;
@@ -4500,7 +4507,7 @@ const ENC_RUN = {
 function spawnNamed(type, lvl, x, y, name, o = {}) {
   const m = makeMob(type, lvl, x, y, { elite: 1, camp: null }), keys = Object.keys(AFFIX), a = pick(keys); let b = pick(keys); while (b === a) b = pick(keys);
   m.elite = m.affix = { [a]: 1, [b]: 1 }; const s = mobStats(type, lvl, m.elite), B = REGIONS[G.map.id] && REGIONS[G.map.id].boss;
-  const cap = B ? .4 * mobStats(B, BOSS_LVL[B], null).maxhp : 1e9;
+  const cap = B ? .4 * mobStats(B, BOSS_LVL[B], null, 1).maxhp : 1e9;
   m.maxhp = m.hp = Math.round(Math.min(s.maxhp * 3, Math.max(cap, s.maxhp * 1.5))); m.atk = s.atk * 1.1; m.defv = s.defv; m.res = s.res; m.xp = Math.round(s.xp * 2.5); m.spdMul = m.elite.rapido ? 1.5 : 1;
   m.def = Object.assign({}, m.def, { name, mini: 1, enrage: 1 }); m.named = o.hunt || 1; m.camp = null; m.state = o.idle ? 'idle' : 'chase';
   burst(x, y - 8, 0xfeae34, 16, 50, 40); return m;
@@ -5784,6 +5791,7 @@ G.startGame = data => {
   store.set('pedravale2_last', String(P.slot));
   G.restartWorld();
   setTimeout(() => G.toast(P.lvl === 1 && !Object.keys(P.quests.done).length ? 'Fale com a Prefeita Lúcia (marcada com !) para começar.' : `Bem-vindo de volta, ${P.name}.`, 3500), 400);
+  if (data.balV === undefined) setTimeout(() => G.mode === 'play' && G.toast('Novidade: classes reequilibradas (Arqueiro, Mago e Guerreiro) e chefes com mais vida.', 5000), 4200); // aviso único do ajuste de 11/12/2026: saves novos já vêm com balV
 };
 G.toTitle = () => {
   G.mode = 'title'; G.paused = true; $('hud').hidden = true; $('joy').hidden = true; $('touch').hidden = true; G.closeAll(); G.mode = 'title';

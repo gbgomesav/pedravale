@@ -46,6 +46,12 @@ muda o resultado. Acrescente linhas novas com data quando o dono aprovar, recusa
 - Quer mais conteúdo e mais motivos para voltar (mapas, chefes, masmorras, conjuntos que combinam, missões variadas). — fala
 - Item com nome bobo incomoda ("cajado de gosma"); mochila cheia de drop inútil incomoda. — fala
 
+## Equilíbrio entre classes (11/12/2026)
+- Aprovou de uma vez ("pode implementar tudo") baixar o Arqueiro nos níveis altos para subir Mago e Guerreiro (D1 a) e
+  alongar as lutas contra chefes para 1,5–4 min (D2 a). Aceita perder força numa classe em troca de equilíbrio. — fala/decisão
+- "Tudo" foi lido como incluindo a sugestão extra (Grito que provoca). Se reclamar, é fácil tirar. — inferência
+- Não respondeu qual classe mais joga. — fato
+
 ## Ainda não sabemos (perguntar quando o item depender disso)
 - Se prefere combate mais rápido (ação) ou mais tático (posicionamento, telegrafias).
 - Quanto tempo dura uma sessão típica de jogo do dono (minutos no celular ou horas no PC).
