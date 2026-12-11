@@ -3,7 +3,7 @@ const ATLAS = {"cols":64,"tile":16,"count":5394,"offsets":{"T":0,"D":132,"F":264
 
 /* ---- 00_core.js ---- */
 'use strict';
-const BUILD = '5925b1b0';
+const BUILD = '157ccaca';
 /* ===== Núcleo: utilidades, armazenamento, eventos, atlas ===== */
 const G = window.G = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -93,7 +93,7 @@ const CLASSES = {
 const SK = {
   investida: { name: 'Investida', icon: 'D:105', cost: 12, cd: 4, /* recarga 6 → 4 s (ajuste 11/12/2026, item 3) */ dmg: 'fis', heavy: 2, mult: r => 1.4 + .25 * (r - 1), desc: r => `Avança 7 m atingindo tudo no caminho com ${pct(SK.investida.mult(r))} do ATK. Imune a dano durante o avanço. Quebra guarda.` },
   giro: { name: 'Giro de Lâmina', icon: 'D:106', cost: 18, cd: 7, dmg: 'fis', mult: r => 1.5 + .3 * (r - 1), desc: r => `Gira a lâmina e atinge todos ao redor com ${pct(SK.giro.mult(r))} do ATK.` },
-  grito: { name: 'Grito de Guerra', icon: 'T:95', cost: 22, cd: 18, buff: r => .2 + .06 * (r - 1), desc: r => `Por 8 s: +${pct(SK.grito.buff(r))} de ATK e +30% de DEF. Recupera 15% da vida. Provoca os monstros a até 8 m, que vêm até você.` },
+  grito: { name: 'Grito de Guerra', icon: 'T:95', cost: 22, cd: 18, buff: r => .2 + .06 * (r - 1), desc: r => `Por 8 s: +${pct(SK.grito.buff(r))} de ATK e +30% de DEF. Recupera 15% da vida. Provoca por 3 s os monstros comuns a até 8 m: os de corpo a corpo vêm até você (chefes e mini-chefes não).` },
   sismo: { name: 'Golpe Sísmico', icon: 'T:128', cost: 30, cd: 11, dmg: 'fis', heavy: 3, mult: r => 2.6 + .5 * (r - 1), stun: r => 1.2 + .2 * r, desc: r => `Golpe no chão à frente: ${pct(SK.sismo.mult(r))} do ATK em área e atordoa por ${SK.sismo.stun(r).toFixed(1)} s. Quebra postura e guarda.` },
   ferro: { name: 'Pele de Ferro', icon: 'D:101', passive: 1, desc: r => `+${8 * r}% de vida máxima e +${3 * r} de DEF.` },
   sangue: { name: 'Sede de Sangue', icon: 'D:115', passive: 1, desc: r => `Recupera ${2 * r}% do dano causado como vida.` },
@@ -1953,6 +1953,7 @@ function hitMob(m, mult, type, el, o = {}) {
     if (d < .5) { floatText(m.x, m.y - m.h, 'Escudo', '#ffe08a', .8); m.flash = .05; m.lastHit = 0; P.combatT = 0; if (m.state === 'idle' || m.state === 'return') aggroMob(m); sfx('hit'); return 1; }
   }
   d = Math.max(1, Math.round(d)); m.hp -= d; m.flash = .08; m.lastHit = 0; P.combatT = 0;
+  if (m.minion && G.boss && G.boss !== m && !G.boss.dead && G.boss.home && Math.hypot(m.x - G.boss.home.x, m.y - G.boss.home.y) < 20 * 16) G.boss.lastHit = 0; /* acertar os ajudantes do chefe perto da arena conta como lutar com ele: atrás dos esqueletos do Lich o Guerreiro saía da arena e o Lich voltava com a vida cheia (auditoria 11/12/2026, M1) */
   if (m.encGo) m.encGo = null; // monstro de encontro atingido larga o cavalo de carga, o totem ou o menino e vem atrás de você
   if (m.channel) { m.chDmg = (m.chDmg || 0) + d; if (m.chDmg > m.maxhp / (m.hpx || 1) * .08) { /* chefe: sobre a vida sem o fator de 11/12, para a interrupção continuar possível */ m.channel = 0; m.state = 'chase'; m.cd = 1.5; floatText(m.x, m.y - m.h - 8, 'Interrompido!', '#ffe45c', .9); if (m.chTele) m.chTele.cancel = 1; } }
   floatText(m.x, m.y - m.h, d, crit ? '#ffd25a' : type === 'mag' ? '#b9b2ff' : type === 'mista' ? '#e7b6ff' : '#ffffff', crit ? 1.35 : 1);
@@ -2278,7 +2279,7 @@ function updatePlayer(dt) {
 const BOSS_RESPAWN = 600000, BOSS_HP = 3.5; // chefe volta em 10 min (antes 4); vida ×3,5 (morriam em segundos)
 /* vida própria de cada chefe de região, sobre o ×3,5 (ajuste 11/12/2026, item 5: lutas de 1,5 a 4 min no Normal com equipamento comum).
    Mini-chefes e caçadas continuam com o teto calculado sem este fator; chefes de masmorra não entram na tabela */
-const BOSS_HPX = { rei_gosma: 4.4, mae_aranha: 3.2, golem_antigo: 4.5, bruxa_mae: 3.2, lich: 3.5, ciclope_areias: 1.9, senhor_chamas: 1.2 };
+const BOSS_HPX = { rei_gosma: 4.4, mae_aranha: 3.2, golem_antigo: 4.5, bruxa_mae: 3.8, lich: 3.5, ciclope_areias: 1.9, senhor_chamas: 1.2 };
 /* hierarquia de força (ajuste 6/12/2026, item 10): comum < elite < mini-chefe < chefe.
    Antes o ataque do chefe não crescia com o nível (Lich 36 contra esqueleto comum 75) e o mini-chefe das Ruínas tinha 3,3× a vida do Lich. */
 const BOSS_LVL = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25, ciclope_areias: 28, senhor_chamas: 30 };
@@ -2517,12 +2518,12 @@ const AI = {
   },
   healer(m, dt) {
     if (m.state === 'heal') { m.t -= dt; if (m.t <= 0) { m.channel = 0; m.state = 'chase'; m.cd = 1.5; if (m.ht && !m.ht.dead) { m.ht.hp = Math.min(m.ht.maxhp, m.ht.hp + m.ht.maxhp * .3); floatText(m.ht.x, m.ht.y - m.ht.h, '+cura', '#7bd389'); burst(m.ht.x, m.ht.y - 8, 0x7bd389, 8, 30, 40); } } return; }
-    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 10, a: Math.atan2(P.y - m.y, P.x - m.x), speed: 130, range: 140, owner: 'm', fx: 'p_energy', tint: 0x9be15d, scale: .7, src: m, mult: 1, dtype: 'mag', glow: 1, onHitP: () => applyP('slow', 2) }); } return; }
+    if (m.state === 'wind') { m.t -= dt; if (m.t <= 0) { m.state = 'chase'; m.cd = m.def.cd; shoot({ x: m.x, y: m.y - 10, a: m.type === 'bruxa_mae' && m.wa !== undefined ? m.wa : Math.atan2(P.y - m.y, P.x - m.x) /* Bruxa-Mãe, que não recua mais: o tiro sai na linha avisada, senão colada não dava para desviar (auditoria 11/12/2026, B2) */, speed: 130, range: 140, owner: 'm', fx: 'p_energy', tint: 0x9be15d, scale: .7, src: m, mult: 1, dtype: 'mag', glow: 1, onHitP: () => applyP('slow', 2) }); } return; }
     m.healCd = (m.healCd || 3) - dt;
     if (m.healCd <= 0) { const t = G.mobs.filter(o => !o.dead && o !== m && Math.hypot(o.x - m.x, o.y - m.y) < 110 && o.hp < o.maxhp * .8).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (t) { m.healCd = 7; m.ht = t; m.state = 'heal'; m.t = 1.3; m.channel = 1; m.chDmg = 0; m.chTele = tele('circle', { x: t.x, y: t.y, r: 18, life: 1.3, color: 0x7bd389, follow: t, owner: m }); return; } }
-    if (m.dp < 70) moveMob(m, m.x - Math.cos(m.ap) * 40, m.y - Math.sin(m.ap) * 40, mobSpd(m), dt);
+    if (m.dp < 70 && m.type !== 'bruxa_mae') moveMob(m, m.x - Math.cos(m.ap) * 40, m.y - Math.sin(m.ap) * 40, mobSpd(m), dt); /* Bruxa-Mãe não recua mais quando o herói chega perto: o Guerreiro não vencia em 4 min (2º passo do item 4, ajuste 11/12/2026); continua se teletransportando */
     else if (m.dp > 110) moveMob(m, P.x, P.y, mobSpd(m), dt, 100);
-    else if (m.cd <= 0) windup(m, m.def.wind, 'line', { a: m.ap, len: 120, w: 8, color: 0x9b4ca3 });
+    else if (m.cd <= 0) { m.wa = m.ap; windup(m, m.def.wind, 'line', { a: m.ap, len: 120, w: 8, color: 0x9b4ca3 }); }
   },
   submerge(m, dt) {
     if (m.state === 'sub') { m.t -= dt; moveMob(m, P.x, P.y, mobSpd(m) * 1.2, dt, 30); if (Math.random() < dt * 10) burst(m.x, m.y, 0x9fe2ff, 1, 15, 10, .4); if (m.t <= 0 || m.dp < 34) { m.untargetable = 0; m.sprite.setVisible(true); m.ca = m.ap; m.state = 'wind'; m.t = .45; m.tk = tele('line', { x: m.x, y: m.y, a: m.ca, len: 60, w: 2 * (m.r + 8), life: .45, owner: m }); m.lungeNext = 1; } return; }
@@ -2804,7 +2805,7 @@ function updateSplit(m, dt) {
   if (Math.ceil(S.t) < S.sec) { S.sec = Math.ceil(S.t); if (S.sec <= 5) floatText(P.x, P.y - 34, S.sec + ' s', '#ffd25a', .9); }
 }
 function flameMerge(m, ok) {
-  const S = m.split; if (!S) return; m.split = null; m.invuln = 0; m.untargetable = 0; m.state = 'chase'; m.cd = 1.5;
+  const S = m.split; if (!S) return; m.split = null; m.invuln = 0; m.untargetable = 0; m.state = 'chase'; m.cd = 1.5; m.lastHit = 0; /* os 12 s dividido e imune não contam como "sem acertá-lo" (antes, ao se recompor, reiniciava com a vida cheia se o herói estivesse fora da arena; 11/12/2026) */
   for (const f of S.frags) if (!f.dead) despawnMob(f);
   if (ok === null) return; // luta reiniciada
   fxPlay('explo', m.x, m.y - 16, { scale: 2 }); burst(m.x, m.y - 16, 0xffd25a, 20, 80, 60);
@@ -2877,7 +2878,7 @@ function updateMob(m, dt) {
       if (m.retT > 3) { m.x = m.home.x; m.y = m.home.y; }
       if (m.retT > 3 || moveMob(m, m.home.x, m.home.y, mobSpd(m) * 1.4, dt, 3) || m.def.fly && dh < 4) { m.state = 'idle'; m.hp = m.maxhp; m.posture = m.postureMax; m.retT = 0; m.retBest = 0; if (m.def.boss) resetBossFight(m); }
     } else if (m.state !== 'hidden' && (safe || (leash && m.state === 'chase'))) { m.state = 'return'; m.channel = 0; }
-    else if (m.tauntT > 0 && m.state === 'chase' && m.dp > 22 + m.r) moveMob(m, P.x, P.y, mobSpd(m) * 1.15, dt, 18 + m.r); /* provocado pelo Grito: vem até o Guerreiro */
+    else if (m.tauntT > 0 && m.state === 'chase' && !(m.root > 0) && m.def.rng <= 40 && m.dp > 22 + m.r) moveMob(m, P.x, P.y, mobSpd(m) * 1.15, dt, 18 + m.r); /* provocado pelo Grito: o de corpo a corpo vem até o Guerreiro. Atirador continua atirando e enraizado não anda (auditoria 11/12/2026, M2 e M3) */
     else if ((G.decoy && sxLure(m, dt)) || (m.encGo && encLure(m, dt))) { /* miragem do conjunto Dunas; monstros de encontro atacam o cavalo de carga, o totem ou o menino */ }
     else if (!(m.root > 0) || m.def.static) (AI[m.def.ai] || AI.melee)(m, dt);
     if (m.def.boss && G.map.arena && m.state !== 'return') { const R = (G.map.arena.r + .5) * 16, ax = m.x - m.home.x, ay = m.y - m.home.y, ad = Math.hypot(ax, ay); if (ad > R) { m.x = m.home.x + ax / ad * R; m.y = m.home.y + ay / ad * R; } }
@@ -5178,9 +5179,9 @@ function pChar() {
       <div><dt>DEF (física)</dt><dd>${Math.round(S.def)}</dd></div><div><dt>RES (mágica)</dt><dd>${Math.round(S.res)}</dd></div>
       <div><dt>Crítico</dt><dd>${(S.crit * 100).toFixed(1)}%</dd></div><div><dt>Dano crítico</dt><dd>${Math.round(S.critDmg * 100)}%</dd></div>
       <div><dt>Vel. de ataque</dt><dd>${S.aspd.toFixed(2)}×</dd></div><div><dt>Movimento</dt><dd>${(S.spd / 16).toFixed(1)} m/s</dd></div>
-      <div><dt>Esquiva</dt><dd>${(S.dodge * 100).toFixed(1)}%</dd></div><div><dt>Regeneração de ${CLASSES[P.cls].res.toLowerCase()}</dt><dd>${S.mpr.toFixed(2).replace('.', ',') + '/s' + (P.cls === 'mag' ? '' : ' + por acerto')}</dd></div>
+      <div><dt>Esquiva</dt><dd>${(S.dodge * 100).toFixed(1)}%</dd></div><div><dt>Regeneração de ${CLASSES[P.cls].res.toLowerCase()}</dt><dd>${S.mpr.toFixed(2).replace('.', ',') + '/s' + (P.cls === 'mag' ? '' : ' +')}</dd></div>
       ${S.ls ? `<div><dt>Roubo de vida</dt><dd>${(S.ls * 100).toFixed(0)}%</dd></div>` : ''}<div><dt>XP</dt><dd>${fmt(P.xp)} / ${fmt(xpNeed(P.lvl))}</dd></div>
-    </dl><p class="note">Dano físico usa ATK e é reduzido pela DEF do alvo. Dano mágico usa ATKM e é reduzido pela RES. ${P.cls === 'mag' ? 'Suas magias usam ATKM.' : 'Seus ataques usam ATK.'}</p><p class="note"><b>Passiva de classe — ${esc(CLASSES[P.cls].passive[0])} (nível ${rankOf(CLASSES[P.cls].cp)}/${MAXR}):</b> ${esc(SK[CLASSES[P.cls].cp].desc(rankOf(CLASSES[P.cls].cp)))}</p></section></div>`;
+    </dl><p class="note">Dano físico usa ATK e é reduzido pela DEF do alvo. Dano mágico usa ATKM e é reduzido pela RES. ${P.cls === 'mag' ? 'Suas magias usam ATKM.' : 'Seus ataques usam ATK.'}${P.cls === 'esp' ? ' <b>Vigor (+):</b> além do valor por segundo, +4 a cada golpe que acerta e +2 a cada golpe recebido.' : P.cls === 'arq' ? ' <b>Foco (+):</b> além do valor por segundo, +1,5 a cada tiro básico que acerta (3 no crítico).' : ''}</p><p class="note"><b>Passiva de classe — ${esc(CLASSES[P.cls].passive[0])} (nível ${rankOf(CLASSES[P.cls].cp)}/${MAXR}):</b> ${esc(SK[CLASSES[P.cls].cp].desc(rankOf(CLASSES[P.cls].cp)))}</p></section></div>`;
   } else if (t === 'tree') {
     const tr = TREES[P.cls], C = CLASSES[P.cls]; let sel = pTab.node; if (!sel || !SK[sel] || !tr.some(o => o.id === sel)) sel = tr[0].id;
     const X = b => 26 + b * 30, Y = r => 42 + (r + 1) * 88 + (r >= 0 ? 36 : 0);
