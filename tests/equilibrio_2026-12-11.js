@@ -1,6 +1,6 @@
 // Equilíbrio das classes de 11/12/2026 (ajustes/2026-12-11-equilibrio-classes.md): Destreza, crescimento do Mago, Vigor do Guerreiro,
 // Investida de 7 m, cura da Bruxa-Mãe e o fim do recuo dela, vida própria de cada chefe (mini-chefes, caçadas e masmorras sem o fator),
-// Grito que provoca, o Senhor das Chamas que não reinicia ao se recompor e aviso único de novidade nos saves antigos.
+// Grito que provoca, o Senhor das Chamas que não reinicia ao se recompor, aviso único de novidade nos saves antigos e a ficha no celular.
 // uso: node tests/equilibrio_2026-12-11.js   (servidor do docs/ na porta 8790 ou PV_PORT; roda com o Guerreiro)
 const { start } = require('./audit/lib.js');
 (async () => {
@@ -210,6 +210,17 @@ const { start } = require('./audit/lib.js');
     G.toast = t0; return { antigo, bal, novo };
   });
   ok(R.aviso.antigo === 1 && R.aviso.bal === 1 && R.aviso.novo === 0, 'aviso de novidade: ' + JSON.stringify(R.aviso));
+
+  /* 10) ficha no celular (844×390): o valor da regeneração cabe numa linha e a explicação do Vigor fica na nota (auditoria 11/12/2026, B7) */
+  R.ficha = await ev(async () => {
+    pTab.char = 'attr'; G.openPanel('char'); await new Promise(r => setTimeout(r, 300));
+    const dt = [...document.querySelectorAll('#pBody dt')].find(d => /Regenera/.test(d.textContent)), dd = dt && dt.nextElementSibling;
+    const rg = document.createRange(); if (dd) rg.selectNodeContents(dd);
+    const linhas = dd ? new Set([...rg.getClientRects()].map(r => Math.round(r.top))).size : -1, folga = dd ? Math.round(dd.getBoundingClientRect().left - dt.getBoundingClientRect().right) : -1;
+    const nota = [...document.querySelectorAll('#pBody p.note')].map(p => p.innerText).find(t => /ATK/.test(t)) || '';
+    G.closeAll(); return { valor: dd ? dd.textContent : null, linhas, folga, nota: nota.includes('+4 a cada golpe que acerta e +2 a cada golpe recebido') };
+  });
+  ok(R.ficha.linhas === 1 && R.ficha.folga >= 4 && R.ficha.nota, 'ficha: regeneração quebrando ou sem explicação: ' + JSON.stringify(R.ficha));
 
   R.erros = await ev(() => G.errReport().map(e => e.m)); ok(!R.erros.length, 'erros no jogo: ' + R.erros.join(' | '));
   console.log(JSON.stringify(R, null, 1));
