@@ -184,7 +184,10 @@ window.BOT = {
     if (window.DODGE_PROJ && cls !== 'esp' && (G.joy.x || G.joy.y)) { const nx = P.x + G.joy.x * 16, ny = P.y + G.joy.y * 16; if ((G.areas || []).some(A => A.owner === 'm' && (A.dmg || A.burn || A.poison) && Math.hypot(nx - A.x, ny - A.y) < A.r + 8)) G.joy.x = G.joy.y = 0; }
     const inRange = cls === 'esp' ? bd < 30 + t.r : bd < 170;
     G.atkHeld = inRange;
-    const sk = o.skills || (window.AUTO ? AUTO.skills() : null);
+    let sk = o.skills || (window.AUTO ? AUTO.skills() : null);
+    // lutas de chefe: usa primeiro a magia do elemento que o chefe sente mais (Senhor das Chamas: Nevasca antes do Meteoro), como um jogador atento;
+    // antes o Mago do robô abria com Meteoro e Inferno de fogo, que dão metade do dano no Senhor das Chamas (tipo Fogo). Na caça a ordem fica a da lista.
+    if (sk && window.DODGE_PROJ && typeof ELX !== 'undefined' && typeof SK !== 'undefined') { const tp = t.def && t.def.tp, mx = id => ((ELX[(SK[id] || {}).el] || {})[tp] || 1); sk = sk.map((id, i) => [id, i]).sort((a, b) => mx(b[0]) - mx(a[0]) || a[1] - b[1]).map(x => x[0]); }
     if (inRange && sk) for (const id of sk) {
       if (!(P.ranks[id] > 0)) continue;
       if ((P.cds[id] || 0) > 0) continue;

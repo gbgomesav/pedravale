@@ -56,6 +56,7 @@ Rodar sempre de dentro de `tests/` ou passar caminho absoluto; testes longos em 
     atrás dos esqueletos e o Lich reiniciava 4 vezes); nunca desiste do chefe (a regra dos 7 s sem progresso vale só para os outros)
     e o chefe atrás de parede continua sendo o alvo; com filactérios vivos, eles são o alvo (o Guerreiro ficava 40 s preso no Lich);
   - usa a Nevasca no alcance real (150 px × alcance); na caça continua só a até 50 px, como no estudo de 11/12;
+  - usa primeiro a magia do elemento que o chefe sente mais (`ELX`): no Senhor das Chamas, Nevasca e Raio antes de Meteoro e Inferno (na caça, a ordem da lista);
   - foge do pouso de salto só de chefe e mini-chefe (fugindo de cada gosma comum, o robô saía da arena).
   - `PV_TRACE=1` mostra cada reinício do chefe; `classes_resumo.py` conta os reinícios e marca a medição como suspeita.
   Robô antigo × novo no Rei Gosma com vida ×4 (11/12): Mago caiu → venceu em 102 s sem poção; Arqueiro caiu → venceu em 81 s sem poção.
