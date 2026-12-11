@@ -627,3 +627,86 @@ Cada defeito abaixo fazia uma classe parecer pior do que é. Todos foram corrigi
 | P4. Mira do Guerreiro e do Arqueiro | (a) | a mira automática ignora o Espectro intangível quando há outro alvo |
 
 P5 (Guerreiro em mapas abertos) era sugestão para outra rodada, sem opção recomendada: continua pendente.
+
+### Conferência das mudanças (build `pedravale2-1b2bbd271b`)
+
+Teste novo `tests/audit/decisoes_2026-12-11.js`: **13 de 13 conferências OK**.
+- P1: a Mãe-Aranha tem 25.200 de vida (4,0 × a vida de base); os 2 círculos verdes aparecem 0,8 s antes das poças.
+- P2: na fase 2, 8 tiros seguidos, todos de 3 bolas; o aviso do cone tem a largura do cone de 3 bolas; lava a cada 12 s.
+- P3: o círculo do pouso ficou na tela nos 30 quadros do pulo e sumiu no impacto.
+- P4: o Arqueiro e o Guerreiro miram outro monstro enquanto o Espectro está intangível, e miram no Espectro quando ele é o único alvo; o Mago continua mirando nele.
+- D6: o diálogo da missão mostra "Nível recomendado: 12 (você está no 9)"; a etiqueta aparece no painel de missões e no contrato de chefe; nenhum erro na página. Capturas em `tests/audit/shots/d6_*.png`.
+
+Regressão: **18 de 18 testes passaram** (troca de mapas nas 3 classes, todos os monstros, itens, nuvem, som, salvar em arquivo, artefato, fases A, B e D, masmorras, correções e equilíbrio de 10/12 e de 11/12). Nenhum erro do jogo; só avisos de desempenho do navegador de teste.
+
+Auditoria independente: não rodei nesta etapa, porque as mudanças são pequenas (a skill pede auditoria em mudança grande). O teste novo confere cada decisão no jogo.
+
+### Chefes no Normal com as decisões (nível do chefe, equipamento comum, 5 poções)
+
+Tempo até vencer (s) · poções. Meta: classe do meio perto de 2 min, nenhuma abaixo de 1 min nem acima de 4 min, ninguém cai, até 3 poções.
+
+| Chefe (nível) | Guerreiro | Mago | Arqueiro | Classe do meio | Meta |
+|---|---|---|---|---|---|
+| Rei Gosma (6), ×4,4 | 159 · 0 | 91 e 93 · 0 | 72 e 75 · 0 | 92 s | cumprida (meta própria: ~1,5 min) |
+| Mãe-Aranha (12), ×4,0 e aviso nas poças | 103 e 123 · 0 | 79, 79 e 87 · 0 | 70 e 71 · 0 | ~80 s | **em parte:** ninguém caiu e ninguém usou poção (antes o Mago caía em 1 de 3); a classe do meio subiu de 64 s para ~80 s, ainda longe de 2 min |
+| Senhor das Chamas (30), ×1,2 e fases 2 e 3 mais leves | 50, 59 e 69 · 0 (mais 1 luta com reinício, abaixo) | **4 vitórias em 6:** 129 a 143 s, 0 a 2 poções; caiu aos 86 e aos 91 s | 64, 76 e 96 · 0, 2 e 4 | 76 s | **não:** o Mago caiu 2 vezes, e o Guerreiro venceu em menos de 1 min em 2 de 3 lutas |
+
+- Rei Gosma: o Mago e o Arqueiro não foram atingidos nenhuma vez; a vida do Guerreiro não baixou de 98%.
+- Senhor das Chamas, 4ª luta do Guerreiro (141 s): aos 70 s o robô ficou 6 s fora da arena sem acertar o chefe, e o chefe voltou com a vida cheia (estava em 39%). Essa luta fica fora da conta.
+- Mago no Senhor das Chamas: no experimento que levou à P2, com as mesmas regras, ele tinha vencido 4 de 4. Somando, **8 vitórias em 10**. Antes da P2: 3 em 7.
+- A P2 também encurtou as lutas do Guerreiro: eram de 61 a 169 s e agora são de 50 a 69 s. No experimento da P2 eu medi o Mago e o Arqueiro, mas não o Guerreiro, e por isso a proposta não avisou. **Inferência:** com 3 bolas de fogo em vez de 5, o robô do Guerreiro fica colado no chefe o tempo todo.
+
+**Por que o Mago ainda cai no Senhor das Chamas (fato, registros do robô):**
+- As 2 quedas foram nas fases 2 e 3, com o chefe em 57% e em 44%, depois de 1 e 2 poções.
+- Nas 6 lutas do Mago, a queimadura foi a maior fonte de dano (de 41% a 93% do total). Cada bola de fogo e cada poça de lava queimam por 3 s.
+- Últimos golpes antes de cada queda: na primeira, 5 bolas de fogo do cone (49 a 64 cada), 1 anel de fogo, 1 toque de lava e 1 golpe de Chama Viva; na segunda, 6 toques de lava em 5 s (17 a 19 cada) e 2 bolas de fogo.
+
+### Experimentos no Senhor das Chamas (não estão no jogo)
+
+| Experimento | Guerreiro | Mago | Arqueiro |
+|---|---|---|---|
+| Lava durando 8 s (hoje 12) | — | **não ajudou:** 1 vitória em 4 (140 s, com as 5 poções); caiu aos 76, 83 e 131 s | — |
+| Defesa física 50 (hoje 12); a resistência mágica fica em 24 | 70 e 87 · 0 | não muda: todo o dano do Mago é mágico | 77, 88 e 134 · 0, 1 e 4 (5 vitórias em 5 com o Guerreiro) |
+| Peças comuns aprimoradas a +6, sem gemas nem conjunto | — | **2 vitórias em 2:** 89 e 90 s · 0 (numa delas, sem levar nenhum golpe) | — |
+
+- Com a defesa 50, a classe do meio passaria de 76 s para ~88 s (o Arqueiro), e nenhuma luta ficaria abaixo de 1 min.
+- Com as peças +6, o Mago fica com 34% mais ataque mágico (521 contra 390) e mais resistência (133 contra 103); a vida não muda (688).
+
+### Chefes no Difícil e no Pesadelo (decisão D3; só medidos, 1 luta de cada)
+
+Mãe-Aranha, nível 12, ×4,0 e aviso nas poças (vida no Difícil 36.540; no Pesadelo 47.880):
+
+| Dificuldade | Guerreiro | Mago | Arqueiro |
+|---|---|---|---|
+| Difícil, equipamento comum | venceu em 158 s · 0 | **caiu** aos 117 s (chefe em 15%, 4 poções) | **caiu** aos 88 s (chefe em 40%, 1 poção) |
+| Difícil, peças +6 (experimento) | — | venceu em 102 s · 2 | venceu em 85 s · 2 |
+| Pesadelo, equipamento comum | venceu em 193 s · 0 | **caiu** aos 62 s (chefe em 77%, 1 poção) | **caiu** aos 127 s (chefe em 35%, 3 poções) |
+| Pesadelo, peças +6 (experimento) | — | **caiu** aos 42 s (chefe em 70%) | **caiu** aos 58 s (chefe em 66%, 1 poção) |
+
+Senhor das Chamas no Difícil (vida 127.890), equipamento comum: o Guerreiro venceu em 86 s · 0; o Mago **caiu** aos 110 s (chefe em 56%; 54% do dano veio da chuva de meteoros); o Arqueiro venceu em 167 s · 4 poções.
+
+- Com ×3,2 e o aviso (experimento da seção 8), o Mago e o Arqueiro tinham vencido a Mãe-Aranha no Difícil. Com ×4,0 os dois caíram. **Inferência:** a vida maior da P1 deixa a luta 25% mais longa, e no Difícil isso pesa.
+- A premissa da D3 ("com equipamento melhor as lutas encurtam") **se confirmou no Difícil**: com as peças +6, o Mago e o Arqueiro venceram. **No Pesadelo, não:** no nível do chefe, os dois caíram mesmo com as peças +6. No Pesadelo, o Mago tem 328 de vida no nível 12, e cada disparo da Mãe-Aranha tira ~48.
+- A D3 está decidida e não se reabre; os números ficam registrados para você.
+
+### Caça nas Ruínas (P4; nível 21, Normal, rodadas de 4 min)
+
+| Classe | Seção 8 (sem a P4) | Agora (com a P4) |
+|---|---|---|
+| Guerreiro (Força 2,3) | 3.101 | 4.573 e 3.115 |
+| Mago | 5.589 | 6.029 |
+| Arqueiro | 2.787 | 2.964 e 3.307 |
+
+- Meta (≥ 70% da melhor; ≤ 125% da 2ª): **continua não cumprida**. Pelas médias, o Arqueiro faz 52% do XP do Mago e o Guerreiro 64% (antes, 50% e 55%); o Mago faz 157% da 2ª classe.
+- A P4 entrou como conforto e não mudou o quadro, como a proposta previa. A diferença nas Ruínas continua no Escudeiro (ver a seção 8).
+
+### Desvios e propostas para você (não estão no jogo; precisam do seu OK)
+
+Pela regra aprovada, no chefe final eu mostro o motivo medido e proponho, sem mexer por conta própria.
+
+- **P6. Guerreiro e Arqueiro rápidos no Senhor das Chamas:** (a) defesa física do Senhor das Chamas de 12 para 50. No experimento, o Guerreiro venceu em 70 e 87 s e o Arqueiro de 77 a 134 s, sem cair; o Mago não muda — **recomendado**. (b) Deixar como está (Guerreiro de 50 a 69 s).
+- **P7. Mago no Senhor das Chamas:** (a) deixar como está. Com equipamento comum ele vence 8 de 10; com as peças +6 venceu 2 de 2, sem poção. A meta "ninguém cai" fica sem cumprir no chefe final com equipamento comum — **recomendado**. **Opinião:** é a luta mais difícil do jogo, e cair às vezes com o equipamento mais fraco combina com o desafio que você pediu. (b) Eu procuro outra mudança nas fases 2 e 3 e meço antes de propor. A lava de 8 s não serviu; as próximas candidatas são o cone no ritmo da fase 1 e uma queimadura mais curta.
+
+**Como responder:** "ok" aceita as duas recomendadas (P6 a, P7 a). Ou responda só o que quiser mudar, por exemplo "P6 b".
+
+**Não dá para conferir daqui:** como os avisos novos aparecem e se sentem no iPhone, no toque. O robô é um jogador aproximado: desvia pior que uma pessoa em umas coisas e melhor em outras, e cada luta varia bastante. Por isso uso várias lutas por classe e digo quantas foram.
