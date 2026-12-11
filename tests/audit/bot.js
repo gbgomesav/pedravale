@@ -125,7 +125,12 @@ window.BOT = {
       // então quem foge cedo chega ao fim do alcance (r1) antes de ser pego. Nos anéis rápidos (Ciclope, 93 px/s) só adia o golpe até a rolagem voltar.
       // sem passar de 220 px da casa do chefe (o chefe reinicia a 240): a fuga sem limite levou o Arqueiro a 279 px no Lich e o chefe reiniciou;
       // com limite de 190 px o Arqueiro deixou de escapar do anel do Senhor das Chamas (dano do anel 135 → 1112) e caiu
-      if (window.DODGE_PROJ && gap > 0 && gap < 70 && T.r1 && d < T.r1 + 8) { const a = Math.atan2(P.y - T.y, P.x - T.x), H = window.TGT && TGT.home; if (!H || Math.hypot(P.x + Math.cos(a) * 36 - H.x, P.y + Math.sin(a) * 36 - H.y) < 220) { G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); G.atkHeld = false; this.stats.ringRun = (this.stats.ringRun || 0) + 1; return; } }
+      // se reto para fora sai da arena, vai na direção (de 16) que mais afasta do centro do anel sem passar dos 220 px: de lado, a 150 px do centro, 1,5 s bastam para passar dos 170
+      if (window.DODGE_PROJ && gap > 0 && gap < 70 && T.r1 && d < T.r1 + 8) {
+        const H = window.TGT && TGT.home; let a = Math.atan2(P.y - T.y, P.x - T.x), ok = !H || Math.hypot(P.x + Math.cos(a) * 36 - H.x, P.y + Math.sin(a) * 36 - H.y) < 220;
+        if (!ok) { let bv = d + 2; for (let k = 0; k < 16; k++) { const b = k * Math.PI / 8, x = P.x + Math.cos(b) * 36, y = P.y + Math.sin(b) * 36; if (Math.hypot(x - H.x, y - H.y) >= 220 || blocked(x, y, 4)) continue; const v = Math.hypot(x - T.x, y - T.y); if (v > bv) { bv = v; a = b; ok = true; } } }
+        if (ok) { G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); G.atkHeld = false; this.stats.ringRun = (this.stats.ringRun || 0) + 1; return; }
+      }
     }
   },
   // Investida só para chegar perto (como um jogador faria): usa quando a distância até o alvo ≈ o quanto ela anda de fato.
