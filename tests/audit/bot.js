@@ -3,7 +3,7 @@
 window.BOT = {
   on: false, opts: {}, stats: null, iv: null,
   start(opts = {}) {
-    this.opts = Object.assign({ radius: 260, dodge: true, avoid: true, skills: null, potAt: .35, focus: null, minRange: 14, keep: 0 }, opts);
+    this.opts = Object.assign({ radius: 260, dodge: true, avoid: true, skills: null, potAt: .35, focus: null, minRange: 14, keep: 0, tank: window.TANK !== undefined ? window.TANK : (P.cls === 'esp' ? 1 : 0) }, opts);
     this.stats = { t0: G.time, casts: {}, castStart: {}, castCancel: 0, dmgTaken: 0, hpMin: P.hp, deaths: 0, kills: 0, pots: 0, dodges: 0, noRes: 0, stuckT: 0, lastPos: [P.x, P.y] };
     const S = this.stats;
     if (!this.hooked) {
@@ -23,21 +23,31 @@ window.BOT = {
     return Math.atan2(Math.floor(best / M.w) * 16 + 12 - P.y, (best % M.w) * 16 + 8 - P.x);
   },
   stop() { this.on = false; clearInterval(this.iv); G.joy.x = G.joy.y = 0; G.atkHeld = false; return this.stats; },
+  // tank (só Guerreiro, vida ≥ 40%): 1 = não foge do golpe de corpo a corpo (cone) de monstro comum; foge de projéteis, áreas, chefe e mini-chefe.
+  // 2 = idem e também fica dentro de nuvens/poças de monstro comum com vida > 50% (caça). É o jeito natural de jogar com quem aguenta pancada.
   inTele() {
+    const tk = this.opts && this.opts.tank && P.cls === 'esp' && P.hp >= P.st.hp * .4 ? this.opts.tank : 0;
     for (const T of G.tele) {
       if (T.owner && (T.owner === P || T.owner === 'p')) continue;
       if (T.color === 0xfff0a0) continue;
       if (T.color === 0xff8a3a && !T.owner && T.r === 46) continue;
+      if (tk && T.kind === 'cone' && T.owner && T.owner.def && !T.owner.def.boss && !T.owner.def.mini) continue;
       const dx = P.x - T.x, dy = P.y - T.y, d = Math.hypot(dx, dy);
       if (T.kind === 'circle' && d < T.r + 6) return Math.atan2(dy, dx);
       if (T.kind === 'cone' && d < T.r + 6) { const a = Math.atan2(dy, dx), da = Math.abs(Math.atan2(Math.sin(a - T.a), Math.cos(a - T.a))); if (da < T.arc + .3) return T.a + Math.PI / 2 * (da > 0 ? 1 : -1); }
       if (T.kind === 'line') { const c = Math.cos(T.a), s = Math.sin(T.a), along = dx * c + dy * s, perp = -dx * s + dy * c; if (along > -6 && along < T.len + 6 && Math.abs(perp) < T.w / 2 + 8) return T.a + Math.PI / 2 * (perp >= 0 ? 1 : -1); }
     }
     // poças e campos de monstro (lava, veneno, fogo no chão): sai delas como um jogador faria
-    for (const A of G.areas || []) { if (A.owner !== 'm' || !(A.dmg || A.burn || A.poison)) continue; const dx = P.x - A.x, dy = P.y - A.y; if (Math.hypot(dx, dy) < A.r + 8) return Math.atan2(dy, dx); }
+    for (const A of G.areas || []) { if (A.owner !== 'm' || !(A.dmg || A.burn || A.poison)) continue; if (tk >= 2 && P.hp > P.st.hp * .5) continue; const dx = P.x - A.x, dy = P.y - A.y; if (Math.hypot(dx, dy) < A.r + 8) return Math.atan2(dy, dx); }
     return null;
   },
-  tick() {
+  tick() { this.tick0(); this.gap(); },
+  gap() {
+    if (!this.opts.tank || P.cls !== 'esp' || !this.on || G.paused || G.mode !== 'play' || !P || P.casting || P.dash || P.dead) return;
+    const t = this.target; if (!t || t.dead) return; const d = Math.hypot(t.x - P.x, t.y - P.y);
+    if (d > 45 && d < 105 && rankOf('investida') && !(P.cds.investida > 0) && P.mp >= skillCost('investida') && los(P.x, P.y - 6, t.x, t.y - 6) && tryCast('investida')) this.stats.casts.investida = (this.stats.casts.investida || 0) + 1;
+  },
+  tick0() {
     if (!this.on || G.mode !== 'play' || G.paused || G.changing || !P || P.dead) { G.joy.x = G.joy.y = 0; G.atkHeld = false; return; }
     const S = this.stats, o = this.opts;
     if (P.hp < this.lastHp - .5) S.dmgTaken += this.lastHp - P.hp;
@@ -86,20 +96,31 @@ window.BOT = {
     }
   }
 };
-// progressão automática: gasta pontos de habilidade e atributo ao subir de nível
+// progressão automática (estudo de 11/12/2026): gasta TODOS os pontos de habilidade e atributo (builds completas até o nível 30,
+// com a habilidade-chave do nível 15: Fúria, Inferno e Tiro Certeiro) e equipa o equipamento comum (+0) do nível.
+// window.AUTO_ATTRS (antes de carregar este arquivo) troca a distribuição dos pontos livres, ex.: { mag: ['INT', 'INT', 'VIT'] }.
 window.AUTO = {
-  order: { esp: ['investida', 'ferro', 'giro', 'grito', 'investida', 'giro', 'sangue', 'sismo', 'giro', 'investida', 'sismo'], mag: typeof SK !== 'undefined' && SK.brasa ? ['fogo', 'raio', 'mente', 'gelo', 'fogo', 'raio', 'brasa', 'meteoro', 'fogo', 'raio', 'meteoro'] : ['fogo', 'mente', 'raio', 'gelo', 'fogo', 'raio', 'foco', 'meteoro', 'fogo', 'raio', 'meteoro'], arq: ['multi', 'aguia', 'perfura', 'rolar', 'multi', 'perfura', 'leve', 'chuva', 'multi', 'perfura', 'chuva'] },
-  attrs: { esp: ['FOR', 'FOR', 'VIT'], mag: ['INT', 'INT', 'ESP'], arq: ['DES', 'DES', 'VIT'] },
-  skills() { return { esp: ['grito', 'sismo', 'giro', 'investida'], mag: ['meteoro', 'raio', 'fogo', 'gelo'], arq: ['chuva', 'perfura', 'multi'] }[P.cls]; },
+  order: {
+    esp: ['investida', 'giro', 'grito', 'ferro', 'giro', 'giro', 'sangue', 'sismo', 'sismo', 'giro', 'sismo', 'giro', 'sismo', 'sismo', 'furia', 'afiada', 'afiada', 'afiada', 'furia', 'furia', 'investida', 'investida', 'ferro', 'ferro', 'sangue', 'grito', 'grito', 'afiada', 'furia', 'vigor', 'vigor', 'vigor'],
+    mag: ['fogo', 'raio', 'gelo', 'mente', 'fogo', 'fogo', 'brasa', 'meteoro', 'meteoro', 'fogo', 'meteoro', 'fogo', 'meteoro', 'meteoro', 'inferno', 'raio', 'raio', 'foco', 'foco', 'foco', 'inferno', 'inferno', 'raio', 'raio', 'brasa', 'brasa', 'mente', 'foco', 'foco', 'inferno', 'fluxo', 'fluxo'],
+    arq: ['multi', 'perfura', 'rolar', 'aguia', 'multi', 'multi', 'perfura', 'chuva', 'chuva', 'multi', 'chuva', 'multi', 'chuva', 'chuva', 'certeiro', 'perfura', 'perfura', 'perfura', 'aguia', 'aguia', 'certeiro', 'certeiro', 'veneno', 'veneno', 'leve', 'aguia', 'aguia', 'veneno', 'certeiro', 'certeiro', 'olho', 'olho']
+  },
+  attrs: Object.assign({ esp: ['FOR', 'FOR', 'VIT'], mag: ['INT', 'INT', 'ESP'], arq: ['DES', 'DES', 'VIT'] }, window.AUTO_ATTRS || {}),
+  skills() { return { esp: ['grito', 'furia', 'sismo', 'giro', 'investida'], mag: ['meteoro', 'inferno', 'raio', 'fogo', 'gelo'], arq: ['chuva', 'certeiro', 'perfura', 'multi'] }[P.cls]; },
   spend() {
-    let guard = 0;
-    while (P.points > 0 && guard++ < 20) {
-      const learned = AUTO.order[P.cls].filter(() => true); let done = false;
-      // conta quantas vezes cada id já apareceu
-      const cnt = {}; for (const id of AUTO.order[P.cls]) { cnt[id] = (cnt[id] || 0) + 1; if ((P.ranks[id] || 0) < cnt[id]) { const n = TREES[P.cls].find(x => x.id === id); if (n && canLearn(n) === true) { if (window.learnSkill) learnSkill(id); else { P.ranks[id] = (P.ranks[id] || 0) + 1; P.points--; } done = true; break; } } }
+    for (let guard = 0; P.points > 0 && guard < 100; guard++) { // antes parava em 20 pontos por chamada e a lista tinha só 11
+      const cnt = {}; let done = false;
+      for (const id of AUTO.order[P.cls]) { cnt[id] = (cnt[id] || 0) + 1; if ((P.ranks[id] || 0) < cnt[id]) { const n = TREES[P.cls].find(x => x.id === id); if (n && canLearn(n) === true) { if (window.learnSkill) learnSkill(id); else { P.ranks[id] = (P.ranks[id] || 0) + 1; P.points--; } done = true; break; } } }
       if (!done) break;
     }
     const A = AUTO.attrs[P.cls]; let i = 0; while (P.free > 0) { P.attrs[A[i++ % 3]]++; P.free--; }
     calcStats(); renderActions();
+  },
+  gearUp() { // melhor arma, cabeça, corpo e pés comuns (+0) permitidos no nível; sem peças de conjunto nem únicos
+    const best = {};
+    for (const [k, d] of Object.entries(GEAR)) if (!/^(sx_|u_)/.test(k) && !d.fx && d.lvl <= P.lvl && (!d.cls || d.cls === P.cls) && ['arma', 'cabeca', 'corpo', 'pes'].includes(d.slot) && (!best[d.slot] || GEAR[best[d.slot]].lvl < d.lvl)) best[d.slot] = k;
+    for (const k of Object.values(best)) { const cur = itemByUid(P.eq[GEAR[k].slot]); if (!cur || cur.key !== k) equip(giveGear(k, 0).uid); }
+    calcStats();
   }
 };
+window.GEAR_UP = () => AUTO.gearUp();

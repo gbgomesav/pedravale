@@ -15,7 +15,7 @@ function newPlayer(cls, name, diff, slot) {
     eq: { arma: 1 }, uidN: 2, tools: { machado: 1, picareta: 1, foice: 1, vara: 0 }, prof: {}, buffs: {}, known: ['espetinho', 'cha_ervas', 'suco_frutas'],
     quests: { active: {}, done: {} }, contracts: { offers: [], active: [], refresh: 0, done: 0 }, daily: { date: '', list: [], streak: 0 }, rep: 0,
     best: {}, plots: [], ways: { vila: 1 }, visited: { vila: 1 }, region: 'vila', pos: null, stats: { kills: 0, elites: 0, crafts: 0, deaths: 0 }, play: 0, clock: 60, slots: {}, dg: {}, col: {},
-    marks: 0, marksDay: { d: '', n: 0 }, bounty: { day: '', list: [], kills: 0 }, achv: {}, pend: [], encDone: {}, evWins: 0, title: '' // Fase D
+    marks: 0, marksDay: { d: '', n: 0 }, bounty: { day: '', list: [], kills: 0 }, achv: {}, pend: [], encDone: {}, evWins: 0, title: '', balV: 1 // Fase D; balV: aviso do equilíbrio de 11/12/2026 já visto (saves antigos não têm)
   };
 }
 function itemDef(key) { const [id, q] = key.split('|'); const it = ITEMS[id]; return it ? Object.assign({ q: +q || 0 }, it) : null; }
@@ -64,7 +64,7 @@ function calcStats() {
     hp: 60 + A.VIT * 12 + (L - 1) * 8 + (g.hp || 0), mp: 30 + A.INT * 4 + A.ESP * 3 + (L - 1) * 3 + (g.mp || 0),
     atk: Object.entries(c.atkW).reduce((s, [k, w]) => s + A[k] * w, 0) + (g.atk || 0), atkm: A.INT * 2.2 + A.ESP * .6 + (g.atkm || 0),
     def: A.VIT * .8 + A.FOR * .2 + (g.def || 0), res: A.ESP * 1.2 + A.INT * .2 + (g.res || 0),
-    crit: .05 + A.DES * .004 + (g.crit || 0), critDmg: 1.5, aspd: 1 + A.DES * .006, spd: 72 * (1 + (g.spd || 0)), mpr: (P.cls === 'mag' ? 1 : .5) + .25 * Math.floor(A.INT / 10) + (g.mpr || 0),
+    crit: .05 + A.DES * .0025 + (g.crit || 0), critDmg: 1.5, aspd: 1 + A.DES * .003, /* DES: +0,25% de crítico e +0,3% de velocidade por ponto (antes 0,4% e 0,6%; ajuste 11/12/2026, item 1) */ spd: 72 * (1 + (g.spd || 0)), mpr: (P.cls === 'mag' ? 1 : .5) + .25 * Math.floor(A.INT / 10) + (g.mpr || 0),
     dodge: A.DES * .002 + (g.dodge || 0), range: 1, ls: g.ls || 0, shield: 0, skill: g.skill || 0, poisonR: 0, cdr: g.cdr || 0, bossP: g.bossP || 0, uq, A, fx
   };
   st.aspd += g.aspd || 0; st.critDmg += g.critDmg || 0; if (g.burn) fx.burn = (fx.burn || 0) + g.burn;

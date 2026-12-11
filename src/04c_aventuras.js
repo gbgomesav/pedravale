@@ -328,7 +328,7 @@ const ENC_RUN = {
 function spawnNamed(type, lvl, x, y, name, o = {}) {
   const m = makeMob(type, lvl, x, y, { elite: 1, camp: null }), keys = Object.keys(AFFIX), a = pick(keys); let b = pick(keys); while (b === a) b = pick(keys);
   m.elite = m.affix = { [a]: 1, [b]: 1 }; const s = mobStats(type, lvl, m.elite), B = REGIONS[G.map.id] && REGIONS[G.map.id].boss;
-  const cap = B ? .4 * mobStats(B, BOSS_LVL[B], null).maxhp : 1e9;
+  const cap = B ? .4 * mobStats(B, BOSS_LVL[B], null, 1).maxhp : 1e9;
   m.maxhp = m.hp = Math.round(Math.min(s.maxhp * 3, Math.max(cap, s.maxhp * 1.5))); m.atk = s.atk * 1.1; m.defv = s.defv; m.res = s.res; m.xp = Math.round(s.xp * 2.5); m.spdMul = m.elite.rapido ? 1.5 : 1;
   m.def = Object.assign({}, m.def, { name, mini: 1, enrage: 1 }); m.named = o.hunt || 1; m.camp = null; m.state = o.idle ? 'idle' : 'chase';
   burst(x, y - 8, 0xfeae34, 16, 50, 40); return m;

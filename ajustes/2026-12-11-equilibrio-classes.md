@@ -3,7 +3,9 @@
 **Pedido do dono:** "Equilibrar as classes". Foi a resposta à minha pergunta no fim da rodada de conteúdo: "Fazemos a próxima rodada de
 equilíbrio entre as classes (Arqueiro forte, Mago frágil)?".
 
-**Estado:** proposta, **aguardando o OK do dono**. Nada mudou no jogo (`src/`).
+**Estado:** **aprovada pelo dono em 11/12/2026** ("pode implementar tudo"): itens 1 a 6, **D1 (a)** e **D2 (a)**.
+Suposição registrada: "tudo" inclui a sugestão extra do Grito de Guerra (atrair os monstros a até 8 m). A pergunta rápida
+(qual classe o dono mais joga) ficou sem resposta; não muda a proposta.
 
 A rodada anterior de equilíbrio (`2026-12-10-equilibrio-classes.md`) mediu só o nível 1, na Campina. As três classes ficaram próximas:
 Guerreiro 459, Mago 428 e Arqueiro 497 XP/min. Esta rodada mede do nível 10 ao 30, onde a diferença aparece.

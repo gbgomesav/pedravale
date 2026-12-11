@@ -1,22 +1,20 @@
 # Estudo de equilíbrio das classes (11/12/2026)
 
-Scripts usados para medir as 3 classes nos níveis altos (`ajustes/2026-12-11-equilibrio-classes.md`). Só medem; não mudam o jogo.
+Medição das 3 classes nos níveis altos que deu origem a `ajustes/2026-12-11-equilibrio-classes.md`.
+`resultados-2026-12-11.txt` é a tabela daquela rodada (build `pedravale2-375c8f3a35`, antes das mudanças).
 
-| Arquivo | O que faz |
+Os scripts do estudo viraram os robôs oficiais (item 6 da proposta):
+
+| Antes (estudo) | Agora |
 |---|---|
-| `auto2.js` | Builds completas (gasta **todos** os pontos até o nível 30; o `AUTO` original parava em 11), equipamento comum do nível, habilidade-chave do nível 15 no uso. Modo tanque do Guerreiro: `PV_TANK=1` (chefes) não foge dos golpes de corpo a corpo de monstro comum e usa a Investida para chegar perto; `PV_TANK=2` (caça) também fica dentro de nuvens/poças de monstro comum enquanto a vida está acima de 50%. |
-| `hunt.js cls diff região segundos nível` | Caça. Mede XP/min, abates/min, quedas, poções, dano causado por segundo e o tempo andando/atacando/conjurando. `PV_ATTRS=INT,INT,VIT` troca a distribuição dos pontos livres. |
-| `boss.js cls diff região nível boss poções` | Luta contra o chefe da região (equipamento comum do nível). O robô ataca também os filactérios e os ajudantes perto do chefe. |
-| `sheet.js` | Ficha teórica por nível (vida, DEF, RES, ATK, crítico, velocidade de ataque, dano por segundo do ataque básico). |
-| `resumo.py [pasta]` | Tabela dos resultados (`*.log`). `resultados-2026-12-11.txt` é a tabela desta rodada. |
+| `auto2.js` | `tests/audit/bot.js` (`AUTO`: builds completas até o nível 30, habilidade-chave, `AUTO.gearUp()`; Guerreiro com `tank`) |
+| `hunt.js` | `tests/audit/grind.js` (equipa o comum do nível; Guerreiro `tank` 2 na caça) |
+| `boss.js` | `tests/audit/bossfight.js` (equipa por padrão; ataca filactérios e ajudantes; mede o tempo do chefe atordoado) |
+| `sheet.js` | `tests/audit/ficha_classes.js` |
+| `resumo.py` | `tests/audit/classes_resumo.py` (com as metas) |
+| listas `q1.sh`–`q7.sh` | `tests/audit/classes.sh` |
 
-Rodar a partir desta pasta, com o PWA servido (`cd docs && python3 -m http.server 8790`):
+Na tabela antiga, `esp` é o Guerreiro do robô antigo (foge de todo aviso) e `espT` o Guerreiro "tanque" (`PV_TANK=1` nos chefes,
+`PV_TANK=2` na caça), que é o comportamento padrão do robô agora. `magVIT` = Mago com os pontos livres em `INT,INT,VIT`.
 
-```
-mkdir -p out
-NODE_PATH=../../../node_modules:$(npm root -g) PV_PORT=8790 node hunt.js arq normal deserto 240 25 > out/h_arq_deserto25.log
-NODE_PATH=../../../node_modules:$(npm root -g) PV_PORT=8790 PV_TANK=1 node boss.js esp normal deserto 28 boss 5 > out/b_espT_deserto28.log
-python3 resumo.py
-```
-
-Uma rodada de 4 min varia bastante (até 2× nas rodadas de 10/12): compare com pelo menos 2 rodadas por caso.
+Para repetir o estudo exatamente como foi feito, use os arquivos do commit `a21e490`.

@@ -222,6 +222,7 @@ G.startGame = data => {
   store.set('pedravale2_last', String(P.slot));
   G.restartWorld();
   setTimeout(() => G.toast(P.lvl === 1 && !Object.keys(P.quests.done).length ? 'Fale com a Prefeita Lúcia (marcada com !) para começar.' : `Bem-vindo de volta, ${P.name}.`, 3500), 400);
+  if (data.balV === undefined) setTimeout(() => G.mode === 'play' && G.toast('Novidade: classes reequilibradas (Arqueiro, Mago e Guerreiro) e chefes com mais vida.', 5000), 4200); // aviso único do ajuste de 11/12/2026: saves novos já vêm com balV
 };
 G.toTitle = () => {
   G.mode = 'title'; G.paused = true; $('hud').hidden = true; $('joy').hidden = true; $('touch').hidden = true; G.closeAll(); G.mode = 'title';

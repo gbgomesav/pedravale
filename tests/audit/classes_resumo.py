@@ -1,0 +1,106 @@
+"""Tabela das medições de classes (tests/audit/classes.sh) e conferência das metas de ajustes/2026-12-11-equilibrio-classes.md.
+uso: python3 -I classes_resumo.py <pasta com os .log>
+Nomes: h_<cls>_<mapa><nível>_rN (caça), b_<cls>_<mapa><nível>[_rN] (chefe), c_<cls>_campina1_rN (Campina nível 1), p_<cls>_<mapa><nível>[_rN] (Pesadelo)."""
+import json, os, re, sys, glob
+from collections import defaultdict
+
+CLS = ['esp', 'mag', 'arq']
+NOME = {'esp': 'Guerreiro', 'mag': 'Mago', 'arq': 'Arqueiro'}
+CHEFE = {'campina6': 'Rei Gosma', 'bosque12': 'Mãe-Aranha', 'mina16': 'Golem Ancestral', 'pantano20': 'Bruxa-Mãe', 'ruinas25': 'Lich',
+         'deserto28': 'Ciclope das Areias', 'vulcao30': 'Senhor das Chamas'}
+REF_CAMPINA = {'esp': 459, 'mag': 428, 'arq': 497}  # médias de 10/12 (robô antigo, 3 rodadas de 5 min)
+
+
+def ler(pasta):
+    out = defaultdict(lambda: defaultdict(list))  # tipo -> (caso, cls) -> [resultados]
+    for f in sorted(glob.glob(os.path.join(pasta, '*.log'))):
+        nome = os.path.basename(f)[:-4]
+        m = re.match(r'([hbcp])_(esp|mag|arq)_([a-z]+\d+)(?:_r\d+)?$', nome)
+        if not m:
+            continue
+        tipo, cls, caso = m.groups()
+        linha = next((l for l in open(f, encoding='utf-8') if l.startswith('RESULT')), None)
+        if not linha:
+            out[tipo][(caso, cls)].append({'erro': 'sem RESULT'})
+            continue
+        corpo = linha[linha.index('{'):].strip()
+        if tipo == 'b':
+            a, b = corpo.split('} {', 1)
+            r = json.loads(a + '}'); r.update(json.loads('{' + b))
+        else:
+            r = json.loads(corpo)
+        out[tipo][(caso, cls)].append(r)
+    return out
+
+
+def media(v):
+    return sum(v) / len(v) if v else 0
+
+
+def caca(dados, tipo, titulo):
+    casos = sorted({c for (c, _) in dados[tipo]}, key=lambda c: int(re.sub(r'\D', '', c)))
+    if not casos:
+        return []
+    print(f'\n== {titulo} (XP/min por rodada · média · quedas · poções) ==')
+    falhas = []
+    for caso in casos:
+        cel, med = [], {}
+        for cls in CLS:
+            rs = [r for r in dados[tipo].get((caso, cls), []) if 'xpPerMin' in r]
+            if not rs:
+                cel.append(f'{NOME[cls]}: —'); continue
+            xs = [r['xpPerMin'] for r in rs]; med[cls] = media(xs)
+            q = sum(r['deaths'] for r in rs); p = sum(r['pots'] for r in rs)
+            cel.append(f"{NOME[cls]}: {'/'.join(str(x) for x in xs)} · {med[cls]:.0f} · {q}q · {p}p")
+            if cls == 'mag' and tipo == 'h' and any(r['deaths'] > 1 for r in rs):
+                falhas.append(f'{caso}: Mago caiu mais de 1 vez numa rodada')
+            if tipo == 'c' and med[cls] < REF_CAMPINA[cls] * .8:
+                falhas.append(f'{caso}: {NOME[cls]} {med[cls]:.0f} < 80% de {REF_CAMPINA[cls]} (10/12)')
+        print(f'{caso:10s} ' + ' | '.join(cel))
+        if tipo == 'h' and len(med) == 3:
+            v = sorted(med.values(), reverse=True)
+            menor, razao = v[2] / v[0], v[0] / v[1]
+            print(f'           menor/maior {menor:.0%} (meta ≥ 70%) · maior/segunda {razao:.0%} (meta ≤ 125%)')
+            if menor < .7: falhas.append(f'{caso}: menor classe com {menor:.0%} da maior')
+            if razao > 1.25: falhas.append(f'{caso}: maior classe {razao:.0%} da segunda')
+        if tipo == 'c':
+            print('           referência 10/12: ' + ' · '.join(f'{NOME[c]} {REF_CAMPINA[c]}' for c in CLS))
+    return falhas
+
+
+def chefes(dados):
+    casos = sorted({c for (c, _) in dados['b']}, key=lambda c: int(re.sub(r'\D', '', c)))
+    if not casos:
+        return []
+    print('\n== Chefes, Normal (tempo · resultado · poções · vida mínima · chefe atordoado) ==')
+    falhas = []
+    for caso in casos:
+        cel, tempos = [], []
+        for cls in CLS:
+            rs = dados['b'].get((caso, cls), [])
+            if not rs:
+                cel.append(f'{NOME[cls]}: —'); continue
+            partes = []
+            for r in rs:
+                if 'dur' not in r:
+                    partes.append('erro'); falhas.append(f'{caso} {NOME[cls]}: sem resultado'); continue
+                venceu = r.get('dead') and r['deaths'] == 0
+                res = 'venceu' if venceu else ('CAIU' if r['deaths'] else f"não venceu (chefe {r.get('pct', '?')}%)")
+                partes.append(f"{r['dur']:.0f} s {res} · {r['pots']}p · {r['hpMinPct']}% · {r.get('stunPct', '?')}%")
+                if venceu: tempos.append(r['dur'])
+                if not venceu: falhas.append(f'{caso} {NOME[cls]}: {res}')
+                elif not 60 <= r['dur'] <= 240: falhas.append(f"{caso} {NOME[cls]}: {r['dur']:.0f} s fora de 1–4 min")
+                if r['pots'] > 3: falhas.append(f"{caso} {NOME[cls]}: {r['pots']} poções")
+                if r.get('stunPct', 0) >= 15: falhas.append(f"{caso} {NOME[cls]}: chefe atordoado {r['stunPct']}% da luta")
+            cel.append(f'{NOME[cls]}: ' + ' / '.join(partes))
+        meio = sorted(tempos)[len(tempos) // 2] if tempos else 0
+        print(f"{CHEFE.get(caso, caso):19s} " + ' | '.join(cel) + (f' | classe do meio {meio:.0f} s' if tempos else ''))
+    return falhas
+
+
+if __name__ == '__main__':
+    pasta = sys.argv[1] if len(sys.argv) > 1 else '.'
+    d = ler(pasta)
+    falhas = caca(d, 'h', 'Caça, Normal') + chefes(d) + caca(d, 'c', 'Campina nível 1, Normal') + caca(d, 'p', 'Pesadelo')
+    print('\n== Metas ==')
+    print('\n'.join('- ' + f for f in falhas) if falhas else 'Todas as metas cumpridas.')

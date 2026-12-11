@@ -5,3 +5,4 @@ tools/custom_preview.png
 tests/audit/shots/
 tests/*.png
 /*.png
+tests/audit/classes_out/
