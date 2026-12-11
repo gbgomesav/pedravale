@@ -9,8 +9,16 @@ const BIOME = {
   bosque: { tint: 0xa9c49c, trees: ['pine', 'oak', 'moss', 'pine'], pathTint: 0xd9ccb4 },
   pantano: { tint: 0xc4c094, trees: ['twisted', 'dead', 'moss'], pathTint: 0xb8a68a, swamp: 1 },
   ruinas: { tint: 0xc6c2b2, trees: ['dead', 'pine', 'dead'], pathTint: 0xc8bcac },
-  mina: { tint: 0 }
+  mina: { tint: 0 },
+  /* Fase B (10/12/2026): areia laranja com trilhas de areia clara; rocha vulcânica com trilhas de pedra e lagos de lava */
+  deserto: { tint: 0, trees: ['palm', 'palm2'], bush: ['NX:40', 'NX:52', 'NX:64', 'NS:188'], sand: 1 },
+  vulcao: { tint: 0, trees: ['dead'], bush: ['NV:164', 'NV:167', 'NV:261', 'NV:262', 'NV:263'], lava: 1 }
 };
+/* areia: base lisa com 7% de detalhes (os detalhes ficam no meio do ladrilho, então não aparecem cortados) */
+function sandTile(x, y) { const h = hash2(x, y, 21); return h < .93 ? 'NL:110' : 'NL:' + (111 + Math.min(3, Math.floor((h - .93) / .07 * 4))); }
+/* trilha de pedra do vulcão e lagoa do oásis (peças de borda; a lagoa é retangular, então os cantos internos nunca aparecem) */
+const COBBLE9 = { tl: 'NV:12', t: 'NV:13', tr: 'NV:14', l: 'NV:44', c: 'NV:45', r: 'NV:46', bl: 'NV:76', b: 'NV:77', br: 'NV:78', itl: 'NV:45', itr: 'NV:45', ibl: 'NV:45', ibr: 'NV:45' };
+const OASIS9 = { tl: 'NS:157', t: 'NS:158', tr: 'NS:159', l: 'NS:177', c: 'NS:178', r: 'NS:179', bl: 'NS:197', b: 'NS:198', br: 'NS:199', itl: 'NS:178', itr: 'NS:178', ibl: 'NS:178', ibr: 'NS:178' };
 function grassTile(x, y, seed) { const h = hash2(x, y, seed); return h < .9 ? 'NL:264' : 'NL:' + (265 + Math.floor((h - .9) * 40)); }
 function autoBits(mask, w, h, x, y) {
   const at = (xx, yy) => xx < 0 || yy < 0 || xx >= w || yy >= h ? 1 : mask[yy * w + xx] ? 1 : 0;
@@ -77,7 +85,7 @@ function genOutdoor(id) {
   const R = REGIONS[id], B = BIOME[R.biome], m = newMap(id, R.w, R.h), rnd = mulberry(id.length * 991 + id.charCodeAt(0) * 37);
   const W = m.w, H = m.h, seed = id.charCodeAt(1) * 13;
   // água
-  const lakes = R.biome === 'pantano' ? 9 : R.biome === 'campina' ? 2 : R.biome === 'bosque' ? 2 : 0;
+  const lakes = R.biome === 'pantano' ? 9 : R.biome === 'campina' ? 2 : R.biome === 'bosque' ? 2 : R.biome === 'vulcao' ? 7 : 0;
   for (let k = 0; k < lakes; k++) {
     const cx = 10 + rnd() * (W - 20), cy = 10 + rnd() * (H - 20), rx = 3 + rnd() * (R.biome === 'pantano' ? 5 : 4), ry = 2.5 + rnd() * 3.5;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -85,33 +93,61 @@ function genOutdoor(id) {
       if (d < 1) m.water[idx(m, x, y)] = 1;
     }
   }
+  if (B.sand) { // oásis: até 4 lagoas retangulares longe das bordas e umas das outras
+    m.pools = [];
+    for (let tries = 0; tries < 300 && m.pools.length < 4; tries++) {
+      const w = 3 + Math.floor(rnd() * 3), h = 3 + Math.floor(rnd() * 2), x = 8 + Math.floor(rnd() * (W - 16 - w)), y = 8 + Math.floor(rnd() * (H - 16 - h));
+      if (m.pools.some(p => x < p.x + p.w + 7 && p.x < x + w + 7 && y < p.y + p.h + 7 && p.y < y + h + 7)) continue;
+      m.pools.push({ x, y, w, h });
+    }
+    for (const p of m.pools) for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) m.water[idx(m, x, y)] = 1;
+  }
   // saídas e trilhas
   const ex = EXITS[id];
   const hub = { x: Math.floor(W / 2 + (rnd() - .5) * 10), y: Math.floor(H / 2 + (rnd() - .5) * 8) };
   for (const [d, to] of Object.entries(ex)) {
     const p = exitPos(m, d);
     for (let k = -2; k <= 2; k++) { const xx = d === 'n' || d === 's' ? p.x + k : p.x, yy = d === 'n' || d === 's' ? p.y : p.y + k; for (let j = -1; j <= 1; j++) { const a = d === 'n' || d === 's' ? [xx, yy + j] : [xx + j, yy]; if (inb(m, a[0], a[1])) m.water[idx(m, a[0], a[1])] = 0; } }
+    for (let yy = p.iy - 5; yy <= p.iy + 5; yy++) for (let xx = p.ix - 5; xx <= p.ix + 5; xx++) if (inb(m, xx, yy) && Math.hypot(xx - p.ix, yy - p.iy) <= 4.5) m.water[idx(m, xx, yy)] = 0; // chegada e pedra-guia nunca na água ou na lava
     carvePath(m, p.x, p.y, hub.x, hub.y, 1.4, rnd);
     m.exits.push({ d, to, x: p.x, y: p.y, ix: p.ix, iy: p.iy });
   }
   // arena do chefe
-  const bossSide = { campina: 'e', bosque: 'n', pantano: 'e', ruinas: 'n' }[id];
+  const bossSide = { campina: 'e', bosque: 'n', pantano: 'e', ruinas: 'n', deserto: 'e', vulcao: 'n' }[id];
   if (R.boss) {
     const bp = exitPos(m, bossSide), ax = bossSide === 'e' ? W - 14 : bossSide === 'w' ? 13 : Math.floor(W / 2), ay = bossSide === 'n' ? 13 : bossSide === 's' ? H - 14 : Math.floor(H / 2);
     m.arena = { x: ax, y: ay, r: 8 };
     for (let y = ay - 9; y <= ay + 9; y++) for (let x = ax - 9; x <= ax + 9; x++) if (inb(m, x, y) && Math.hypot(x - ax, y - ay) <= 8.5) m.water[idx(m, x, y)] = 0;
     carvePath(m, hub.x, hub.y, ax, ay, 1.4, rnd);
   }
-  if (R.biome === 'ruinas' || R.biome === 'campina') // praças de terra batida
-    for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) if (fbm(x / 6, y / 6, seed) > (R.biome === 'ruinas' ? .62 : .7)) m.path[idx(m, x, y)] = 1;
+  if (m.pools) m.pools = m.pools.filter(p => { // lagoa cortada pela arena some inteira (pedaço de lagoa ficaria com a borda errada)
+    let cut = false; for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) if (!m.water[idx(m, x, y)]) cut = true;
+    if (cut) for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) m.water[idx(m, x, y)] = 0;
+    return !cut;
+  });
+  if (R.biome === 'ruinas' || R.biome === 'campina' || R.biome === 'deserto') // praças de terra batida (no deserto, areia clara)
+    for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) if (fbm(x / 6, y / 6, seed) > (R.biome === 'ruinas' ? .62 : R.biome === 'deserto' ? .6 : .7)) m.path[idx(m, x, y)] = 1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m.water[idx(m, x, y)]) m.path[idx(m, x, y)] = 0;
   thin(m.water, W, H); thin(m.path, W, H);
   // chão
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = idx(m, x, y);
-    m.ground[i] = grassTile(x, y, seed); m.gtint[i] = B.tint;
-    if (m.path[i]) { m.ground[i] = blobTile('dirt', m.path, W, H, x, y); m.gtint[i] = B.pathTint || 0; }
-    if (m.water[i]) { m.ground[i] = autotile(m.water, W, H, x, y, B.swamp ? SWAMP9 : WATER9); m.gtint[i] = B.swamp ? 0 : B.tint; m.solid[i] = 1; }
+    m.ground[i] = B.sand ? sandTile(x, y) : B.lava ? 'NV:34' : grassTile(x, y, seed); m.gtint[i] = B.tint;
+    if (m.path[i]) { m.ground[i] = B.sand ? blobTile('sand', m.path, W, H, x, y) : B.lava ? autotile(m.path, W, H, x, y, COBBLE9) : blobTile('dirt', m.path, W, H, x, y); m.gtint[i] = B.pathTint || 0; }
+    if (m.water[i]) {
+      if (B.sand) m.props[i] = autotile(m.water, W, H, x, y, OASIS9); // lagoa por cima da areia (os cantos da lagoa são arredondados)
+      else if (B.lava) m.ground[i] = blobTile('lava', m.water, W, H, x, y);
+      else { m.ground[i] = autotile(m.water, W, H, x, y, B.swamp ? SWAMP9 : WATER9); m.gtint[i] = B.swamp ? 0 : B.tint; }
+      m.solid[i] = 1;
+    }
+  }
+  if (B.lava) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m.water[idx(m, x, y)] && hash2(x, y, 31) < .1) m.lights.push({ x, y, r: 30, flick: 1 }); // a lava brilha no escuro
+    for (let k = 0, n = Math.round(W * H / 110); k < n; k++) { // rachaduras no chão: sempre o desenho inteiro (3x2)
+      const x = 2 + Math.floor(rnd() * (W - 6)), y = 2 + Math.floor(rnd() * (H - 5)), set = rnd() < .35 ? [108, 109, 110, 140, 141, 142] : [172, 173, 174, 204, 205, 206];
+      let ok = true; for (let j = 0; j < 6 && ok; j++) if (m.ground[idx(m, x + j % 3, y + (j / 3 | 0))] !== 'NV:34') ok = false;
+      if (ok) for (let j = 0; j < 6; j++) m.ground[idx(m, x + j % 3, y + (j / 3 | 0))] = 'NV:' + set[j];
+    }
   }
   borderForest(m, B, seed);
   for (const e of m.exits) { // marcações das saídas
@@ -119,7 +155,7 @@ function genOutdoor(id) {
   }
   // arena: anel decorativo
   if (m.arena) {
-    const a = m.arena, deco = R.biome === 'ruinas' ? 'ND:27' : R.biome === 'pantano' ? 'NN:390' : 'NN:342';
+    const a = m.arena, deco = R.biome === 'ruinas' ? 'ND:27' : R.biome === 'pantano' ? 'NN:390' : R.biome === 'deserto' ? 'NX:40' : R.biome === 'vulcao' ? 'NV:261' : 'NN:342';
     for (let k = 0; k < 14; k++) {
       const t = k / 14 * Math.PI * 2, x = Math.round(a.x + Math.cos(t) * 9), y = Math.round(a.y + Math.sin(t) * 9);
       if (inb(m, x, y) && !m.path[idx(m, x, y)] && !m.water[idx(m, x, y)]) setProp(m, x, y, deco, 1);
@@ -170,6 +206,13 @@ function genOutdoor(id) {
       addNode(m, type, x, y); placed++;
     }
   }
+  if (m.pools) for (const p of m.pools) { // 2 a 3 palmeiras em volta de cada lagoa
+    let n = 0;
+    for (let k = 0; k < 40 && n < 3; k++) {
+      const s = Math.floor(rnd() * 4), x = s < 2 ? p.x - 2 + Math.floor(rnd() * (p.w + 3)) : s === 2 ? p.x - 3 : p.x + p.w + 1, y = s === 0 ? p.y - 1 : s === 1 ? p.y + p.h + 2 : p.y + 1 + Math.floor(rnd() * p.h);
+      if (treeOk(m, x, y) && !reserve(x, y) && !reserve(x + 1, y) && !m.path[idx(m, x, y)] && !m.path[idx(m, x + 1, y)]) { addNode(m, 'palmeira', x, y); n++; }
+    }
+  }
   if (R.biome === 'bosque') { // bosque denso: mais carvalhos em manchas
     for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++)
       if (fbm(x / 6, y / 6, seed + 9) > .66 && hash2(x, y, 11) < .4 && treeOk(m, x, y) && !reserve(x, y) && !reserve(x + 1, y) && !m.path[idx(m, x, y + 1)] && !m.path[idx(m, x + 1, y + 1)]) addNode(m, 'carvalho', x, y);
@@ -178,6 +221,7 @@ function genOutdoor(id) {
   scatterDecor(m, R.biome, rnd);
   m.spawn = { x: first.ix, y: first.iy };
   m.name = R.name; m.biome = R.biome;
+  placeDungeonMouth(m); // entrada da masmorra (Bosque, Ruínas e Cratera)
   return m;
 }
 function near(m, x, y, d) { return m.exits.some(e => Math.hypot(e.ix - x, e.iy - y) < d) || (m.arena && Math.hypot(m.arena.x - x, m.arena.y - y) < 10) || m.path[idx(m, x, y)]; }
@@ -186,14 +230,15 @@ function treeOk(m, x, y) {
   for (let dx = 0; dx < 2; dx++) { const i = idx(m, x + dx, y - 1); if (m.props[i] || m.over[i] || m.solid[i]) return false; }
   return true;
 }
-const TREE_NODE = { vila: 'arvore', campina: 'arvore', bosque: 'carvalho', pantano: 'arvore_escura', ruinas: 'arvore_antiga' };
+const TREE_NODE = { vila: 'arvore', campina: 'arvore', bosque: 'carvalho', pantano: 'arvore_escura', ruinas: 'arvore_antiga', deserto: 'palmeira', vulcao: 'arvore_antiga' };
+const tk = v => typeof v === 'string' ? v : 'NN:' + v; // quadro da árvore: número = folha da natureza; texto = qualquer folha (palmeira do deserto)
 function placeTree(m, x, y, kind, asNode = true) { // árvore 2x2: base sólida na camada de objetos, copa por cima dos personagens; toda árvore pode ser cortada
   const T = ART.tree[kind];
   if (asNode) { const type = TREE_NODE[m.id] || 'arvore'; m.nodes.push({ type, x, y, hits: NODES[type].hits || 1, depleted: 0, regrow: 0, w: 2, tree: kind }); }
-  setProp(m, x, y, 'NN:' + T[2], 1); setProp(m, x + 1, y, 'NN:' + T[3], 1);
+  setProp(m, x, y, tk(T[2]), 1); setProp(m, x + 1, y, tk(T[3]), 1);
   const g = ++m.ogN; // a copa inteira é um objeto só (some junta quando o herói passa por trás)
-  if (inb(m, x, y - 1)) { m.over[idx(m, x, y - 1)] = 'NN:' + T[0]; m.overG[idx(m, x, y - 1)] = g; }
-  if (inb(m, x + 1, y - 1)) { m.over[idx(m, x + 1, y - 1)] = 'NN:' + T[1]; m.overG[idx(m, x + 1, y - 1)] = g; }
+  if (inb(m, x, y - 1)) { m.over[idx(m, x, y - 1)] = tk(T[0]); m.overG[idx(m, x, y - 1)] = g; }
+  if (inb(m, x + 1, y - 1)) { m.over[idx(m, x + 1, y - 1)] = tk(T[1]); m.overG[idx(m, x + 1, y - 1)] = g; }
 }
 /* objeto alto: base sólida nos objetos e as partes de cima na camada de cima, como um grupo só. parts: [[dx, dy, quadro, camada]] */
 function placeTall(m, x, y, parts, solid = 1) {
@@ -212,13 +257,14 @@ function borderForest(m, B, seed) {
     placeTree(m, gx, gy, B.trees[Math.floor(hash2(gx, gy, seed + 3) * B.trees.length)]);
   }
   // cantos que sobraram na borda: arbustos (nada de parede invisível)
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = idx(m, x, y); if (m.solid[i] && !m.water[i] && !m.props[i] && !m.over[i]) setProp(m, x, y, hash2(x, y, 9) < .5 ? 'NN:241' : 'NN:240', 1); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = idx(m, x, y); if (m.solid[i] && !m.water[i] && !m.props[i] && !m.over[i]) setProp(m, x, y, B.bush ? B.bush[Math.floor(hash2(x, y, 9) * B.bush.length)] : hash2(x, y, 9) < .5 ? 'NN:241' : 'NN:240', 1); }
 }
 function scatterDecor(m, biome, rnd) { // flores, tufos e juncos que não bloqueiam
   const pool = { campina: ['NN:265', 'NN:266', 'NN:244', 'NN:245', 'NN:249', 'NN:270'], bosque: ['NN:244', 'NN:245', 'NN:249', 'NN:276', 'NN:277', 'NN:300'],
-    pantano: ['NN:247', 'NN:250', 'NN:245', 'NN:301'], ruinas: ['NN:244', 'NN:447', 'NN:448', 'NN:245'], vila: ['NN:265', 'NN:266', 'NN:267', 'NN:244', 'NN:270'] }[biome]; /* NN:264 (flor amarela) é só da Erva-doce */
+    pantano: ['NN:247', 'NN:250', 'NN:245', 'NN:301'], ruinas: ['NN:244', 'NN:447', 'NN:448', 'NN:245'], vila: ['NN:265', 'NN:266', 'NN:267', 'NN:244', 'NN:270'],
+    deserto: ['NS:236', 'NS:238', 'NS:239', 'NS:188', 'NX:64'] }[biome]; /* vulcão: as rachaduras do chão fazem esse papel */ /* NN:264 (flor amarela) é só da Erva-doce */
   if (!pool) return;
-  const n = Math.round(m.w * m.h * .035);
+  const n = Math.round(m.w * m.h * (biome === 'deserto' ? .012 : .035));
   for (let k = 0; k < n; k++) {
     const x = 2 + Math.floor(rnd() * (m.w - 4)), y = 2 + Math.floor(rnd() * (m.h - 4)), i = idx(m, x, y);
     if (m.path[i] || m.water[i] || m.props[i] || m.solid[i] || m.over[i] || m.plots.some(p => p.x === x && p.y === y)) continue;
@@ -228,6 +274,8 @@ function scatterDecor(m, biome, rnd) { // flores, tufos e juncos que não bloque
 /* objetos de cenário por região (ajuste 10/12/2026, item 4). Partes: [dx, dy, quadro, 'over' = por cima do herói].
    [quantidade, partes, sólido]. Só entram onde a base tem 1 tile livre em volta: nunca em trilha, água, saída, arena, acampamento, nó ou pedra-guia */
 const COL = (a, b, c) => [[0, -2, 'NT:' + a, 'over'], [0, -1, 'NT:' + b, 'over'], [0, 0, 'NT:' + c]];
+/* carimbo w×h de uma folha com `cols` colunas, começando no quadro i0; as `top` linhas de cima vão por cima do herói, a última linha é a base */
+const STAMP = (sh, i0, w, h, cols, top) => { const o = []; for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) o.push(r < top ? [c, r - h + 1, sh + ':' + (i0 + r * cols + c), 'over'] : [c, r - h + 1, sh + ':' + (i0 + r * cols + c)]); return o; };
 const DECOR_OBJ = {
   campina: [[3, [[0, -1, 'NE:48', 'over'], [1, -1, 'NE:49', 'over'], [0, 0, 'NE:64'], [1, 0, 'NE:65']]], [5, [[0, -1, 'NE:76', 'over'], [0, 0, 'NE:92']]], [6, [[0, 0, 'NE:56']]], [4, [[0, 0, 'NE:0']]],
     [3, [[0, -1, 'NE:80', 'over'], [0, 0, 'NE:96']]], [3, [[0, 0, 'NE:6']]]],
@@ -243,10 +291,20 @@ const DECOR_OBJ = {
     [1, [[0, -2, 'NA:14', 'over'], [1, -2, 'NA:15', 'over'], [2, -2, 'NA:16', 'over'], [0, -1, 'NA:34', 'over'], [1, -1, 'NA:35', 'over'], [2, -1, 'NA:36', 'over'], [0, 0, 'NA:54'], [1, 0, 'NA:55'], [2, 0, 'NA:56']]],
     [4, [[0, 0, 'NE:36']]], [3, [[0, 0, 'NE:37']]], [3, [[0, 0, 'NE:35']]],
     [5, [[0, 0, 'NT:232']], 0], [5, [[0, 0, 'NT:233']], 0], [4, [[0, 0, 'NT:235']], 0]],
-  mina: [[4, [[0, -1, 'NE:48', 'over'], [1, -1, 'NE:49', 'over'], [0, 0, 'NE:64'], [1, 0, 'NE:65']]], [4, [[0, 0, 'NE:0']]], [3, [[0, -1, 'NE:81', 'over'], [0, 0, 'NE:97']]], [3, [[0, 0, 'NE:6']]], [3, [[0, 0, 'NE:33']]]]
+  mina: [[4, [[0, -1, 'NE:48', 'over'], [1, -1, 'NE:49', 'over'], [0, 0, 'NE:64'], [1, 0, 'NE:65']]], [4, [[0, 0, 'NE:0']]], [3, [[0, -1, 'NE:81', 'over'], [0, 0, 'NE:97']]], [3, [[0, 0, 'NE:6']]], [3, [[0, 0, 'NE:33']]]],
+  /* Deserto: casas de barro, torre, cúpula, poço, barracas, estátuas, colunas de rocha laranja, caixotes e ossadas */
+  deserto: [[3, STAMP('NS', 6, 4, 3, 20, 2)], [3, STAMP('NS', 0, 3, 3, 20, 2)], [2, STAMP('NS', 3, 3, 5, 20, 3)], [3, STAMP('NS', 60, 2, 2, 20, 0)],
+    [2, STAMP('NS', 202, 2, 2, 20, 1)], [2, STAMP('NS', 204, 2, 2, 20, 1)], [2, STAMP('NS', 146, 2, 2, 20, 1)], [2, STAMP('NS', 120, 2, 3, 20, 1)], [2, STAMP('NS', 180, 2, 3, 20, 1)],
+    [8, [[0, -2, 'NX:41', 'over'], [0, -1, 'NX:53', 'over'], [0, 0, 'NX:65']]], [6, [[0, 0, 'NX:40']]], [5, [[0, 0, 'NX:52']]], [4, [[0, 0, 'NS:226']]], [3, [[0, 0, 'NS:227']]],
+    [5, [[0, 0, 'NS:236']], 0], [5, [[0, 0, 'NS:237']], 0], [5, [[0, 0, 'NS:188']], 0]],
+  /* Vulcão: picos de rocha (com as pontas, que ficam uma linha acima), pedregulhos, lajes e poças de lava */
+  vulcao: [[7, [[1, -2, 'NV:165', 'over'], [2, -2, 'NV:166', 'over'], [0, -1, 'NV:196', 'over'], [1, -1, 'NV:197', 'over'], [2, -1, 'NV:198', 'over'], [0, 0, 'NV:228'], [1, 0, 'NV:229'], [2, 0, 'NV:230']]],
+    [6, [[1, -2, 'NV:168', 'over'], [2, -2, 'NV:169', 'over'], [0, -1, 'NV:199', 'over'], [1, -1, 'NV:200', 'over'], [2, -1, 'NV:201', 'over'], [0, 0, 'NV:231'], [1, 0, 'NV:232'], [2, 0, 'NV:233']]],
+    [8, [[0, 0, 'NV:164']]], [8, [[0, 0, 'NV:167']]], [5, [[0, 0, 'NV:261']]], [5, [[0, 0, 'NV:262']]], [5, [[0, 0, 'NV:263']]],
+    [6, STAMP('NV', 160, 2, 2, 32, 0), 0], [5, STAMP('NV', 162, 2, 2, 32, 0)], [4, [[0, 0, 'NV:226']]], [4, [[0, 0, 'NV:227']]]]
 };
 function placeDecor(m, biome, rnd, keepOut) {
-  const L = DECOR_OBJ[biome]; if (!L || !ATLAS.offsets.NT) return 0; let n = 0;
+  const L = DECOR_OBJ[biome]; if (!L || !ATLAS.offsets.NT || !ATLAS.offsets.NV) return 0; let n = 0;
   for (const [count, parts, solid = 1] of L) for (let k = 0, tries = 0; k < count && tries < 400; tries++) {
     const x = 3 + Math.floor(rnd() * (m.w - 7)), y = 4 + Math.floor(rnd() * (m.h - 7));
     let ok = true;
@@ -265,7 +323,7 @@ function addNode(m, type, x, y) {
   const node = { type, x, y, hits: N.hits || 1, depleted: 0, regrow: 0 }, A = ART.node[type] || {};
   m.nodes.push(node);
   if (A.tree) { placeTree(m, x, y, A.tree, false); node.w = 2; node.tree = A.tree; }
-  else { m.props[i] = A.t || N.spr; m.ptint[i] = A.t ? 0 : N.tint || 0; if (N.solid) m.solid[i] = 1; }
+  else { m.props[i] = A.t || N.spr; m.ptint[i] = A.t ? A.tint || 0 : N.tint || 0; if (N.solid) m.solid[i] = 1; }
   if (N.glow) m.lights.push({ x, y, r: 22, node });
   return node;
 }
@@ -393,7 +451,7 @@ function genVillage() {
   return m;
 }
 function getMap(id) {
-  if (!G.maps[id]) G.maps[id] = id === 'vila' ? genVillage() : id === 'mina' ? genMine() : genOutdoor(id);
+  if (!G.maps[id]) G.maps[id] = id === 'vila' ? genVillage() : id === 'mina' ? genMine() : DUNGEONS[id] ? genDungeon(id) : genOutdoor(id);
   return G.maps[id];
 }
 
@@ -483,15 +541,15 @@ function setNodeTile(n) {
   if (A.tree || n.tree) {
     const T = ART.tree[n.tree || A.tree];
     if (n.depleted) { put('NN:194', n.x, n.y); put('NN:195', n.x + 1, n.y); sc.overLayer.removeTileAt(n.x, n.y - 1); sc.overLayer.removeTileAt(n.x + 1, n.y - 1); }
-    else { put('NN:' + T[2], n.x, n.y); put('NN:' + T[3], n.x + 1, n.y); sc.overLayer.putTileAt(fr('NN:' + T[0]), n.x, n.y - 1); sc.overLayer.putTileAt(fr('NN:' + T[1]), n.x + 1, n.y - 1); }
+    else { put(tk(T[2]), n.x, n.y); put(tk(T[3]), n.x + 1, n.y); sc.overLayer.putTileAt(fr(tk(T[0])), n.x, n.y - 1); sc.overLayer.putTileAt(fr(tk(T[1])), n.x + 1, n.y - 1); }
     return; // tocos continuam sólidos
   }
   if (n.depleted) {
     const stub = N.water ? null : A.dep || (N.prof === 'mineracao' ? 'NN:448' : 'NN:245');
-    if (stub) put(stub, n.x, n.y).tint = 0xffffff; else sc.propLayer.removeTileAt(n.x, n.y);
+    if (stub) put(stub, n.x, n.y).tint = A.tint || 0xffffff; else sc.propLayer.removeTileAt(n.x, n.y);
     m.solid[n.y * m.w + n.x] = 0;
   } else {
-    const t = put(A.t || N.spr, n.x, n.y); t.tint = A.t ? 0xffffff : N.tint || 0xffffff;
+    const t = put(A.t || N.spr, n.x, n.y); t.tint = A.t ? A.tint || 0xffffff : N.tint || 0xffffff;
     if (N.solid) m.solid[n.y * m.w + n.x] = 1;
   }
 }
@@ -514,7 +572,8 @@ function setupLight(scene) {
 }
 function updateLight(scene) {
   const cam = scene.cameras.main, m = G.map, base = REGIONS[m.id].dark || 0;
-  const night = dayPhase(), a = m.id === 'mina' ? base : clamp(base + night * .62, 0, .82);
+  const storm = G.weather.sand && m.biome === 'deserto' ? .16 : 0;
+  const night = dayPhase(), a = m.id === 'mina' || m.dg ? base : clamp(base + night * .62 + storm, 0, .82); // mina e masmorras: escuridão fixa, sem dia e noite
   if (a < .02) { if (scene.darkRT) scene.darkRT.setVisible(false); return; }
   const vw = Math.ceil(cam.width / cam.zoom) + 4, vh = Math.ceil(cam.height / cam.zoom) + 4;
   if (!scene.darkRT || scene.darkRT.width !== vw || scene.darkRT.height !== vh) {
@@ -523,11 +582,11 @@ function updateLight(scene) {
   }
   const rt = scene.darkRT, ox = Math.floor(cam.worldView.x) - 2, oy = Math.floor(cam.worldView.y) - 2;
   rt.setVisible(true).setPosition(ox, oy);
-  rt.clear(); rt.fill(m.id === 'mina' ? 0x05060c : 0x0b1030, a);
+  rt.clear(); rt.fill(m.id === 'mina' || (m.dg && m.biome !== 'vulcao') ? 0x05060c : m.biome === 'vulcao' ? 0x1c0806 : storm && night < .5 ? 0x4a3010 : 0x0b1030, a);
   const L = scene.lightImg, t = scene.time.now / 1000;
   const put = (x, y, r) => { if (x + r < ox || y + r < oy || x - r > ox + vw || y - r > oy + vh) return; L.setScale(r / 32); rt.erase(L, x - ox, y - oy); };
   for (const l of m.lights) { if (l.node && l.node.depleted) continue; const r = l.r * (l.flick ? 1 + Math.sin(t * 9 + l.x) * .05 : 1); put(l.x * 16 + 8, l.y * 16 + 8, r); }
-  if (P && P.sprite && G.mode === 'play') put(P.x, P.y - 6, m.id === 'mina' ? 78 : 62); // luz do herói (antes nunca aparecia: lia G.P)
+  if (P && P.sprite && G.mode === 'play') put(P.x, P.y - 6, m.id === 'mina' || m.dg ? 78 : 62); // luz do herói (antes nunca aparecia: lia G.P)
   for (const f of G.fires || []) put(f.x, f.y, 60 + Math.sin(t * 10) * 3);
   for (const pr of G.projs || []) if (pr.glow) put(pr.x, pr.y, 26);
   for (const mb of G.mobs || []) if (mb.def.ai === 'wisp' && !mb.dead) put(mb.x, mb.y - 6, 30);
@@ -551,7 +610,10 @@ G.weather = { rain: 0, t: 0 };
 function updateWeather(scene, dt) {
   const w = G.weather, m = G.map, cam = scene.cameras.main;
   w.t -= dt;
-  if (w.t <= 0) { w.t = rand(90, 200); w.rain = ['campina', 'bosque', 'pantano'].includes(m.biome) && chance(m.biome === 'pantano' ? .5 : .25) ? 1 : 0; }
+  if (w.t <= 0) {
+    w.t = rand(90, 200); w.rain = ['campina', 'bosque', 'pantano'].includes(m.biome) && chance(m.biome === 'pantano' ? .5 : .25) ? 1 : 0;
+    const was = w.sand; w.sand = m.biome === 'deserto' && chance(.35) ? 1 : 0; if (w.sand && !was && G.toast) G.toast('Tempestade de areia! A vista fica mais curta.');
+  }
   const v = cam.worldView;
   /* gotas por segundo (antes 3 por quadro: no iPhone de 120 Hz o dobro); só chove onde a chuva pode começar (antes continuava na vila e nas ruínas) */
   if (w.rain && ['campina', 'bosque', 'pantano'].includes(m.biome)) {
@@ -568,6 +630,14 @@ function updateWeather(scene, dt) {
   if (m.biome === 'mina' && Math.random() < dt * 3) {
     const r = scene.add.rectangle(v.x + Math.random() * v.width, v.y + Math.random() * v.height, 1, 1, 0xa09880).setDepth(4e5).setAlpha(.6);
     G.parts.push({ o: r, vx: rand(-3, 3), vy: 4, g: 0, t: 0, life: 3 });
+  }
+  if (w.sand && m.biome === 'deserto' && G.parts.length < 220) { // tempestade de areia: grãos na horizontal, no máximo 4 por quadro
+    w.sacc = (w.sacc || 0) + dt * 55; const nd = Math.min(4, Math.floor(w.sacc)); w.sacc -= nd;
+    for (let k = 0; k < nd; k++) { const r = scene.add.rectangle(v.x - 2, v.y + Math.random() * v.height, rand(2, 4), 1, Math.random() < .5 ? 0xe8c890 : 0xd09860).setDepth(4e5).setAlpha(.6); G.parts.push({ o: r, vx: rand(170, 230), vy: rand(-8, 18), g: 0, t: 0, life: v.width / 170 }); }
+  }
+  if (m.biome === 'vulcao' && Math.random() < dt * 5) { // brasas subindo e cinza caindo
+    const ember = Math.random() < .55, r = scene.add.rectangle(v.x + Math.random() * v.width, ember ? v.bottom : v.y, 1, 1, ember ? 0xff8a3a : 0x9a9088).setDepth(4e5).setAlpha(ember ? .9 : .6);
+    G.parts.push({ o: r, vx: rand(-8, 8), vy: ember ? -rand(18, 30) : rand(8, 14), g: 0, t: 0, life: v.height / (ember ? 24 : 11) });
   }
   if ((m.biome === 'bosque' || m.biome === 'campina') && Math.random() < dt * .8) {
     const r = scene.add.rectangle(v.x + Math.random() * v.width, v.y, 2, 1, m.biome === 'bosque' ? 0x65a556 : 0xe38628).setDepth(4e5);

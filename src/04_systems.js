@@ -14,7 +14,8 @@ function newPlayer(cls, name, diff, slot) {
     ranks: { [CLASSES[cls].cp]: 1 }, mast: {}, spec: null, specOK: 0, treeV: 2, bar: [], resetFree: 1, bag: { pocao_vida: 3, pocao_energia: 1 }, gear: [{ uid: 1, key: `w0_${cls}`, q: 0, st: Object.assign({}, GEAR[`w0_${cls}`].st), aff: [], plus: 0 }],
     eq: { arma: 1 }, uidN: 2, tools: { machado: 1, picareta: 1, foice: 1, vara: 0 }, prof: {}, buffs: {}, known: ['espetinho', 'cha_ervas', 'suco_frutas'],
     quests: { active: {}, done: {} }, contracts: { offers: [], active: [], refresh: 0, done: 0 }, daily: { date: '', list: [], streak: 0 }, rep: 0,
-    best: {}, plots: [], ways: { vila: 1 }, visited: { vila: 1 }, region: 'vila', pos: null, stats: { kills: 0, elites: 0, crafts: 0, deaths: 0 }, play: 0, clock: 60, slots: {}
+    best: {}, plots: [], ways: { vila: 1 }, visited: { vila: 1 }, region: 'vila', pos: null, stats: { kills: 0, elites: 0, crafts: 0, deaths: 0 }, play: 0, clock: 60, slots: {}, dg: {}, col: {},
+    marks: 0, marksDay: { d: '', n: 0 }, bounty: { day: '', list: [], kills: 0 }, achv: {}, pend: [], encDone: {}, evWins: 0, title: '' // Fase D
   };
 }
 function itemDef(key) { const [id, q] = key.split('|'); const it = ITEMS[id]; return it ? Object.assign({ q: +q || 0 }, it) : null; }
@@ -41,7 +42,7 @@ function attrTotal() {
 }
 function gearStats(it) {
   const g = GEAR[it.key], pl = it.plus || 0, k = 1 + .12 * pl, out = {}, add = (s, v) => { out[s] = (out[s] || 0) + v; };
-  for (const [s, v] of Object.entries(it.st)) add(s, v * k);
+  for (const [s, v] of Object.entries(g.sx ? sxStats(it) : it.st)) add(s, v * k); // peça de conjunto novo: acompanha o nível
   if (g.slot === 'arma' && pl) add(it.st.atkm ? 'atkm' : 'atk', UP_FLAT[Math.min(5, g.tier || 0)] * pl); /* armas: valor fixo por nível (ajuste 6/12/2026) */
   for (const a of it.aff || []) add(a.k, a.v);
   for (const [s, v] of Object.entries(gemStats(it))) add(s, v);
@@ -54,6 +55,7 @@ function calcStats() {
   const uq = {}; for (const [s] of SLOTS) { const it = itemByUid(P.eq[s]); if (it && GEAR[it.key].fx) uq[GEAR[it.key].fx] = 1; }
   const sets = setInfo(); P.sets = sets;
   for (const S of Object.values(sets)) { const F = SET_FAM[S.fam]; const bon = Object.assign({}, S.n >= 2 ? F.b2(S.tier) : {}, S.n >= 3 ? F.b3(S.tier) : {}); for (const [k, v] of Object.entries(bon)) { if (k === 'setPerk') uq[v] = 1; else g[k] = (g[k] || 0) + v; } }
+  sxApply(g, uq); // conjuntos de 5 peças e sinergias (ajuste 10/12/2026, item 14)
   for (const k of Object.keys(ATTRS)) A[k] += g[k] || 0;
   const fx = {};
   for (const sl of ['food', 'drink']) { const b = P.buffs[sl]; if (!b || b.t <= 0) continue; const d = DISHES[b.id], mul = FOODQ[b.q || 0][1]; for (const [k, v] of Object.entries(d.fx)) fx[k] = (fx[k] || 0) + (typeof v === 'number' && v < 1 && !k.startsWith('imm') ? v * mul : v); }
@@ -144,8 +146,14 @@ function findInteract() {
   for (const n of m.npcs) consider({ kind: 'npc', id: n.id }, n.x, n.y - .3, 1.8);
   m.plots.forEach((p, i) => consider({ kind: 'plot', i }, p.x, p.y, 1.4));
   if (m.waystone) consider({ kind: 'way' }, m.waystone.x, m.waystone.y, 1.9);
+  if (m.dgIn) consider({ kind: 'dgin', id: m.dgIn.id }, m.dgIn.x, m.dgIn.y, 2.3);
+  if (m.dgOut) consider({ kind: 'dgout' }, m.dgOut.x, m.dgOut.y, 2);
+  if (m.dgOut2) consider({ kind: 'dgout' }, m.dgOut2.x, m.dgOut2.y, 2);
+  for (const Lv of m.levers || []) if (!Lv.on) consider({ kind: 'lever', L: Lv }, Lv.x, Lv.y, 1.9);
+  for (const c of m.chests || []) if (!c.open) consider({ kind: 'chest', c }, c.x, c.y, 2);
   for (const f of G.fires) consider({ kind: 'fire', f }, f.x / 16 - .5, f.y / 16 - .5, 1.8);
   for (const c of G.carcass) if (!c.done) consider({ kind: 'carcass', c }, c.x / 16 - .5, c.y / 16 - .5, 1.8);
+  for (const o of advInts()) consider({ kind: 'enc', o }, o.x / 16 - .5, o.y / 16 - .5, 1.9); // missões com mecânica: começar, acender braseiro
   return best;
 }
 function interactLabel(o) {
@@ -155,8 +163,13 @@ function interactLabel(o) {
   if (o.kind === 'npc') return { icon: NPCS[o.id].spr, text: NPCS[o.id].name };
   if (o.kind === 'plot') return { icon: 'i_Seed1', text: 'Canteiro' };
   if (o.kind === 'way') return { icon: 'ND:43', text: 'Pedra-guia' };
+  if (o.kind === 'dgin') return { icon: 'NE:19', text: DUNGEONS[o.id].name };
+  if (o.kind === 'dgout') return { icon: 'NE:198', text: 'Sair da masmorra' };
+  if (o.kind === 'lever') return { icon: 'ND:27', text: 'Acender lanterna' };
+  if (o.kind === 'chest') return { icon: 'NE:19', text: 'Abrir baú' };
   if (o.kind === 'fire') return { icon: 'fogueira', text: 'Fogueira' };
   if (o.kind === 'carcass') return { icon: ITEMS[HIDE[o.c.type][0]].icon, text: 'Esfolar ' + (o.c.name || MOBS[o.c.type].name) };
+  if (o.kind === 'enc') return { icon: o.o.icon, text: o.o.text };
 }
 function interact(o) {
   if (!o || P.dead) return;
@@ -166,7 +179,12 @@ function interact(o) {
   if (o.kind === 'plot') return G.openPanel('plot', o.i);
   if (o.kind === 'way') { if (!P.ways[G.map.id]) { P.ways[G.map.id] = 1; G.toast('Pedra-guia ativada. Use o Mapa para viajar.'); sfx('mastery'); G.save(true); } return G.openPanel('map'); }
   if (o.kind === 'fire') return G.openPanel('station', 'fogueira');
+  if (o.kind === 'dgin') return G.openPanel('dungeon', o.id);
+  if (o.kind === 'dgout') return dgExit();
+  if (o.kind === 'lever') return dgPull(o.L);
+  if (o.kind === 'chest') return dgOpenChest(o.c);
   if (o.kind === 'carcass') return skin(o.c);
+  if (o.kind === 'enc') return o.o.fn();
 }
 /* Esfolar: 1,5 s no corpo (4% mais rápido por nível), sem ferramenta */
 function skin(c) {
@@ -362,7 +380,7 @@ const POT_CD = 12; // recarga compartilhada das poções (antes 1,5 s)
 function usePotion(id) {
   if (P.dead) return; if ((G.potCd || 0) > 0) return;
   if (!has(id)) return G.toast(`Sem ${ITEMS[id].name}. Faça na alquimia ou compre na loja.`);
-  const it = ITEMS[id]; takeItem(id); G.potCd = POT_CD;
+  const it = ITEMS[id]; if (P.st.uq.u_bolsa && Math.random() < .3) floatText(P.x, P.y - 30, 'Poção poupada!', '#7bd389', .85); else takeItem(id); G.potCd = POT_CD; // Anel do Rei Guaxinim
   if (it.heal) P.hp = Math.min(P.st.hp, P.hp + P.st.hp * it.heal * (P.st.uq.u_calice ? 1.5 : 1));
   if (it.mana) P.mp = Math.min(P.st.mp, P.mp + P.st.mp * it.mana);
   if (it.cure) { P.status.poison = null; P.status.burn = null; P.status.slow = 0; P.status.root = 0; P.status.freeze = 0; }
@@ -385,7 +403,7 @@ function questsFor(npc) {
 /* dificuldade que vale para a recompensa: a menor entre a de quando aceitou e a de agora (trocar para Pesadelo na vila antes de entregar pagava +78%) */
 function payDiff(d0) { const A = DIFFS[d0] || DIFFS[P.diff], B = DIFFS[P.diff]; return { xp: Math.min(A.xp, B.xp), gold: Math.min(A.gold, B.gold) }; }
 /* recompensa da missão: a mesma conta no painel e na entrega */
-function questPay(q, a) { const r = q.rew, D = payDiff(a && a.diff), ql = Math.max(1, q.lvl || P.lvl); return { xp: Math.round((r.xp || 0) * xpNeed(ql) / xpNeedOld(ql) * questStarMul(q) * (1 + (D.xp - 1) * .5)), gold: Math.round((r.gold || 0) * questStarMul(q) * (1 + (D.gold - 1) * .5)) }; }
+function questPay(q, a) { const r = q.rew, D = payDiff(a && a.diff), ql = Math.max(1, q.lvl || P.lvl); return { xp: Math.round((r.xp || 0) * xpNeed(ql) / xpNeedOld(ql) * questStarMul(q) * (1 + (D.xp - 1) * .5) * (q.ch ? 1 : 1.5)), /* secundária: +50% de XP na primeira (e única) conclusão (Fase D, item 16) */ gold: Math.round((r.gold || 0) * questStarMul(q) * (1 + (D.gold - 1) * .5)) }; }
 function questDone(id) { const q = questDef(id), a = P.quests.active[id]; return q && a && q.obj.every((o, i) => a.p[i] >= o.n); }
 function acceptQuest(id) {
   const q = questDef(id); if (q.lvl && P.lvl < q.lvl) return G.toast(`Requer nível ${q.lvl}.`);
@@ -402,7 +420,7 @@ function turnInQuest(id) {
   P.gold += gold; if (r.items) for (const [k, v] of Object.entries(r.items)) addItem(k, v); if (r.rep) P.rep += r.rep; else P.rep += 5;
   if (r.pts) { P.points += r.pts; G.toast(`+${r.pts} pontos de habilidade! Abra a Árvore.`); }
   G.banner('Missão concluída', `${q.title} · +${fmt(xp)} XP · +${fmt(gold)} ouro`); sfx('questDone');
-  gainXP(xp); G.save(true);
+  gainXP(xp); advTurnIn(q); G.save(true); // escolha 1 de 3 e baú de capítulo
 }
 function questProgress(type, key, n = 1, extra) {
   for (const [id, a] of Object.entries(P.quests.active)) {
@@ -414,6 +432,7 @@ function questProgress(type, key, n = 1, extra) {
         if (type === 'kill') ok = o.mob === key || o.mob === 'any';
         else if (type === 'gather' || type === 'craft') ok = o.item === key;
         else if (type === 'cook') ok = o.dish === key; else if (type === 'reach') ok = o.region === key; else if (type === 'talk') ok = o.npc === key;
+        else if (type === 'enc') ok = o.k + ':' + o.region === key; else if (type === 'dg' || type === 'dgh') ok = !o.dg || o.dg === key; // Fase D: tipo e região do encontro; masmorra certa
         else ok = true;
       }
       if (ok) { a.p[i] = Math.min(o.n, a.p[i] + n); if (a.p[i] >= o.n) { G.toast(`${q.title}: objetivo concluído`); sfx('tick'); } }
@@ -429,7 +448,7 @@ function questProgress(type, key, n = 1, extra) {
   }
 }
 /* contratos */
-function regionsForLevel() { return Object.keys(REGIONS).filter(k => k !== 'vila' && REGIONS[k].lv[0] <= P.lvl + 2).sort((a, b) => REGIONS[b].lv[0] - REGIONS[a].lv[0]).slice(0, 2); }
+function regionsForLevel() { return Object.keys(REGIONS).filter(k => k !== 'vila' && !REGIONS[k].dg && REGIONS[k].lv[0] <= P.lvl + 2).sort((a, b) => REGIONS[b].lv[0] - REGIONS[a].lv[0]).slice(0, 2); }
 /* estrelas: 1 a 5. Mais estrelas = mais quantidade, região mais alta, alvos especiais e condição "sem cair"; recompensa cresce bem mais */
 const STAR_MUL = [0, 1, 1.6, 2.4, 3.5, 5];
 const maxStars = () => Math.min(5, 2 + repLevel());
@@ -440,8 +459,10 @@ function genContract(mult = 1, st, daily) { const c = genContract0(mult, st, dai
 function genContract0(mult = 1, st, daily) {
   st = st || randi(1, maxStars());
   const regs = regionsForLevel(), regId = regs.length ? (st >= 3 ? regs[0] : pick(regs)) : 'campina', reg = REGIONS[regId];
-  if (st >= 5 && reg.boss && !daily) return { id: Math.random().toString(36).slice(2, 8), t: 'cboss', target: reg.boss, n: 1, prog: 0, stars: 5, label: `Derrote ${MOBS[reg.boss].name}`, ...starReward(5, 4, mult, regId) };
+  const bReg = st >= 5 && !daily ? regs.find(k => REGIONS[k].boss && P.lvl >= REGIONS[k].lv[0]) : null; // chefe só da região que o herói já alcançou (Fase B: Ciclope e Senhor das Chamas não aparecem antes do nível deles)
+  if (bReg) { const B = REGIONS[bReg].boss; return { id: Math.random().toString(36).slice(2, 8), t: 'cboss', target: B, n: 1, prog: 0, stars: 5, label: `Derrote ${MOBS[B].name}`, ...starReward(5, 4, mult, bReg) }; }
   if (st >= 4 && MINIS[regId] && !daily && chance(.5)) return { id: Math.random().toString(36).slice(2, 8), t: 'cmini', target: regId, n: 1, prog: 0, stars: 4, label: `Derrote o mini-chefe ${MINIS[regId].name}`, ...starReward(4, 4, mult, regId) };
+  const ac = advContract(st, mult, daily, regId); if (ac) return ac; // Fase D: defesa, caçada e "conclua a masmorra"
   const tpl = pick(CONTRACTS), n = Math.max(1, Math.round(randi(tpl.n[0], tpl.n[1]) * [.6, .8, 1, 1.25, 1.5][st - 1]));
   let target = null, label = '';
   if (tpl.t === 'kill') { const sp = pick(reg.camps); target = sp[0]; label = tpl.label(MOBS[target].name.toLowerCase()); }
@@ -513,12 +534,15 @@ bus.on('kill', m => {
   if (!m.minor) for (let r = 0; r < (m.elite || m.def.mini ? 2 : 1); r++) {
     for (const [id, ch] of [...m.def.drops].sort(() => Math.random() - .5)) if (!(HIDE[m.type] && id === HIDE[m.type][0]) && Math.random() < Math.min(.85, ch * .45 * D.drop)) { give(id, 1); break; } /* couro só esfolando */
   }
+  sxExtraMat(m, give); // Larápio (3), Rastreador, Saque do Guaxinim-Rei
   if (m.elite) { P.stats.elites++; questProgress('elite', null, 1); if (chance(.08 * D.drop)) give(randomGem(0), 1); }
-  if (m.def.mini) { // mini-chefe: peça de conjunto da região + gema
-    const it = giveGear(setPieceFor(G.map.id), randi(2, 3)); got.push(`<b>${GEAR[it.key].name}</b>`); give(randomGem(chance(.25) ? 1 : 0), 1); if (chance(.25)) give('pedra_protecao', 1);
+  if (m.def.mini && !m.named) { // mini-chefe: peça de conjunto da região + gema (alvos nomeados do Quadro têm prêmio próprio)
+    const sxm = { deserto: 'dunas', vulcao: 'brasa' }[G.map.id], it = sxm && chance(.6) ? setDropFor(sxm, randi(1, 2)) : giveGear(setPieceFor(G.map.id), randi(2, 3)); got.push(`<b>${GEAR[it.key].name}</b>`); // Rex das Dunas e Dragão Jovem: 60% peça de conjunto novo give(randomGem(chance(.25) ? 1 : 0), 1); if (chance(.25)) give('pedra_protecao', 1);
     questProgress('cmini', G.map.id, 1); P.miniDead = P.miniDead || {}; P.miniDead[G.map.id] = Date.now();
   }
-  if (m.def.boss) { // chefe: 25% de chance do equipamento único; sempre Fragmentos de Relíquia
+  if (m.def.boss && m.def.dgBoss) questProgress('cboss', m.type, 1); // chefe de masmorra: o prêmio vem do baú
+  else if (m.def.boss) { // chefe: 25% de chance do equipamento único; sempre Fragmentos de Relíquia
+    const sxb = { ciclope_areias: 'dunas', senhor_chamas: 'brasa' }[m.type]; if (sxb && chance(.35)) { const it = setDropFor(sxb, 2); if (it) got.push(`<b>${GEAR[it.key].name}</b>`); }
     if (chance(.25)) { const k = chance(.7) ? `u_${m.type}_${P.cls}` : `u_${m.type}_acc`; const it = giveGear(k, 3); got.push(`<b>${GEAR[k].name}</b>`); G.banner('Equipamento único!', GEAR[k].name); sfx('rare'); }
     give('fragmento_reliquia', randi(1, 2) + (P.diff === 'pesadelo' ? 1 : 0)); questProgress('cboss', m.type, 1);
   }
@@ -541,7 +565,7 @@ bus.on('discover', () => questProgress('discover', null, 1));
 /* ---------- save ---------- */
 const SKEY = s => 'pedravale2_slot_' + s;
 const RUNTIME = ['barr', 'barT', 'cdMax', 'dodgeMax', '_bak', 'casting', 'castFx', 'quakeN', 'buf', 'heartT', 'fenixT', 'x', 'y', 'hp', 'mp', 'st', 'cds', 'dash', 'inv', 'status', 'sbuff', 'sprite', 'wpn', 'shadow', 'face', 'faceT', 'atkAnim', 'atkKind', 'spin', 'walk', 'dead', 'deadT', 'nextCrit', 'critBonus', 'combatT', 'dodgeCd', 'pull', 'flashT', 'stepT', 'hitWall', 'lostGold'];
-function serialize() { const o = {}; for (const [k, v] of Object.entries(P)) if (!RUNTIME.includes(k)) o[k] = v; o.pos = [Math.round(P.x), Math.round(P.y)]; o.region = G.map ? G.map.id : P.region; o.clock = G.clock; o.bossDead = G.bossDead; o.savedAt = Date.now(); return o; }
+function serialize() { const o = {}; for (const [k, v] of Object.entries(P)) if (!RUNTIME.includes(k)) o[k] = v; o.pos = [Math.round(P.x), Math.round(P.y)]; o.region = G.map ? G.map.id : P.region; if (G.map && G.map.dg) { o.region = DUNGEONS[G.map.dg].from; o.pos = null; o.dgBack = 1; } /* nunca salva dentro da masmorra: ao carregar, o herói aparece na porta, do lado de fora */ o.clock = G.clock; o.bossDead = G.bossDead; o.savedAt = Date.now(); return o; }
 G.save = function (silent) {
   if (!P || G.mode !== 'play') return;
   const prev = store.get(SKEY(P.slot)); if (prev) { try { JSON.parse(prev); store.set(SKEY(P.slot) + '_bak', prev); } catch (e) { } } // guarda o último save bom

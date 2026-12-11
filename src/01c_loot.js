@@ -13,6 +13,7 @@ const gemId = (type, t) => `gema_${type}_${t}`;
 for (const [k, g] of Object.entries(GEMS)) for (let t = 0; t < 3; t++)
   itm(gemId(k, t), `${g.name}${GEM_TIER[t] ? ' ' + (t === 0 ? (k === 'esmeralda' || k === 'safira' || k === 'ametista' ? 'Lascada' : 'Lascado') : (k === 'esmeralda' || k === 'safira' || k === 'ametista' ? 'Perfeita' : 'Perfeito')) : ''}`, `eq:gem_${k}_${t}`, 'gem', [30, 90, 260][t], { gem: k, gt: t, desc: 'Encaixe numa arma ou armadura na Joalheria.' });
 itm('pedra_protecao', 'Pedra de Proteção', 'i_Rock', 'mat', 120, { desc: 'Garante o sucesso de um aprimoramento (e evita perder nível do +8 em diante).' });
+rec('pedra_protecao', 'forja', 'pedra_protecao', { obsidiana: 3, lingote_ouro: 1, essencia_antiga: 1 }, { lvl: 27, gold: 60 }); // ajuste 10/12/2026
 itm('fragmento_reliquia', 'Fragmento de Relíquia', 'essencia_antiga', 'mat', 60, { desc: 'Caído de chefes. Aprimora equipamentos únicos.' });
 /* encaixes: arma 1 a 3 pela qualidade; armadura de corpo/cabeça/pés 1; acessórios nenhum */
 function socketCount(it) { const g = GEAR[it.key]; if (g.slot === 'arma') return g.unique ? 2 : [1, 1, 2, 3][it.q || 0]; if (['cabeca', 'corpo', 'pes'].includes(g.slot)) return 1; return 0; }
@@ -67,13 +68,25 @@ const UNIQ = {
   bruxa_mae: { t: 4, w: { esp: 'Foice do Brejo', mag: 'Grimório da Bruxa-Mãe', arq: 'Arco Espinhoso' }, acc: ['anel', 'Cálice da Bruxa', { res: 16, ESP: 4 }], wi: ['Scythe_verde', 'BookPlant', 'WBow2_cobre', 'RingSkullGreen'],
     wfx: ['u_maldicao', '+25% de dano em alvos lentos, presos ou congelados.'], afx: ['u_calice', 'Poções curam 50% a mais.'] },
   lich: { t: 5, w: { esp: 'Gládio do Lich', mag: 'Filactério Desperto', arq: 'Arco das Almas' }, acc: ['amuleto', 'Filactério Partido', { atk: 12, atkm: 12, hp: 60 }], wi: ['WSword2_sombrio', 'BookDeath', 'WBow_cristal', 'PendantJewelPurple'],
-    wfx: ['u_almas', 'Cada abate devolve 6% da energia.'], afx: ['u_fenix', 'Ao cair, volta com 30% da vida (uma vez a cada 5 min).'] }
+    wfx: ['u_almas', 'Cada abate devolve 6% da energia.'], afx: ['u_fenix', 'Ao cair, volta com 30% da vida (uma vez a cada 5 min).'] },
+  /* ajuste 10/12/2026, item 11 */
+  ciclope_areias: { t: 5, m: 1.32, w: { esp: 'Cimitarra do Ciclope', mag: 'Cetro das Areias', arq: 'Arco do Olho Rubro' }, acc: ['anel', 'Olho das Dunas', { crit: .05, atk: 10, atkm: 10 }], wi: ['WKatana_areia', 'WMagicWand_areia', 'WBow2_areia', 'RingSpikeRed'],
+    wfx: ['u_areia', 'Críticos cegam o alvo por 3 s: ele erra metade dos golpes.'], afx: ['u_sol', '+20% de dano em alvos com mais de 80% da vida.'] },
+  senhor_chamas: { t: 5, m: 1.4, w: { esp: 'Lâmina Ígnea', mag: 'Cajado do Vulcão', arq: 'Arco de Magma' }, acc: ['amuleto', 'Coração do Vulcão', { hp: 100, atk: 10, atkm: 10 }], wi: ['WBigSword_fogo', 'WMagicWand_fogo', 'WBow2_fogo', 'PendantJewelIron_fogo'],
+    wfx: ['u_magma', 'Golpes têm 20% de chance de queimar; +10% de dano em alvos queimando.'], afx: ['u_cinzas', 'Abaixo de 30% da vida, uma explosão de fogo atinge tudo em volta (a cada 60 s).'] },
+  /* masmorras (ajuste 10/12/2026, item 13): caem do baú do chefe */
+  guaxinim_rei: { t: 3, w: { esp: 'Clava do Rei Guaxinim', mag: 'Varinha do Tesouro', arq: 'Arco Dourado do Saque' }, acc: ['anel', 'Anel do Rei Guaxinim', { crit: .04, DES: 4 }], wi: ['WClub_cobre', 'WMagicWand', 'WBow2_ouro', 'RingPearlGold'], /* WMagicWand_ouro já é a varinha lendária (w5) */
+    wfx: ['u_saque', 'Abates têm 10% de chance de dar 1 material a mais.'], afx: ['u_bolsa', '30% de chance de a poção não ser gasta.'] },
+  samurai_rubro: { t: 4, m: 1.3, w: { esp: 'Katana Rubra', mag: 'Grimório do Samurai', arq: 'Arco Rúnico do Samurai' }, acc: ['amuleto', 'Talismã do Samurai', { def: 14, res: 14, hp: 60 }], wi: ['WKatana_fogo', 'BookFire', 'WBow2~azul', 'PendantKunai'], /* WBow2_runico já é o arco de tier 4 forjado */
+    wfx: ['u_iai', 'O primeiro golpe em cada inimigo causa +50% de dano.'], afx: ['u_kabuto', '−15% de dano recebido de chefes e mini-chefes.'] },
+  tengu_rubro: { t: 5, m: 1.45, w: { esp: 'Lança do Tengu', mag: 'Grimório dos Ventos', arq: 'Arco da Pena Rubra' }, acc: ['anel', 'Anel da Fúria Rubra', { atk: 12, atkm: 12, crit: .03 }], wi: ['WLance2_sombrio', 'BookWind', 'WBow_fogo', 'RingShurikenGold'],
+    wfx: ['u_vento', 'A esquiva recarrega 40% mais rápido.'], afx: ['u_furia', '+15% de dano com menos de 50% da vida.'] }
 };
 const UNIQ_FX = {};
 for (const [boss, U] of Object.entries(UNIQ)) {
-  const L = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25 }[boss]; // pode usar já no nível do chefe
+  const L = { rei_gosma: 6, mae_aranha: 12, golem_antigo: 16, bruxa_mae: 20, lich: 25, ciclope_areias: 28, senhor_chamas: 30, guaxinim_rei: 12, samurai_rubro: 22, tengu_rubro: 30 }[boss]; // pode usar já no nível do chefe
   for (const c of ['esp', 'mag', 'arq']) {
-    const base = WATK[U.t] * 1.25, st = c === 'mag' ? { atkm: Math.round(base), mp: 20 + 15 * U.t } : c === 'esp' ? { atk: Math.round(base), hp: 20 + 20 * U.t } : { atk: Math.round(base * .95), crit: .02 + .01 * U.t };
+    const base = WATK[U.t] * (U.m || 1.25), st = c === 'mag' ? { atkm: Math.round(base), mp: 20 + 15 * U.t } : c === 'esp' ? { atk: Math.round(base), hp: 20 + 20 * U.t } : { atk: Math.round(base * .95), crit: .02 + .01 * U.t };
     GEAR[`u_${boss}_${c}`] = { name: U.w[c], icon: 'eq:' + U.wi[['esp', 'mag', 'arq'].indexOf(c)], slot: 'arma', cls: c, tier: U.t, lvl: L, st, gold: WGOLD[U.t] * 2, mat: 'fragmento_reliquia', unique: boss, fx: U.wfx[0] };
     UNIQ_FX[U.wfx[0]] = U.wfx[1];
   }
@@ -88,9 +101,12 @@ const MINIS = {
   bosque: { base: 'ciclope', name: 'Ciclope Errante', lvl: 12, hp: 2.2, atk: 1.2, scale: 2 },
   mina: { base: 'golem', name: 'Golem Rachado', lvl: 16, hp: 5, atk: 1.4, scale: 2 },
   pantano: { base: 'croc', name: 'Bocarra', lvl: 20, hp: 6, atk: 1.4, scale: 2 },
-  ruinas: { base: 'demonio', name: 'Demônio Rubro', lvl: 25, hp: 2.4, atk: 1.2, scale: 2 }
+  ruinas: { base: 'demonio', name: 'Demônio Rubro', lvl: 25, hp: 2.4, atk: 1.2, scale: 2 },
+  /* ajuste 10/12/2026: desenho e comportamento próprios (art, ai) */
+  deserto: { base: 'rex', name: 'Rex das Dunas', lvl: 28, hp: 6, atk: 1.4, scale: 2, art: 'trex', ai: 'rex_mini' },
+  vulcao: { base: 'dragaozinho', name: 'Dragão Jovem', lvl: 30, hp: 6, atk: 1.4, scale: 2, art: 'dragon_y', ai: 'dragon_mini', fan: 5 }
 };
-const REGION_TIER = { campina: 1, bosque: 2, mina: 3, pantano: 4, ruinas: 5 };
+const REGION_TIER = { campina: 1, bosque: 2, mina: 3, pantano: 4, ruinas: 5, deserto: 5, vulcao: 5 };
 /* peça do conjunto da região para a classe do jogador, com qualidade boa e um encaixe */
 function setPieceFor(region) {
   const t = REGION_TIER[region] || 1, fam = { esp: 'placas', arq: 'couro', mag: 'tecido' }[P.cls];

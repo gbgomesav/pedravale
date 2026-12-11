@@ -395,6 +395,24 @@ def olho():
     s = Spr(); s.ell(8, 8, 5, 4, 'W'); s.ell(8, 8, 2.4, 2.4, 'G', shade=False); s.ell(8, 8, 1, 1, 'n', shade=False); return s.outline()
 def gema(c):
     s = Spr(); s.ell(8, 8.5, 4.4, 5, c); s.pts('w', 6, 6, 7, 5); return s.outline()
+# materiais do Deserto e da Cratera (ajuste 10/12/2026, fase B)
+def obsidiana():
+    s = Spr()
+    for y in range(3, 14):  # lasca pontuda de vidro escuro
+        w = int((y - 3) * .42)
+        for x in range(8 - w, 9 + w): s.put(x, y, 'n')
+    s.line(8, 4, 6, 12, 'k'); s.pts('V', 7, 6, 6, 9); s.pts('w', 8, 5); return s.outline()
+def brasa():
+    s = Spr(); s.ell(8, 9.5, 4.8, 3.8, 'x'); s.ell(8, 9, 2.8, 2.2, 'O', shade=False); s.ell(8, 8.6, 1.3, 1, 'Y', shade=False)
+    s.pts('r', 5, 11, 11, 12); return s.outline()
+def olho_ciclope():
+    s = Spr(); s.ell(8, 8, 6, 4.6, 'W'); s.ell(8, 8, 2.9, 2.9, 'R', shade=False); s.ell(8, 8, 1.3, 1.3, 'n', shade=False); s.pts('w', 7, 7); return s.outline()
+def coracao(c='x'):
+    s = Spr(); s.ell(5.6, 6.6, 2.8, 2.6, c); s.ell(10.4, 6.6, 2.8, 2.6, c)
+    for y in range(7, 14):
+        w = max(0, int((13.5 - y) * .85))
+        for x in range(8 - w, 8 + w): s.put(x, y, c)
+    s.pts('Y', 6, 6, 9, 8); s.pts('w', 5, 6); return s.outline()
 def faca():
     s = Spr(); s.line(3, 13, 6, 10, 'r'); s.line(6, 10, 13, 3, 'E'); s.line(7, 10, 13, 4, 'e'); return s.outline()
 def seda():
@@ -438,6 +456,7 @@ add('ectoplasma', frasco('l')); add('essencia_sombria', frasco('v')); add('venen
 add('cristal_lodo', gema('L')); add('nucleo', gema('e')); add('escama', gema('h')); add('cera', gema('Y')); add('seiva', gema('O'))
 add('ferrao', gema('k')); add('gel', gema('G')); add('esporo', gema('V')); add('teia', algodao()); add('perna_sapo', carne())
 add('filacterio', gema('v')); add('coracao_golem', gema('l')); add('glandula', gema('H')); add('essencia_antiga', gema('Y'))
+add('min_ouro', minerio('y')); add('obsidiana', obsidiana()); add('brasa', brasa()); add('olho_ciclope', olho_ciclope()); add('coracao_brasa', coracao('x'))
 
 # recoloridos a partir de sprites da Kenney
 def recolor(im, mp):

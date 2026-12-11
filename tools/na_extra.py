@@ -37,10 +37,13 @@ def add_face(key, path):
 MONS = {
     'snake': 'Snake', 'snake3': 'Snake3', 'reptile': 'Reptile', 'skull': 'Skull', 'trex_g': 'Grey Trex', 'trex': 'TRex',
     'ybat': 'YellowsBat', 'mole2': 'Mole2', 'flam': 'Flam', 'lizard2': 'Lizard2', 'beast2': 'Beast2', 'larva': 'Larva',
-    'dragon': 'Dragon', 'dragon_y': 'DragonYellow', 'eye': 'Eye', 'goldracoon': 'GoldRacoon', 'octo': 'Octopus'
+    'dragon': 'Dragon', 'dragon_y': 'DragonYellow', 'eye': 'Eye2', 'goldracoon': 'GoldRacoon', 'octo': 'Octopus'
 }
 CHARS = {'tengu_s': 'Tengu', 'samurai_r': 'SamuraiRed', 'inspector': 'Inspector', 'camo_red': 'CamouflageRed', 'noble': 'Noble',
          'child': 'Child', 'woman': 'Woman', 'monk': 'Monk'}
+# cavalo de carga (escolta e caravana, Fase D): folha lateral de 2 quadros, olhando para a direita
+horse = Image.open(os.path.join(NA, 'Actor', 'Animal', 'Horse', 'SpriteSheetBrownSide.png')).convert('RGBA')
+horse.save(os.path.join(A, 'actors', 'horse.png')); meta['horse'] = {'kind': 'animal', 'fw': horse.width // 2, 'fh': horse.height, 'w': horse.width, 'h': horse.height}
 for key, name in list(MONS.items()) + list(CHARS.items()):
     kind = 'mon' if key in MONS else 'char'
     d = os.path.join(NA, 'Actor', 'Monster' if kind == 'mon' else 'Character', name)
@@ -126,10 +129,10 @@ def tint(im, mat):
             px[x, y] = (r[0] if L > .78 else r[1] if L > .55 else r[2] if L > .33 else r[3]) + (p[3],)
     return out
 TINTS = {
-    'WSword2': ['cobre', 'sombrio'], 'WKatana': ['ferro', 'fogo'], 'WRapier': ['prata'], 'WBigSword': ['runico', 'fogo'],
+    'WSword2': ['cobre', 'sombrio'], 'WKatana': ['ferro', 'fogo', 'areia'], 'WRapier': ['prata'], 'WBigSword': ['runico', 'fogo'],
     'MagicSword': ['sombrio'], 'WNinjaku': ['verde'], 'WSai': ['sombrio'], 'WHammer': ['ouro'], 'Scythe': ['verde'],
     'WAxe': ['fogo', 'areia'], 'WClub': ['cobre'], 'WLance': ['prata'], 'WLance2': ['sombrio'],
-    'WMagicWand': ['cobre', 'cristal', 'sombrio', 'ouro', 'verde', 'fogo'], 'WStick': ['verde', 'osso', 'ferro', 'areia'],
+    'WMagicWand': ['cobre', 'cristal', 'sombrio', 'ouro', 'verde', 'fogo', 'areia'], 'WStick': ['verde', 'osso', 'ferro', 'areia'],
     'WBow': ['verde', 'sombrio', 'ferro', 'cobre', 'cristal', 'fogo', 'prata'], 'WBow2': ['runico', 'ouro', 'verde', 'sombrio', 'cobre', 'ferro', 'fogo', 'areia'],
     'GetaWood': ['ouro'], 'HatWitch': ['areia', 'fogo'], 'RingSpikeIron': ['fogo', 'cristal'], 'PendantJewelIron': ['fogo', 'areia']
 }
@@ -165,7 +168,7 @@ json.dump(NAJ, open(os.path.join(A, 'na.json'), 'w'), separators=(',', ':'))
 # ---------- músicas ----------
 def mp3(src, dst, br='40k', rate='22050'):
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', src, '-ac', '1', '-ar', rate, '-b:a', br, dst], check=True)
-MUSIC = {'deserto': '23 - Road', 'vulcao': '24 - Final Area', 'dg_toca': '21 - Dungeon', 'dg_templo': '12 - Temple', 'dg_tengu': '10 - Dark Castle',
+MUSIC = {'deserto': '23 - Road', 'vulcao': '24 - Final Area', 'dg_toca': '21 - Dungeon', 'dg_templo': '12 - Temple', 'dg_tengu': '40 - Crypt',
          'evento': '28 - Tension', 'boss2': '34  - Fight'}
 for k, n in MUSIC.items():
     mp3(os.path.join(NA, 'Audio', 'Musics', n + '.ogg'), os.path.join(A, 'music', k + '.mp3'))

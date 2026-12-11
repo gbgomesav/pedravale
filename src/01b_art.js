@@ -2,22 +2,28 @@
 const NAJ = ATLAS.na;
 const ART = {
   cls: { esp: 'knight', mag: 'mage', arq: 'hunter' },
-  npc: { lucia: 'princess', bruno: 'smith', rosa: 'oldwoman', iris: 'herbal', tiao: 'lumber', rui: 'samurai', otto: 'sultan', ze: 'oldman', ana: 'farmer', vera: 'ranger' },
+  npc: { lucia: 'princess', bruno: 'smith', rosa: 'oldwoman', iris: 'herbal', tiao: 'lumber', rui: 'samurai', otto: 'sultan', ze: 'oldman', ana: 'farmer', vera: 'ranger', lia: 'inspector' },
   mob: {
     gosma: 'slime_g', gosma_grande: 'slime_e', lodo: 'slime_b', rato: 'mouse', javali: 'boar', vespa: 'bug', lobo: 'wolf', lobo_alfa: 'wolf',
     cogumelo: 'mushroom', aranha: 'spider', toco: 'bamboo', duende: 'racoon', morcego: 'bat', golem: 'statue', toupeira: 'mole', sapo: 'frog2',
     bruxa: 'shaman', croc: 'lizard', wisp: 'flam2', esq_escudo: 'skeleton', esq_arco: 'skeldemon', espectro: 'spirit', necro: 'vampire',
-    ciclope: 'cyclope', demonio: 'beast', rei_gosma: 'giantslime', mae_aranha: 'spider_y', golem_antigo: 'goldstatue', bruxa_mae: 'giantfrog', lich: 'sorcerer'
+    ciclope: 'cyclope', demonio: 'beast', rei_gosma: 'giantslime', mae_aranha: 'spider_y', golem_antigo: 'goldstatue', bruxa_mae: 'giantfrog', lich: 'sorcerer',
+    /* Deserto, Cratera e a cobra da Campina (ajuste 10/12/2026) */
+    cobra: 'snake3', serpente: 'snake', cuspidor: 'reptile', caveira: 'skull', rex: 'trex_g', morcego_ouro: 'ybat', toupeira_areia: 'mole2',
+    chama: 'flam', lagarto_magma: 'lizard2', fera_brasa: 'beast2', larva: 'larva', dragaozinho: 'dragon', olho_chama: 'eye',
+    ciclope_areias: 'b_cyclop', senhor_chamas: 'b_flam',
+    /* masmorras */ guaxinim_rei: 'b_racoon', samurai_rubro: 'b_samr', samurai_azul: 'b_samb', tengu_rubro: 'b_tengu', tengu_clone: 'b_tengu', tengu_menor: 'tengu_s', guaxinim_dourado: 'goldracoon'
   },
-  mobTint: { lobo_alfa: 0xd9b8ff },
-  mobScale: { rei_gosma: .34, bruxa_mae: .46 }, // chefes com folhas grandes (62 e 40 px): ficam em escala 1
+  mobTint: { lobo_alfa: 0xd9b8ff, lagarto_magma: 0xffb8a0, fera_brasa: 0xff9a7a, larva: 0xffb080 },
+  mobScale: { rei_gosma: .34, bruxa_mae: .46, ciclope_areias: .385, senhor_chamas: .385, guaxinim_rei: .385, samurai_rubro: .42, samurai_azul: .42, tengu_rubro: .334, tengu_clone: .334 }, // chefes com folhas grandes (62 e 40 px): ficam em escala 1
   crownY: { rei_gosma: 22, lich: 15 }, // altura da cabeça para apoiar a coroa
   // árvores 2x2 do TilesetNature: [topo-esq, topo-dir, base-esq, base-dir]
-  tree: { round: [0, 1, 24, 25], pine: [2, 3, 26, 27], dead: [4, 5, 28, 29], twisted: [6, 7, 30, 31], oak: [16, 17, 40, 41], moss: [18, 19, 42, 43] },
+  tree: { round: [0, 1, 24, 25], pine: [2, 3, 26, 27], dead: [4, 5, 28, 29], twisted: [6, 7, 30, 31], oak: [16, 17, 40, 41], moss: [18, 19, 42, 43],
+    palm: ['NS:210', 'NS:211', 'NS:230', 'NS:231'], palm2: ['NS:212', 'NS:213', 'NS:232', 'NS:233'] }, // número = TilesetNature; texto = quadro de outra folha (palmeiras do Deserto)
   node: {
     arvore: { tree: 'round' }, carvalho: { tree: 'oak' }, arvore_escura: { tree: 'twisted' }, arvore_antiga: { tree: 'dead' },
     pedra: { t: 'NN:342', dep: 'NN:448' }, cobre: { t: 'NN:365', dep: 'NN:366' }, ferro: { t: 'NN:340', dep: 'NN:448' }, prata: { t: 'NN:341', dep: 'NN:448' },
-    cristal: { t: 'NN:337', dep: 'NN:449' }, runico: { t: 'NN:388', dep: 'NN:390' }, erva_doce: { t: 'NN:264', dep: 'NN:242' } /* antes NN:249, igual ao mato decorativo (ajuste 6/12/2026) */, toco: { t: 'NN:227' }
+    cristal: { t: 'NN:337', dep: 'NN:449' }, runico: { t: 'NN:388', dep: 'NN:390' }, palmeira: { tree: 'palm' }, ouro: { t: 'NN:412', dep: 'NN:414' }, obsidiana: { t: 'NN:338', dep: 'NN:449', tint: 0x8a78b0 }, erva_doce: { t: 'NN:264', dep: 'NN:242' } /* antes NN:249, igual ao mato decorativo (ajuste 6/12/2026) */, toco: { t: 'NN:227' }
   }
 };
 const DIRA = [Math.PI / 2, -Math.PI / 2, Math.PI, 0]; // baixo, cima, esquerda, direita (colunas das folhas)
@@ -94,10 +100,19 @@ function bossPose(s, pose, ms) {
 const eqCache = {};
 function equipURL(name, scale = 2) {
   const k = name + scale; if (eqCache[k]) return eqCache[k];
-  const i = NAJ.equip && NAJ.equip[name]; if (i === undefined || !G.equipImg) return '';
+  const [base, tint] = name.split('~'); // 'BootsIron~azul': o mesmo desenho, recolorido (peças de conjunto)
+  const i = NAJ.equip && NAJ.equip[base]; if (i === undefined || !G.equipImg) return '';
   const c = document.createElement('canvas'); c.width = c.height = 24 * scale; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   x.drawImage(G.equipImg, (i % NAJ.equipCols) * 24, Math.floor(i / NAJ.equipCols) * 24, 24, 24, 0, 0, 24 * scale, 24 * scale);
+  if (tint) eqTint(x, 24 * scale, tint);
   return (eqCache[k] = c.toDataURL());
+}
+const EQ_RAMP = { azul: ['d8f0ff', '75b8ff', '3a6ad8', '1f2f6a'], areia: ['fff3c8', 'f7c282', 'cf8254', '8a5a35'], fogo: ['fff0a0', 'ffae34', 'e84537', '763b36'], verde: ['d8ffb0', '8fcf7a', '4f8f4a', '2f5a35'], sombrio: ['c9a8ff', '8a6aa8', '5a3f78', '33224a'], ouro: ['fff3b0', 'ffe27a', 'd9a62e', '8a5a12'] };
+function eqTint(x, S, mat) { // mesma regra do tools/na_extra.py: o contorno fica, o resto segue a rampa do material
+  const r = (EQ_RAMP[mat] || []).map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]); if (!r.length) return;
+  const img = x.getImageData(0, 0, S, S), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 10) continue; const L = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 255000; if (L < .16) continue; const c = r[L > .78 ? 0 : L > .55 ? 1 : L > .33 ? 2 : 3]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; }
+  x.putImageData(img, 0, 0);
 }
 /* efeito animado que se destrói ao terminar */
 function fxPlay(key, x, y, o = {}) {
@@ -159,7 +174,7 @@ const MAT_RAMP = {
 const HERO_GOLD = { esp: 'knight_gold', mag: 'sorc_orange', arq: 'ninja_green' };
 function heroLook() { // { base, sig, parts: {cabeca: [fam, t], ...} }
   const base = ART.cls[P.cls], parts = {};
-  for (const s of ['cabeca', 'corpo', 'pes']) { const it = itemByUid(P.eq[s]); const m = it && /^(placas|couro|tecido)_\w+_(\d)$/.exec(it.key); if (m) parts[s] = [m[1], +m[2]]; }
+  for (const s of ['cabeca', 'corpo', 'pes']) { const it = itemByUid(P.eq[s]); const m = it && /^(placas|couro|tecido)_\w+_(\d)$/.exec(it.key); if (m) parts[s] = [m[1], +m[2]]; else if (it && GEAR[it.key] && GEAR[it.key].sx) parts[s] = SETX[GEAR[it.key].sx].look.slice(); }
   const full5 = ['cabeca', 'corpo', 'pes'].every(s => parts[s] && parts[s][1] === 5);
   if (full5) return { base: HERO_GOLD[P.cls], sig: HERO_GOLD[P.cls], parts: {} };
   const sig = base + ':' + ['cabeca', 'corpo', 'pes'].map(s => parts[s] ? parts[s].join('') : '-').join(',');

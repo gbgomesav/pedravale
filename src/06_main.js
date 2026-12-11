@@ -34,7 +34,7 @@ addEventListener('unhandledrejection', ev => G.logErr(ev.reason, 'promise'));
 /* ---------- música por região (Ninja Adventure, CC0) ----------
    Toca num elemento <audio> comum, não no Web Audio: no iPhone com a chave de silencioso ligada o Web Audio
    fica mudo, e tocar mídia comum faz o sistema tratar o jogo como "reprodução", liberando também os efeitos. */
-const MUSIC = ['title', 'vila', 'campina', 'bosque', 'mina', 'pantano', 'ruinas', 'boss'];
+const MUSIC = ['title', 'vila', 'campina', 'bosque', 'mina', 'pantano', 'ruinas', 'deserto', 'vulcao', 'boss', 'boss2', 'dg_toca', 'dg_templo', 'dg_tengu', 'evento'];
 const musEl = new Audio(); musEl.loop = true; musEl.preload = 'auto';
 const musBlob = {}; G.audioOk = false; G.audioErr = '';
 async function musURL(k) { // blob: evita problemas de mídia vinda do cache do site offline
@@ -47,7 +47,7 @@ G.music = async key => {
   if (!G.settings.music) { musEl.pause(); G.musKey = null; return; }
   if (G.musKey === key) { if (musEl.paused && performance.now() - (G.musTry || 0) > 2000) { G.musTry = performance.now(); musPlay(); } return; }
   G.musKey = key; const url = await musURL(key); if (G.musKey !== key) return;
-  musEl.src = url; musEl.volume = key === 'boss' ? .5 : .38; musPlay();
+  musEl.src = url; musEl.volume = /^boss/.test(key) ? .5 : .38; musPlay();
 };
 G.audioUnlock = () => {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
@@ -109,10 +109,12 @@ class World extends Phaser.Scene {
     if (how === 'way' && m.waystone) { sx = m.waystone.x * 16 + 8; sy = m.waystone.y * 16 + 30; }
     else if (how.startsWith('from:')) { const e = m.exits.find(x => x.to === how.slice(5)); if (e) { sx = e.ix * 16 + 8; sy = e.iy * 16 + 12; } }
     else if (how === 'pos' && P.pos && P.region === m.id) { sx = P.pos[0]; sy = P.pos[1]; }
+    else if (how === 'dgout' && m.dgIn) { sx = m.dgIn.x * 16 + 8; sy = (m.dgIn.y + 1) * 16 + 12; } // saiu da masmorra: na porta dela
     if (blocked(sx, sy, PR)) { for (let r = 1; r < 8; r++) { let ok = false; for (let a = 0; a < 8; a++) { const x = sx + Math.cos(a / 8 * 6.28) * r * 12, y = sy + Math.sin(a / 8 * 6.28) * r * 12; if (!blocked(x, y, PR)) { sx = x; sy = y; ok = true; break; } } if (ok) break; } }
+    if (blocked(sx, sy, PR)) { const tx0 = Math.floor(sx / 16), ty0 = Math.floor(sy / 16); search: for (let r = 1; r < 30; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = (tx0 + dx) * 16 + 8, y = (ty0 + dy) * 16 + 12; if (inb(m, tx0 + dx, ty0 + dy) && !blocked(x, y, PR)) { sx = x; sy = y; break search; } } }
     P.x = sx; P.y = sy; G.spawnHow = 'pos';
     makePlayerSprite(this); this.camX = P.x; this.camY = P.y - 8; cam.centerOn(this.camX, this.camY);
-    setupSpawns();
+    setupSpawns(); advOnMap(); // encontros e eventos recomeçam; alvos do Quadro aparecem
     G.drawPlots();
     if (!P.visited[m.id]) { P.visited[m.id] = 1; }
     questProgress('reach', m.id, 1);
@@ -148,18 +150,24 @@ class World extends Phaser.Scene {
     for (const m of G.mobs) updateMob(m, dt);
     separateMobs(); updateProjs(dt); updateTele(dt); updateAreas(dt); updateTraps(dt); updateChannel(dt); updateBuffs(dt);
     updateSpawns(dt * (G.bloodMoon && night ? 2 : 1));
+    updateHazards(dt);
+    dgTick(dt); sxTick(dt); advTick(dt); // masmorras, conjuntos novos, missões com mecânica, eventos e conquistas
     if ((this.nodeT -= dt) <= 0) { this.nodeT = 1; updateNodes(); G.drawPlots(); } if ((this.glT = (this.glT || 0) - dt) <= 0) { this.glT = 1.5; glintNodes(); }
     if ((this.interT -= dt) <= 0) { this.interT = .15; G.inter = findInteract(); }
     if (G.changing) return; // um canal (pedra-guia, voltar à vila) ou o renascimento trocou o mapa neste quadro
     if (!P.dead && !P.dash && !P.pull) for (const e of G.map.exits) { if (Math.hypot(P.x - (e.x * 16 + 8), P.y - (e.y * 16 + 8)) < 20) { G.gotoRegion(e.to, 'from:' + G.map.id); return; } }
     for (const s of this.npcSpr) { const dx = P.x - s.s.x, dy = P.y - s.s.y; if (dx * dx + dy * dy < 48 * 48) { const d = dirOf(Math.atan2(dy, dx), s.d); if (d !== s.d) { s.d = d; animate(s.s, d, false); } } }
     fadeCanopy(this, dt);
-    if (G.boss && !G.boss.dead && G.boss.state !== 'idle' && G.boss.state !== 'return' && G.boss.dp < 260) G.music('boss'); else G.music(G.map.id);
+    if (G.boss && !G.boss.dead && G.boss.state !== 'idle' && G.boss.state !== 'return' && G.boss.dp < 260) G.music(G.boss.def.music || 'boss'); else G.music(advMusic() || G.map.id);
     for (const f of G.fires) if (f.spr) { f.spr.setScale(1 + Math.sin(G.time * 12) * .05); if (f.t <= .1) { f.spr.destroy(); f.spr = null; } }
     updateWeather(this, dt);
     const cam = this.cameras.main, k = 1 - Math.pow(.0005, dt); // câmera suave, presa ao pixel da tela
     const mv = moveVec(), la = 1 - Math.pow(.05, dt); this.lookX = (this.lookX || 0) + (mv.x * 26 - (this.lookX || 0)) * la; this.lookY = (this.lookY || 0) + (mv.y * 18 - (this.lookY || 0)) * la; // olha um pouco à frente
-    this.camX += (P.x + this.lookX - this.camX) * k; this.camY += (P.y - 8 + this.lookY - this.camY) * k;
+    // luta de chefe: a câmera puxa um pouco na direção do chefe; com a tela deitada, chefes altos logo acima do herói ficavam com o corpo fora do quadro
+    const B = G.boss, bf = B && !B.dead && B.sprite && B.state !== 'idle' && B.state !== 'return' && B.dp < 220;
+    const bx = bf ? clamp((B.x - P.x) * .4, -70, 70) : 0, by = bf ? clamp((B.y - B.sprite.displayHeight * .45 - P.y) * .4, -42, 42) : 0;
+    this.bossX = (this.bossX || 0) + (bx - (this.bossX || 0)) * la; this.bossY = (this.bossY || 0) + (by - (this.bossY || 0)) * la;
+    this.camX += (P.x + this.lookX + this.bossX - this.camX) * k; this.camY += (P.y - 8 + this.lookY + this.bossY - this.camY) * k;
     cam.centerOn(this.camX, this.camY); cam.scrollX = snap(cam.scrollX); cam.scrollY = snap(cam.scrollY);
     if (G.shake > 0) { cam.shake(60, G.shake * .006, true); G.shake = Math.max(0, G.shake - dt * 3); }
     updateLight(this);
@@ -182,10 +190,11 @@ G.restartWorld = () => { const sc = G.game && G.game.scene.getScene('world'); if
 const RECALL_CD = 60; // recarga do Voltar à vila: deixava de ser atalho de cura
 G.recall = () => {
   if (G.map.id === 'vila') { G.toast('Você já está na vila.'); return; }
+  if (G.map.dg) { G.toast('Na masmorra, saia pela escada da entrada ou pelo Menu.'); return; }
   const left = Math.ceil(RECALL_CD - (G.time - (G.recallAt ?? -999))); if (left > 0) { G.toast(`Voltar à vila disponível em ${left} s.`); return; }
   startChannel({ dur: 3, label: 'Voltando à vila…', icon: 'ND:43', done: () => { G.recallAt = G.time; G.gotoRegion('vila', 'way'); } });
 };
-G.respawn = () => { $('dead').hidden = true; P.dead = false; P.hp = Math.round(P.st.hp * .4); P.mp = Math.round(P.st.mp * .4); /* renasce com 40%: morrer deixa de ser cura grátis */ P.status = {}; P.stats.deaths++; G.toast(`Você acordou na vila. Perdeu ${P.lostGold || 0} de ouro${P.lostXp ? ` e ${fmt(P.lostXp)} de XP` : ''}.`); G.gotoRegion('vila', 'spawn'); };
+G.respawn = () => { if (G.map && G.map.dg && G.dg) return dgRespawn(); $('dead').hidden = true; P.dead = false; P.hp = Math.round(P.st.hp * .4); P.mp = Math.round(P.st.mp * .4); /* renasce com 40%: morrer deixa de ser cura grátis */ P.status = {}; P.stats.deaths++; G.toast(`Você acordou na vila. Perdeu ${P.lostGold || 0} de ouro${P.lostXp ? ` e ${fmt(P.lostXp)} de XP` : ''}.`); G.gotoRegion('vila', 'spawn'); };
 /* materiais juntados (ajuste 10/12/2026): Presa de Lobo vira Presa, Ectoplasma vira Essência Sombria (1 para 1) */
 function migrateBag() {
   for (const [a, b] of Object.entries(MERGED)) if (P.bag[a]) { P.bag[b] = (P.bag[b] || 0) + P.bag[a]; delete P.bag[a]; }
@@ -201,11 +210,14 @@ G.startGame = data => {
   if (!itemByUid(P.eq.arma)) P.eq.arma = P.gear[0].uid;
   migrateTree(data.treeV);
   migrateBag();
+  advInit(); // Fase D: Marcas, Quadro de Caçadas, conquistas (valores padrão nos saves antigos)
   Object.assign(P, { cds: {}, status: {}, sbuff: {}, inv: 0, dash: null, nextCrit: 0, combatT: 99, dead: false, face: 0, faceT: 0, atkAnim: 0, spin: 0, dodgeCd: 0, flashT: 0 });
   G.clock = P.clock || 60; G.bossDead = P.bossDead || {}; G.maps = {};
   calcStats(); P.hp = P.st.hp; P.mp = P.st.mp;
   refreshContracts();
-  G.mode = 'play'; G.paused = false; G.panel = null; G.spawnHow = 'pos';
+  G.mode = 'play'; G.paused = false; G.panel = null; G.spawnHow = 'pos'; G.dg = null;
+  if (REGIONS[P.region] && REGIONS[P.region].dg) { P.region = DUNGEONS[P.region].from; P.pos = null; P.dgBack = 1; }
+  if (P.dgBack) { delete P.dgBack; G.spawnHow = 'dgout'; } // salvo dentro da masmorra: volta para a porta
   $('title').hidden = true; $('hud').hidden = false; $('joy').hidden = false; $('touch').hidden = false;
   store.set('pedravale2_last', String(P.slot));
   G.restartWorld();
@@ -213,7 +225,7 @@ G.startGame = data => {
 };
 G.toTitle = () => {
   G.mode = 'title'; G.paused = true; $('hud').hidden = true; $('joy').hidden = true; $('touch').hidden = true; G.closeAll(); G.mode = 'title';
-  P = null; G.boss = null; renderTitle(); G.restartWorld();
+  P = null; G.boss = null; G.dg = null; renderTitle(); G.restartWorld();
 };
 const saveNow = () => { G.saveNow = 1; G.save(true); G.saveNow = 0; };
 addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });

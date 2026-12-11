@@ -25,6 +25,8 @@ window.BOT = {
       if (T.kind === 'cone' && d < T.r + 6) { const a = Math.atan2(dy, dx), da = Math.abs(Math.atan2(Math.sin(a - T.a), Math.cos(a - T.a))); if (da < T.arc + .3) return T.a + Math.PI / 2 * (da > 0 ? 1 : -1); }
       if (T.kind === 'line') { const c = Math.cos(T.a), s = Math.sin(T.a), along = dx * c + dy * s, perp = -dx * s + dy * c; if (along > -6 && along < T.len + 6 && Math.abs(perp) < T.w / 2 + 8) return T.a + Math.PI / 2 * (perp >= 0 ? 1 : -1); }
     }
+    // poças e campos de monstro (lava, veneno, fogo no chão): sai delas como um jogador faria
+    for (const A of G.areas || []) { if (A.owner !== 'm' || !(A.dmg || A.burn || A.poison)) continue; const dx = P.x - A.x, dy = P.y - A.y; if (Math.hypot(dx, dy) < A.r + 8) return Math.atan2(dy, dx); }
     return null;
   },
   tick() {
@@ -46,7 +48,14 @@ window.BOT = {
       if (o.dodge && P.dodgeCd <= 0 && Math.random() < .5) { G.joy.x = Math.cos(esc); G.joy.y = Math.sin(esc); dodge(); S.dodges++; }
       G.joy.x = Math.cos(esc); G.joy.y = Math.sin(esc); G.atkHeld = false; return;
     }
-    if (!t) { G.joy.x = G.joy.y = 0; G.atkHeld = false; return; }
+    if (!t) { // sem alvo: fica parado, ou anda até o ponto de opts.idle() (ex.: seguir o mercador da escolta, voltar ao totem)
+      const g = o.idle && o.idle(); G.atkHeld = false;
+      if (!g || Math.hypot(g.x - P.x, g.y - P.y) < (g.r || 30)) { G.joy.x = G.joy.y = 0; return; }
+      if (this.unstick > 0) { this.unstick -= .033; G.joy.x = Math.cos(this.ua); G.joy.y = Math.sin(this.ua); return; }
+      this.chk = (this.chk || 0) + .033;
+      if (this.chk > 1) { this.chk = 0; const mv = Math.hypot(P.x - S.lastPos[0], P.y - S.lastPos[1]); S.lastPos = [P.x, P.y]; if (mv < 3) { S.stuckT++; this.unstick = .6; this.ua = Math.atan2(g.y - P.y, g.x - P.x) + (Math.random() < .5 ? 1.6 : -1.6); return; } }
+      const a = Math.atan2(g.y - P.y, g.x - P.x); G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); return;
+    }
     if (P.casting) { G.joy.x = G.joy.y = 0; G.atkHeld = false; return; }
     if (this.unstick > 0) { this.unstick -= .033; G.joy.x = Math.cos(this.ua); G.joy.y = Math.sin(this.ua); G.atkHeld = true; return; }
     this.chk = (this.chk || 0) + .033;

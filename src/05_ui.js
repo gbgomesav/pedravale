@@ -127,7 +127,7 @@ function updateHUD() {
   // canalização
   const c = G.channel, ch = $('chan'); if (c) { ch.hidden = false; $('chanT').textContent = c.label; $('chanF').style.width = (100 * c.t / c.dur) + '%'; } else ch.hidden = true;
   // chefe
-  const bb = $('bossbar'), bs = G.boss; const show = bs && !bs.dead && Math.hypot(bs.x - P.x, bs.y - P.y) < 260;
+  const near = o => o && !o.dead && Math.hypot(o.x - P.x, o.y - P.y) < 260, bb = $('bossbar'), bs = near(G.boss) ? G.boss : near(G.named) ? G.named : null; const show = !!bs; // chefe ou alvo nomeado (Quadro de Caçadas, caçada, Guaxinim Dourado)
   if (G._bossOn !== !!show) { G._bossOn = !!show; document.body.classList.toggle('bossOn', G._bossOn); }
   bb.hidden = !show; if (show) { const bt = `${esc(bs.def.name)}${bs.invuln ? ' · protegido' : ''}${bs.soaked > 0 ? ' · encharcado' : ''} <span style="color:${MTYPE[bs.def.tp][1]}">● ${MTYPE[bs.def.tp][0]}</span>`; if ($('bossN').dataset.t !== bt) { $('bossN').dataset.t = bt; $('bossN').innerHTML = bt; } $('bossF').style.width = (100 * bs.hp / bs.maxhp) + '%'; $('bossP').style.width = bs.postureMax ? (100 * bs.posture / bs.postureMax) + '%' : '0%'; }
   // relógio e sequência
@@ -142,6 +142,8 @@ function renderTracker() {
     if (lines.length >= 2) break;
   }
   for (const c of P.contracts.active) { if (lines.length >= 3) break; lines.push(`<div class="tq${c.prog >= c.n ? ' ok' : ''}"><b>Contrato</b><span>${esc(c.label)} ${c.prog}/${c.n}</span></div>`); }
+  for (const hu of (P.bounty && P.bounty.list) || []) { if (lines.length >= 4) break; if (hu.st === 'active' || hu.st === 'killed') lines.push(`<div class="tq${hu.st === 'killed' ? ' ok' : ''}"><b>Caçada</b><span>${esc(hu.name)} · ${hu.st === 'killed' ? 'volte à Caçadora Vera' : esc(REGIONS[hu.reg].name)}</span></div>`); }
+  if (P.pend && P.pend.length && lines.length < 5) lines.push(`<div class="tq ok"><b>Recompensa</b><span>Escolha 1 de 3: abra Missões</span></div>`);
   if (!lines.length) { const av = QUESTS.find(q => questAvailable(q) && (!q.lvl || q.lvl <= P.lvl)); if (av) lines.push(`<div class="tq"><b>Nova missão</b><span>Fale com ${esc(NPCS[av.giver].name)} na vila</span></div>`); }
   /* ajuste 6/12/2026 (item 4): lista recolhível atrás do botão "Missões N"; progresso aparece numa linha por 3 s */
   const n = Object.keys(P.quests.active).length + P.contracts.active.length, ready = Object.keys(P.quests.active).some(id => questDef(id) && questDone(id)) || P.contracts.active.some(c => c.prog >= c.n);
@@ -210,6 +212,7 @@ function drawOverlay(dt) {
   }
   if (P.casting) { const c = P.casting, s = S(P.x, P.y + 4), w = 40; x.fillStyle = 'rgba(20,14,22,.85)'; x.fillRect(s.x - w / 2 - 1, s.y - 1, w + 2, 7); x.fillStyle = '#b9b2ff'; x.fillRect(s.x - w / 2, s.y, w * Math.min(1, c.t / c.T), 5); label(SK[c.id].name, s.x, s.y + 18, '#e4dcff', 12); }
   offscreenArrows(x, S, wv, z);
+  advOverlay(x, S, z, label); // setas e marcas das missões com mecânica, eventos e alvos do Quadro
 }
 /* setas na borda: inimigos fora da tela que estão atacando o herói */
 function offscreenArrows(x, S, wv, z) {
@@ -225,15 +228,16 @@ function offscreenArrows(x, S, wv, z) {
   }
 }
 /* marca da missão sobre o NPC: '?' pronta para entregar, '!' nova, '…' só conversar */
-function npcMark(id) { const q = questsFor(id); return q.act.some(a => questDone(a.id) && (a.giver === id)) ? '?' : q.av.some(a => !a.lvl || a.lvl <= P.lvl) ? '!' : q.act.some(a => a.obj.some((o, i) => o.t === 'talk' && o.npc === id && P.quests.active[a.id].p[i] < o.n)) ? '…' : ''; }
+function npcMark(id) { if (id === 'vera' && P.bounty && P.bounty.list.some(h => h.st === 'killed')) return '?'; const q = questsFor(id); return q.act.some(a => questDone(a.id) && (a.giver === id)) ? '?' : q.av.some(a => !a.lvl || a.lvl <= P.lvl) ? '!' : q.act.some(a => a.obj.some((o, i) => o.t === 'talk' && o.npc === id && P.quests.active[a.id].p[i] < o.n)) ? '…' : ''; }
 const contractReady = () => P.contracts.active.some(c => c.prog >= c.n) || P.daily.list.some(c => !c.claimed && c.prog >= c.n);
 /* minimapa */
-let miniBase = null, miniId = '';
+let miniBase = null, miniId = null; // guarda o próprio mapa: a masmorra muda a cada entrada e tem o mesmo id
 function drawMini() {
   const c = $('mini'), x = c.getContext('2d'), m = G.map, S = c.width;
-  if (miniId !== m.id) {
-    miniId = m.id; miniBase = document.createElement('canvas'); miniBase.width = m.w; miniBase.height = m.h; const b = miniBase.getContext('2d'), img = b.createImageData(m.w, m.h);
-    for (let i = 0; i < m.w * m.h; i++) { const col = m.water[i] ? [70, 140, 200] : m.solid[i] ? (m.id === 'mina' ? [30, 32, 44] : [44, 86, 52]) : m.path[i] ? [190, 150, 100] : m.id === 'mina' ? [120, 96, 70] : [110, 170, 90]; img.data.set([...col, 255], i * 4); }
+  if (miniId !== m) {
+    miniId = m; miniBase = document.createElement('canvas'); miniBase.width = m.w; miniBase.height = m.h; const b = miniBase.getContext('2d'), img = b.createImageData(m.w, m.h);
+    const MC = { mina: { solid: [30, 32, 44], ground: [120, 96, 70], path: [120, 96, 70] }, templo: { solid: [40, 36, 46], ground: [150, 120, 84], path: [150, 120, 84] }, deserto: { solid: [150, 96, 52], ground: [226, 160, 96], path: [244, 210, 150] }, vulcao: { water: [235, 110, 40], solid: [48, 40, 38], ground: [96, 84, 72], path: [120, 100, 80] } }[m.biome] || {};
+    for (let i = 0; i < m.w * m.h; i++) { const col = m.water[i] ? MC.water || [70, 140, 200] : m.solid[i] ? MC.solid || (m.id === 'mina' ? [30, 32, 44] : [44, 86, 52]) : m.path[i] ? MC.path || [190, 150, 100] : MC.ground || (m.id === 'mina' ? [120, 96, 70] : [110, 170, 90]); img.data.set([...col, 255], i * 4); }
     b.putImageData(img, 0, 0);
   }
   const k = S / 44, cx = P.x / 16, cy = P.y / 16;
@@ -242,6 +246,8 @@ function drawMini() {
   const dot = (wx, wy, col, r = 2) => { const X = (wx / 16 - cx + 22) * k, Y = (wy / 16 - cy + 22) * k; if (X < 0 || Y < 0 || X > S || Y > S) return; x.fillStyle = col; x.fillRect(X - r, Y - r, r * 2, r * 2); };
   for (const e of m.exits) dot(e.x * 16, e.y * 16, '#feae34', 4);
   if (m.waystone) dot(m.waystone.x * 16, m.waystone.y * 16, '#75e3ff', 3);
+  if (m.dgIn) dot(m.dgIn.x * 16, m.dgIn.y * 16, '#ff8a3a', 3); if (m.dgOut) dot(m.dgOut.x * 16, m.dgOut.y * 16, '#75e3ff', 3); if (m.dgOut2) dot(m.dgOut2.x * 16, m.dgOut2.y * 16, '#75e3ff', 3);
+  for (const Lv of m.levers || []) if (!Lv.on) dot(Lv.x * 16, Lv.y * 16, '#9fe2ff', 2); for (const c of m.chests || []) if (!c.open) dot(c.x * 16, c.y * 16, '#feae34', 3);
   /* missões no minimapa (ajuste 6/12): verde piscando = pronta para entregar; amarelo = missão nova */
   const blink = Math.sin(G.time * 4) > -.3;
   for (const n of m.npcs) { const q = npcMark(n.id); if (q === '?') { if (blink) dot(n.x * 16, n.y * 16, '#3fe06a', 4); } else if (q === '!') dot(n.x * 16, n.y * 16, '#feae34', 3); else dot(n.x * 16, n.y * 16, '#fff3d6', 2); }
@@ -261,7 +267,7 @@ G.openPanel = (k, arg) => {
 G.closeAll = () => { document.body.classList.remove('pop'); G.panel = null; $('panel').hidden = true; $('dialog').hidden = true; if (G.mode === 'play') G.paused = false; sfx('close'); renderTracker(); };
 function renderPanel() {
   const body = $('pBody'), sc = body.scrollTop;
-  const f = { bag: pBag, char: pChar, quests: pQuests, map: pMap, menu: pMenu, station: pStation, contracts: pContracts, shop: pShop, plot: pPlot }[G.panel];
+  const f = { bag: pBag, char: pChar, quests: pQuests, map: pMap, menu: pMenu, station: pStation, contracts: pContracts, shop: pShop, plot: pPlot, dungeon: pDungeon, dgend: pDgEnd, choice: pChoice, hunts: pHunts }[G.panel];
   if (f) f(); body.scrollTop = sc;
 }
 const tabs = (key, list) => { const cur = pTab[key] || list[0][0]; pTab[key] = cur; return `<div class="tabs">${list.map(([k, l]) => `<button type="button" class="tab${cur === k ? ' on' : ''}" data-tab="${key}:${k}">${l}</button>`).join('')}</div>`; };
@@ -275,7 +281,7 @@ function gearCard(it, actions) {
   const g = GEAR[it.key], cur = itemByUid(P.eq[g.slot]); const s = gearStats(it), cs = cur && cur !== it ? gearStats(cur) : null;
   const diff = cs ? statDiff(s, cs) : '';
   const ns = socketCount(it), gems = ns ? `<div class="chips">${[...Array(ns).keys()].map(i => { const gm = it.gems && it.gems[i]; return gm ? `<span class="chip">${ic(ITEMS[gm].icon)}${esc(ITEMS[gm].name)}</span>` : '<span class="chip miss">◇ encaixe livre</span>'; }).join('')}</div>` : '';
-  const extra = (g.unique ? `<div class="meta uq">Único de ${esc(MOBS[g.unique].name)}: ${esc(UNIQ_FX[g.fx])}</div>` : '') + (it.perks && it.perks.length ? `<div class="meta">${it.perks.map((p, i) => (it.plus || 0) >= 3 * (i + 1) ? `<b>${PERKS[p].name}</b> ${PERKS[p].desc}` : `<s>${PERKS[p].name}</s> (inativo até +${3 * (i + 1)})`).join(' · ')}</div>` : '') + (g.set ? `<div class="meta set">${esc(setName(g.set))}: 2 peças ${stList(SET_FAM[g.setFam].b2(g.tier))} · 3 peças ${stList(Object.fromEntries(Object.entries(SET_FAM[g.setFam].b3(g.tier)).filter(([k]) => k !== 'setPerk')))}, ${esc(SET_FAM[g.setFam].perk)}</div>` : '');
+  const extra = (g.unique ? `<div class="meta uq">Único de ${esc(MOBS[g.unique].name)}: ${esc(UNIQ_FX[g.fx])}</div>` : '') + (it.perks && it.perks.length ? `<div class="meta">${it.perks.map((p, i) => (it.plus || 0) >= 3 * (i + 1) ? `<b>${PERKS[p].name}</b> ${PERKS[p].desc}` : `<s>${PERKS[p].name}</s> (inativo até +${3 * (i + 1)})`).join(' · ')}</div>` : '') + (g.sx ? sxCardInfo(g) : '') + (g.set ? `<div class="meta set">${esc(setName(g.set))}: 2 peças ${stList(SET_FAM[g.setFam].b2(g.tier))} · 3 peças ${stList(Object.fromEntries(Object.entries(SET_FAM[g.setFam].b3(g.tier)).filter(([k]) => k !== 'setPerk')))}, ${esc(SET_FAM[g.setFam].perk)}</div>` : '');
   return `<div class="card">${ic(g.icon, 'big fr ' + (g.unique ? 'fu' : 'f' + it.q))}<div class="cb"><h4 class="${g.unique ? 'qu' : QUALITY[it.q][2]}">${it.lock ? ic('i_SilverKey', 'lk') : ''}${esc(g.name)}${it.plus ? ' +' + it.plus : ''}</h4><div class="meta">${QUALITY[it.q][0]} · ${SLOTS.find(s => s[0] === g.slot)[1]} · Nv ${g.lvl}${g.cls ? ' · ' + CLASSES[g.cls].name : ''}</div><div class="sts">${stList(s)}</div>${diff ? `<div class="sts small">${diff}</div>` : ''}${gems}${extra}<div class="row">${actions}</div></div></div>`;
 }
 /* grupos da aba Materiais (ajuste 10/12/2026, item 7) */
@@ -302,8 +308,8 @@ function matUses(id) {
   return USES[id] || [];
 }
 function pBag() {
-  head('Bolsa'); const t = pTab.bag || 'eq';
-  let h = tabs('bag', [['eq', 'Equipamento'], ['it', 'Itens'], ['mat', 'Materiais']]);
+  head('Bolsa', `${ic('T:93')} ${fmt(P.gold)} · ${ic('i_SilverCoin')} ${P.marks || 0} Marcas`); const t = pTab.bag || 'eq';
+  let h = tabs('bag', [['eq', 'Equipamento'], ['it', 'Itens'], ['mat', 'Materiais'], ['col', 'Coleção']]);
   if (t === 'eq') {
     h += '<div class="grid2"><section><h3>Equipado</h3><div class="slots">';
     for (const [s, l] of SLOTS) { const it = itemByUid(P.eq[s]); h += `<button type="button" class="slot" data-uneq="${s}">${it ? ic(GEAR[it.key].icon, 'fr ' + (GEAR[it.key].unique ? 'fu' : 'f' + it.q)) : '<span class="ico empty"></span>'}<span><i>${l}</i><b class="${it ? QUALITY[it.q][2] : ''}">${it ? esc(GEAR[it.key].name) + (it.plus ? ' +' + it.plus : '') : 'Vazio'}</b><small>${it ? stList(gearStats(it)) : 'Forje na vila'}</small></span></button>`; }
@@ -313,6 +319,7 @@ function pBag() {
     const inf = inferiorGear(); if (inf.length) h += `<div class="row">${btn(`Desmontar inferiores (${inf.length})`, 'data-salvinf="1"', 'ghost')}<span class="note">Comum ou Bom, 5+ níveis abaixo do seu. Nunca mexe em conjunto, único, aprimorado ou trancado.</span></div>`;
     for (const it of free) { const g = GEAR[it.key], ok = (!g.cls || g.cls === P.cls) && P.lvl >= g.lvl; h += gearCard(it, btn('Equipar', `data-eq="${it.uid}"`, '', !ok) + (g.cost && !it.lock ? btn('Desmontar', `data-salv="${it.uid}"`, 'ghost') : '') + btn(it.lock ? 'Destrancar' : 'Trancar', `data-lock="${it.uid}"`, 'ghost sm')); }
     h += '</div></section></div>';
+  } else if (t === 'col') { h += sxCollection();
   } else if (t === 'it') {
     const keys = Object.keys(P.bag).filter(k => { const d = itemDef(k); return d && ['pot', 'dish', 'misc', 'seed'].includes(d.cat); });
     h += '<div class="cards">';
@@ -332,8 +339,8 @@ function pBag() {
   $('pBody').innerHTML = h;
 }
 function pChar() {
-  head(P.name, `${CLASSES[P.cls].name} · Nv ${P.lvl} · ${DIFFS[P.diff].name}`); const t = pTab.char || 'attr';
-  let h = tabs('char', [['attr', `Atributos${P.free ? ` (${P.free})` : ''}`], ['tree', `Habilidades${P.points ? ` (${P.points})` : ''}`], ['prof', 'Profissões'], ['best', 'Bestiário']]);
+  head(P.name, `${CLASSES[P.cls].name} · Nv ${P.lvl} · ${DIFFS[P.diff].name}${P.title ? ` · <span class="ttl">${esc(achvName(P.title))}</span>` : ''}`); const t = pTab.char || 'attr';
+  let h = tabs('char', [['attr', `Atributos${P.free ? ` (${P.free})` : ''}`], ['tree', `Habilidades${P.points ? ` (${P.points})` : ''}`], ['prof', 'Profissões'], ['best', 'Bestiário'], ['achv', 'Conquistas']]);
   if (t === 'attr') {
     const A = P.st.A, S = P.st;
     h += `<div class="grid2"><section><h3>Atributos · ${P.free} ponto(s) livre(s)</h3><div class="attrs">`;
@@ -365,6 +372,8 @@ function pChar() {
     if (!s.passive && r) { const bar = P.bar || []; h += `<div class="row">Botão: ${[0, 1, 2, 3, 4].map(i => btn(String(i + 1), `data-bar="${sel}|${i}"`, bar[i] === sel ? 'ok' : '', bar[i] === sel)).join('')}</div>`; }
     const bm = mastery('basic'); h += `<div class="mbar">${esc(C.basic.name)} (ataque básico) · Maestria ${bm.l}/10<div class="bar"><i style="width:${bm.l >= 10 ? 100 : 100 * bm.x / mNeed(bm.l)}%"></i></div></div></div></div>`;
     const rc = resetCost(); h += `<div class="row">${btn(`Redefinir habilidades (${rc ? fmt(rc) + ' de ouro' : 'grátis desta vez'})`, 'data-resettree="1"', '', P.gold < rc)}<span class="note">Devolve todos os pontos de habilidade. Pontos livres: ${P.points}.</span></div>`;
+  } else if (t === 'achv') {
+    h += achvTab();
   } else if (t === 'prof') {
     h += '<div class="cards">';
     for (const [k, n] of Object.entries(PROFS)) { const p = prof(k); h += `<div class="card"><div class="cb"><h4>${n} · nível ${p.l}/${PROF_MAX}</h4><div class="bar"><i style="width:${p.l >= PROF_MAX ? 100 : 100 * p.x / pNeed(p.l)}%"></i></div><div class="meta">${{ lenhador: 'Corte árvores com o machado.', mineracao: 'Quebre rochas e veios com a picareta.', coleta: 'Colha plantas com a foice e cuide da horta.', pesca: 'Pesque onde a água ondula.', esfolar: 'Esfole o corpo de rato, javali, toupeira, lobos e crocodilo para tirar couro, pele e escama (só sobe esfolando).', forja: 'Sobe ao forjar e reforçar; melhora a qualidade dos equipamentos.', culinaria: 'Sobe ao cozinhar; melhora a qualidade dos pratos.' }[k]}</div><div class="meta"><b>Agora:</b> ${profBonusTxt(k)}.</div>${Object.entries(PROF_MS[k] || {}).map(([l, t]) => `<div class="meta${p.l >= +l ? ' ms-ok' : ''}">Nível ${l}: ${esc(t)}${p.l >= +l ? ' (ativo)' : ''}</div>`).join('')}</div></div>`; }
@@ -387,10 +396,10 @@ function canLearn(n) {
 }
 function pQuests() {
   head('Missões', `Reputação: ${REP[repLevel()][1]} (${P.rep})`);
-  let h = '';
+  let h = P.pend && P.pend.length ? `<div class="row">${btn(`Escolher recompensa (${P.pend.length})`, 'data-fn="pend"')}</div>` : '';
   const act = Object.keys(P.quests.active);
   h += '<h3>Em andamento</h3>' + (act.length ? '' : '<p class="note">Nenhuma missão ativa. Procure NPCs com "!" na vila.</p>');
-  for (const id of act) { const q = questDef(id), a = P.quests.active[id]; h += `<div class="card">${ic(NPCS[q.giver].spr, 'big')}<div class="cb"><h4><span class="stars">${stars(questStars(q))}</span> ${esc(q.title)}${q.ch ? ` <span class="tag">Cap. ${q.ch}</span>` : ''}</h4><div class="meta">${esc(NPCS[q.giver].name)}</div>${q.obj.map((o, i) => `<div class="obj${a.p[i] >= o.n ? ' ok' : ''}">${a.p[i] >= o.n ? '✔' : '•'} ${esc(o.label)} ${a.p[i]}/${o.n}</div>`).join('')}<div class="sts small">Recompensa: ${(qp => `${fmt(qp.xp)} XP · ${fmt(qp.gold)} ouro`)(questPay(q, a))}${q.rew.items ? ' · itens' : ''}</div></div></div>`; }
+  for (const id of act) { const q = questDef(id), a = P.quests.active[id]; h += `<div class="card">${ic(NPCS[q.giver].spr, 'big')}<div class="cb"><h4><span class="stars">${stars(questStars(q))}</span> ${esc(q.title)}${q.ch ? ` <span class="tag">Cap. ${q.ch}</span>` : ''}</h4><div class="meta">${esc(NPCS[q.giver].name)} · ${questRewTxt(q, a)}</div>${q.obj.map((o, i) => `<div class="obj${a.p[i] >= o.n ? ' ok' : ''}">${a.p[i] >= o.n ? '✔' : '•'} ${esc(o.label)} ${a.p[i]}/${o.n}</div>`).join('')}<div class="sts small">Recompensa: ${(qp => `${fmt(qp.xp)} XP · ${fmt(qp.gold)} ouro`)(questPay(q, a))}${q.rew.items ? ' · itens' : ''}</div></div></div>`; }
   h += '<h3>Contratos ativos</h3>' + (P.contracts.active.length ? P.contracts.active.map(c => { const p = contractPay(c); return `<div class="obj${c.prog >= c.n ? ' ok' : ''}">• ${esc(c.label)} ${c.prog}/${c.n} · ${fmt(p.xp)} XP · ${p.gold} ouro</div>`; }).join('') : '<p class="note">Pegue contratos no quadro do Guarda Rui.</p>');
   const avail = QUESTS.filter(q => questAvailable(q));
   h += '<h3>Disponíveis</h3>' + (avail.length ? avail.map(q => `<div class="obj">${q.lvl && q.lvl > P.lvl ? '🔒' : '!'} ${esc(q.title)} · ${esc(NPCS[q.giver].name)}${q.lvl && q.lvl > P.lvl ? ` (nível ${q.lvl})` : ''}</div>`).join('') : '<p class="note">Nada novo por enquanto.</p>');
@@ -398,9 +407,12 @@ function pQuests() {
   $('pBody').innerHTML = h;
 }
 function pMap() {
-  head('Mapa', 'Pedras-guia');
-  let h = '<p class="note">Toque numa pedra-guia ativada para viajar. Ative pedras-guia tocando nelas em cada região.</p><div class="cards">';
+  const t = pTab.map || 'ways'; head('Mapa', t === 'mundo' ? 'Mundo de Pedravale' : 'Pedras-guia');
+  let h = tabs('map', [['ways', 'Pedras-guia'], ['mundo', 'Mundo']]);
+  if (t === 'mundo') { $('pBody').innerHTML = h + worldTab(); return; }
+  h += '<p class="note">Toque numa pedra-guia ativada para viajar. Ative pedras-guia tocando nelas em cada região.</p><div class="cards">';
   for (const [k, R] of Object.entries(REGIONS)) {
+    if (R.dg) continue; // masmorras não têm pedra-guia
     const on = P.ways[k], here = G.map.id === k;
     h += `<div class="card"><div class="cb"><h4>${esc(R.name)}${here ? ' <span class="tag">você está aqui</span>' : ''}${k === 'vila' && !here && (Object.keys(P.quests.active).some(id => questDef(id) && questDone(id)) || contractReady()) ? ' <span class="tag ok">Entregar missão</span>' : ''}</h4><div class="meta">${esc(R.sub)}${R.boss ? ' · chefe: ' + MOBS[R.boss].name + (G.bossDead[R.boss] && Date.now() - G.bossDead[R.boss] < BOSS_RESPAWN ? ` (derrotado, volta em ${Math.max(1, Math.ceil((BOSS_RESPAWN - (Date.now() - G.bossDead[R.boss])) / 60000))} min)` : '') : ''}</div><div class="sts small">Saídas: ${Object.entries(EXITS[k]).map(([d, to]) => ({ n: 'norte', s: 'sul', e: 'leste', w: 'oeste' }[d] + ' → ' + REGIONS[to].name)).join(' · ')}</div><div class="row">${btn(on ? 'Viajar' : 'Pedra-guia não ativada', `data-travel="${k}"`, '', !on || here)}</div></div></div>`;
   }
@@ -409,7 +421,7 @@ function pMap() {
 function pMenu() {
   head('Menu', `${esc(P.name)} · espaço ${P.slot + 1}`);
   const D = DIFFS[P.diff];
-  $('pBody').innerHTML = `<div class="grid2"><section><h3>Jogo</h3><div class="row">${btn('Salvar agora', 'data-m="save"')}${btn('Voltar à vila (3 s)', 'data-m="recall"')}${btn('Tela inicial', 'data-m="title"', 'ghost')}</div>
+  $('pBody').innerHTML = `<div class="grid2"><section><h3>Jogo</h3><div class="row">${btn('Salvar agora', 'data-m="save"')}${G.map && G.map.dg ? btn(G.dg && G.dg.done ? 'Sair da masmorra' : 'Sair da masmorra (perde o progresso)', 'data-fn="dgout"') : btn('Voltar à vila (3 s)', 'data-m="recall"')}${btn('Tela inicial', 'data-m="title"', 'ghost')}</div>
     <h3>Dificuldade · ${D.name}</h3><div class="row">${Object.entries(DIFFS).map(([k, d]) => btn(d.name, `data-diff="${k}"`, k === P.diff ? '' : 'ghost', G.map.id !== 'vila')).join('')}</div><p class="note">${esc(D.desc)} ${G.map.id === 'vila' ? 'Pode trocar aqui na vila.' : 'Só dá para trocar na vila.'}</p>
     <h3>Opções</h3><div class="row">${btn('Som: ' + (G.settings.sound ? 'ligado' : 'desligado'), 'data-m="sound"', 'ghost')}${btn('Música: ' + (G.settings.music ? 'ligada' : 'desligada'), 'data-m="music"', 'ghost')}${btn('Câmera: ' + ['perto', 'média', 'longe'][G.settings.cam || 0] + ' (zoom ' + G.zoom + '×)', 'data-m="cam"', 'ghost')}${btn('Números de dano: ' + (G.settings.nums ? 'sim' : 'não'), 'data-m="nums"', 'ghost')}${btn('Botões: ' + ({ .85: 'pequenos', 1: 'médios', 1.15: 'grandes' }[G.settings.btn] || 'médios'), 'data-m="btn"', 'ghost')}</div>
     <p class="note">Controles no teclado: WASD andar · Espaço atacar · 1–5 habilidades · Shift esquivar · E interagir · H/G poções · B bolsa · C personagem · Q missões · M mapa.</p></section>
@@ -551,6 +563,8 @@ function panelClick(e) {
   else if (d.learn) { learnSkill(d.learn); }
   else if (d.bar) { const [id, i] = d.bar.split('|'); setBar(id, +i); }
   else if (d.resettree) { if (confirm(`Redefinir todas as habilidades${resetCost() ? ` por ${fmt(resetCost())} de ouro` : ' (grátis desta vez)'}?`)) resetTree(); }
+  else if (d.fn && DGFN[d.fn]) { DGFN[d.fn](d); return; }
+  else if (d.travel && G.map.dg) { G.toast('Saia da masmorra pela escada da entrada ou pelo Menu.'); return; }
   else if (d.travel) { G.closeAll(); startChannel({ dur: 2, label: 'Viajando…', icon: 'pedra_guia', done: () => G.gotoRegion(d.travel, 'way') }); return; }
   else if (d.m === 'save') G.save();
   else if (d.m === 'file') { G.save(true); const o = serialize(), msg = $('fileMsg'); exportSaveFile(o).then(r => { if (msg) msg.textContent = { shared: 'Arquivo enviado.', cancel: 'Cancelado.', download: 'Arquivo baixado: ' + saveFileName(o) }[r]; }); return; }
@@ -607,21 +621,22 @@ G.talk = id => {
   G.paused = true; G.cancelChannel('silent'); G.atkHeld = false; G.joy.x = G.joy.y = 0;
   questProgress('talk', id, 1);
   const N = NPCS[id], q = questsFor(id);
-  let lines = [], opts = [];
+  let lines = [], opts = [], rew = '';
   const done = q.act.filter(a => a.giver === id && questDone(a.id));
   if (done.length) { const d = done[0]; lines = [d.done]; opts.push(btn(`Concluir: ${esc(d.title)}`, `data-turn="${d.id}"`)); }
-  else if (q.av.length) { const a = q.av[0]; lines = a.offer; if (a.lvl && P.lvl < a.lvl) { lines = [`Tenho um trabalho para você, mas volte quando estiver no nível ${a.lvl}.`]; } else opts.push(btn(`Aceitar: ${esc(a.title)} <span class="stars">${stars(questStars(a))}</span>`, `data-acceptq="${a.id}"`)); }
+  else if (q.av.length) { const a = q.av[0]; lines = a.offer; if (a.lvl && P.lvl < a.lvl) { lines = [`Tenho um trabalho para você, mas volte quando estiver no nível ${a.lvl}.`]; } else { opts.push(btn(`Aceitar: ${esc(a.title)} <span class="stars">${stars(questStars(a))}</span>`, `data-acceptq="${a.id}"`)); rew = questRewHtml(a); } }
   else if (q.act.some(a => a.giver === id)) { const a = q.act.find(x => x.giver === id); lines = ['Como vai aquela tarefa?', `${a.title}: ${a.obj.map((o, i) => `${o.label} ${P.quests.active[a.id].p[i]}/${o.n}`).join(', ')}.`]; }
-  else lines = [{ lucia: 'Pedravale conta com você.', bruno: 'Precisa de algo forjado? A forja e a fornalha estão aqui do lado.', rosa: 'Comida boa é metade da vitória. A cozinha é toda sua.', iris: 'A mesa de alquimia transforma ervas em poções.', tiao: 'A serraria corta tábuas. Madeira boa faz arma boa.', rui: 'O quadro de contratos se renova a cada 15 minutos.', otto: 'Dá uma olhada nas mercadorias!', ze: 'Paciência é tudo na pescaria.', ana: 'Os canteiros estão aqui. Plante e volte depois.', vera: 'Cada monstro tem um ponto fraco. O bestiário ajuda.' }[id]];
+  else lines = [{ lucia: 'Pedravale conta com você.', bruno: 'Precisa de algo forjado? A forja e a fornalha estão aqui do lado.', rosa: 'Comida boa é metade da vitória. A cozinha é toda sua.', iris: 'A mesa de alquimia transforma ervas em poções.', tiao: 'A serraria corta tábuas. Madeira boa faz arma boa.', rui: 'O quadro de contratos se renova a cada 15 minutos.', otto: 'Dá uma olhada nas mercadorias!', ze: 'Paciência é tudo na pescaria.', ana: 'Os canteiros estão aqui. Plante e volte depois.', vera: 'Cada monstro tem um ponto fraco. O bestiário ajuda.', lia: 'As masmorras ficam no Bosque, nas Ruínas e na Cratera. Cada uma guarda um chefe e peças de conjunto.' }[id]];
   if (id === 'otto') opts.push(btn('Abrir a loja', 'data-shop="1"'));
   if (id === 'rui') opts.push(btn('Ver o quadro', 'data-board="1"'));
   if (id === 'bruno') opts.push(btn('Usar a forja', 'data-st="forja"'));
   if (id === 'rosa') opts.push(btn('Usar a cozinha', 'data-st="cozinha"'));
   if (id === 'iris') opts.push(btn('Mesa de alquimia', 'data-st="alquimia"'));
-  if (id === 'vera') opts.push(btn('Bestiário', 'data-best="1"'));
+  if (id === 'vera') opts.push(btn('Quadro de Caçadas', 'data-hunt="1"'), btn('Bestiário', 'data-best="1"'));
+  if (id === 'lia') opts.push(btn('Mapa do mundo', 'data-world="1"'));
   opts.push(btn('Tchau', 'data-bye="1"', 'ghost'));
   const dl = $('dialog'); dl.hidden = false; $('panel').hidden = true; document.body.classList.add('pop');
-  dl.innerHTML = `<div class="dbox"><div class="dhead">${ic(N.spr, 'big')}<div><b>${esc(N.name)}</b><small>${esc(N.role)}</small></div></div><div class="dtext typing">${lines.map(() => '<p></p>').join('')}</div><div class="row">${opts.join('')}</div></div>`;
+  dl.innerHTML = `<div class="dbox"><div class="dhead">${ic(N.spr, 'big')}<div><b>${esc(N.name)}</b><small>${esc(N.role)}</small></div></div><div class="dtext typing">${lines.map(() => '<p></p>').join('')}</div>${rew}<div class="row">${opts.join('')}</div></div>`;
   typeLines(dl.querySelector('.dtext'), lines);
   sfx('open');
 };
@@ -640,12 +655,14 @@ function typeLines(box, lines) {
 }
 function dialogClick(e) {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset; sfx('click');
-  if (d.turn) { turnInQuest(d.turn); G.closeAll(); }
+  if (d.turn) { turnInQuest(d.turn); G.closeAll(); later(1.6, () => { if (!G.panel && $('dialog').hidden && P.pend.length) G.openPanel('choice'); }); } // escolha 1 de 3 depois do aviso de missão concluída
   else if (d.acceptq) { const id = d.acceptq; acceptQuest(id); const q = questDef(id); if (q.obj.some(o => o.t === 'talk')) { } G.closeAll(); renderTracker(); }
   else if (d.shop) { $('dialog').hidden = true; G.openPanel('shop'); }
   else if (d.board) { $('dialog').hidden = true; G.openPanel('contracts'); }
   else if (d.st) { $('dialog').hidden = true; G.openPanel('station', d.st); }
   else if (d.best) { $('dialog').hidden = true; pTab.char = 'best'; G.openPanel('char'); }
+  else if (d.hunt) { $('dialog').hidden = true; G.openPanel('hunts'); }
+  else if (d.world) { $('dialog').hidden = true; pTab.map = 'mundo'; G.openPanel('map'); }
   else G.closeAll();
 }
 
@@ -659,7 +676,7 @@ function renderTitle() {
   h += `<h2>Salvos neste aparelho</h2><div class="slots3">`;
   for (let s = 0; s < 3; s++) {
     const d = loadSlot(s);
-    h += d ? `<div class="sc">${ic(CLASSES[d.cls].sprite, 'big')}<div class="cb"><h4>${esc(d.name)}</h4><div class="meta">${CLASSES[d.cls].name} · nível ${d.lvl} · ${DIFFS[d.diff].name}</div><div class="meta">${esc(REGIONS[d.region] ? REGIONS[d.region].name : '')} · ${Math.floor((d.play || 0) / 60)} min de jogo</div>${d._bak ? '<div class="meta">O último save estava danificado: recuperado da cópia de segurança.</div>' : ''}<div class="row">${btn('Jogar', `data-play="${s}"`)}${btn(G.delConfirm === s ? 'Confirmar exclusão' : 'Apagar', `data-del="${s}"`, 'ghost')}</div></div></div>`
+    h += d ? `<div class="sc">${ic(CLASSES[d.cls].sprite, 'big')}<div class="cb"><h4>${esc(d.name)}</h4><div class="meta">${CLASSES[d.cls].name} · nível ${d.lvl} · ${DIFFS[d.diff].name}${d.title && typeof achvName === 'function' && achvName(d.title) ? ` · <span class="ttl">${esc(achvName(d.title))}</span>` : ''}</div><div class="meta">${esc(REGIONS[d.region] ? REGIONS[d.region].name : '')} · ${Math.floor((d.play || 0) / 60)} min de jogo</div>${d._bak ? '<div class="meta">O último save estava danificado: recuperado da cópia de segurança.</div>' : ''}<div class="row">${btn('Jogar', `data-play="${s}"`)}${btn(G.delConfirm === s ? 'Confirmar exclusão' : 'Apagar', `data-del="${s}"`, 'ghost')}</div></div></div>`
       : slotUsed(s) ? `<div class="sc"><div class="cb"><h4>Espaço ${s + 1} danificado</h4><div class="meta">O save deste espaço não pôde ser lido e não há cópia de segurança. Use "Carregar jogo" com um arquivo salvo ou apague o espaço.</div><div class="row">${btn(G.delConfirm === s ? 'Confirmar exclusão' : 'Apagar', `data-del="${s}"`, 'ghost')}</div></div></div>`
       : `<div class="sc empty"><div class="cb"><h4>Espaço ${s + 1} vazio</h4><div class="meta">Use "Novo jogo" ou "Carregar jogo".</div></div></div>`;
   }

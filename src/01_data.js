@@ -116,6 +116,11 @@ function itm(id, name, icon, cat, value, extra) { ITEMS[id] = Object.assign({ id
   ['coroa_gosma', 'Coroa da Gosma', 'coroa', 120], ['glandula', 'Glândula da Mãe-Aranha', 'glandula', 150], ['coracao_golem', 'Coração de Golem', 'coracao_golem', 220], ['olho_mae', 'Olho da Bruxa-Mãe', 'olho_bruxa', 260], ['filacterio', 'Filactério', 'filacterio', 400], ['essencia_antiga', 'Essência Antiga', 'essencia_antiga', 300]
 ].forEach(a => itm(a[0], a[1], a[2], 'mat', a[3]));
 ITEMS.cristal_mana.icon = 'cristal_lodo';
+/* Deserto Rubro e Cratera Vulcânica (ajuste 10/12/2026, fase B) */
+[
+  ['ouro', 'Minério de Ouro', 'min_ouro', 22], ['lingote_ouro', 'Lingote de Ouro', 'lingote_ouro', 55], ['obsidiana', 'Obsidiana', 'obsidiana', 28], ['brasa_ardente', 'Brasa Ardente', 'brasa', 16],
+  ['olho_ciclope', 'Olho do Ciclope', 'olho_ciclope', 450], ['coracao_brasa', 'Coração de Brasa', 'coracao_brasa', 500]
+].forEach(a => itm(a[0], a[1], a[2], 'mat', a[3]));
 [
   ['carne_javali', 'Carne de Javali', 'carne', 5], ['carne_lobo', 'Carne de Lobo', 'carne', 7], ['perna_sapo', 'Perna de Sapo', 'perna_sapo', 8],
   ['peixe', 'Peixe-do-lago', 'peixe', 6], ['bagre', 'Bagre do Brejo', 'peixe_bagre', 12], ['peixe_cego', 'Peixe-cego', 'peixe_cego', 18],
@@ -229,7 +234,9 @@ for (const [ak, A] of Object.entries(ARMOR)) {
   ['anel_cristal', 'Anel de Cristal', 'eq:RingSpikeIron_cristal', 'anel', 14, { res: 10, atkm: 10 }, { cristal: 3, lingote_prata: 2 }, 150],
   ['amu_brejo', 'Amuleto do Brejo', 'eq:PendantWater', 'amuleto', 18, { hp: 60, res: 8, def: 6 }, { olho_bruxa: 2, lingote_prata: 2 }, 220],
   ['anel_runico', 'Anel Rúnico', 'eq:RingJewelPurple', 'anel', 22, { atk: 12, atkm: 12 }, { lingote_runico: 2, essencia_sombria: 2 }, 320],
-  ['amu_antigo', 'Amuleto Antigo', 'eq:PendantJewelGold', 'amuleto', 25, { atk: 10, atkm: 10, hp: 80, crit: .04 }, { essencia_antiga: 2, filacterio: 1, lingote_runico: 2 }, 500]
+  ['amu_antigo', 'Amuleto Antigo', 'eq:PendantJewelGold', 'amuleto', 25, { atk: 10, atkm: 10, hp: 80, crit: .04 }, { essencia_antiga: 2, filacterio: 1, lingote_runico: 2 }, 500],
+  ['anel_ouro', 'Anel do Sol', 'eq:RingJewelGold', 'anel', 26, { atk: 14, atkm: 14, crit: .03 }, { lingote_ouro: 3, essencia_antiga: 1 }, 420],
+  ['amu_obsidiana', 'Amuleto de Obsidiana', 'eq:PendantJewelDark', 'amuleto', 28, { hp: 120, def: 10, res: 10 }, { obsidiana: 4, lingote_ouro: 2, brasa_ardente: 3 }, 520]
 ].forEach(([k, name, icon, slot, lvl, st, cost, gold]) => { GEAR[k] = { name, icon, slot, tier: Math.min(5, Math.ceil(lvl / 5)), lvl, st, cost, gold, station: 'forja', mat: Object.keys(cost)[0] }; });
 
 /* ---------- ferramentas ---------- */
@@ -272,6 +279,7 @@ rec('tabua', 'serraria', 'tabua', { madeira: 2 }); rec('tabua_carvalho', 'serrar
 rec('tabua_escura', 'serraria', 'tabua_escura', { madeira_escura: 2 }, { lvl: 12 }); rec('tabua_antiga', 'serraria', 'tabua_antiga', { madeira_antiga: 2 }, { lvl: 18 });
 rec('lingote_cobre', 'fornalha', 'lingote_cobre', { cobre: 2 }); rec('lingote_ferro', 'fornalha', 'lingote_ferro', { ferro: 2, pedra: 1 }, { lvl: 6 });
 rec('lingote_prata', 'fornalha', 'lingote_prata', { prata: 2 }, { lvl: 10 }); rec('lingote_runico', 'fornalha', 'lingote_runico', { runico: 2, cristal: 1 }, { lvl: 18 });
+rec('lingote_ouro', 'fornalha', 'lingote_ouro', { ouro: 2 }, { lvl: 24 });
 rec('tecido_algodao', 'tear', 'tecido_algodao', { algodao: 3 }); rec('tecido_linho', 'tear', 'tecido_linho', { linho: 3 }, { lvl: 5 });
 rec('tecido_seda', 'tear', 'tecido_seda', { teia: 4 }, { lvl: 9 }); rec('tecido_sombrio', 'tear', 'tecido_sombrio', { essencia_sombria: 2, tecido_seda: 1 }, { lvl: 16 });
 rec('couro', 'curtume', 'couro', { couro_cru: 2 }); rec('couro_lobo', 'curtume', 'couro_lobo', { pele_lobo: 2 }, { lvl: 5 });
@@ -282,6 +290,7 @@ rec('kit_fogueira', 'bancada', 'kit_fogueira', { madeira: 3, pedra: 1 });
 /* receitas alternativas que dão uso a restos de monstro (antes não serviam para nada) */
 rec('antidoto_ferrao', 'alquimia', 'antidoto', { ferrao: 2, erva_doce: 1 }, { lvl: 6 }); rec('energia_asa', 'alquimia', 'pocao_energia', { asa: 2, fruta: 1 });
 rec('energia_cristal', 'alquimia', 'pocao_energia', { cristal_mana: 1, gel: 1 }, { qty: 3 }); rec('maior_coroa', 'alquimia', 'pocao_maior', { coroa_gosma: 1, gel: 2 }, { qty: 3 });
+rec('maior_brasa', 'alquimia', 'pocao_maior', { brasa_ardente: 1, flor_lunar: 1, mel: 1 }, { lvl: 24, qty: 2 });
 for (const [k, g] of Object.entries(GEAR)) if (g.cost) rec(k, g.station, k, g.cost, { gold: g.gold, lvl: g.lvl, gear: 1 });
 for (const [tk, T] of Object.entries(TOOLS)) for (const t of [2, 3]) rec(`${tk}_${t}`, tk === 'vara' ? 'bancada' : 'forja', `${tk}_${t}`, tk === 'vara' ? (t === 2 ? { tabua_carvalho: 2, teia: 3 } : { tabua_antiga: 2, lingote_prata: 1 }) : TOOL_COST[t], { gold: t * 40, lvl: t === 2 ? 6 : 12, tool: tk, tier: t });
 
@@ -313,15 +322,41 @@ const MOBS = {
   necro: { name: 'Necromante', spr: 'D:111', hp: 55, atk: 12, dmg: 'mag', def: 3, res: 10, spd: 32, rng: 110, aggro: 140, cd: 2.6, wind: .6, xp: 2, gold: 2, ai: 'necro', ranged: 1, drops: [['essencia_sombria', .5, 1, 1], ['po_osso', .5, 1, 2]], tip: 'Revive esqueletos caídos. Prioridade máxima.' },
   ciclope: { name: 'Ciclope Errante', spr: 'D:109', scale: 1.6, hp: 200, atk: 16, def: 8, res: 4, spd: 34, rng: 18, aggro: 120, cd: 1.8, wind: .7, xp: 8, gold: 10, ai: 'charge', rare: 1, enrage: 1, drops: [['cristal_mana', 1, 1, 2], ['essencia_antiga', .15, 1, 1], ['nucleo', .6, 1, 2]], tip: 'Raro. Investidas poderosas.' },
   demonio: { name: 'Demônio Rubro', spr: 'D:110', scale: 1.5, hp: 260, atk: 20, dmg: 'mag', def: 8, res: 12, spd: 40, rng: 16, aggro: 120, cd: 1.6, wind: .6, xp: 10, gold: 14, ai: 'melee', burnHit: 1, rare: 1, enrage: 1, drops: [['essencia_sombria', 1, 2, 3], ['essencia_antiga', .3, 1, 1]], tip: 'Raro. Golpes que queimam.' },
+  /* Deserto Rubro, Cratera Vulcânica e a cobra da Campina (ajuste 10/12/2026, itens 8 a 11) */
+  cobra: { name: 'Cobra-cuspideira', spr: 'D:123', hp: 26, atk: 6, def: 1, res: 1, spd: 34, rng: 100, aggro: 110, cd: 2.4, wind: .55, xp: .9, gold: .8, ai: 'fan', fan: 1, fanFx: { fx: 'p_energy', tint: 0x9be15d, scale: .55, col: 0x9be15d }, ranged: 1, poison: 1, beast: 1, drops: [['couro_cru', .35, 1, 1]], tip: 'Cospe veneno de longe. De perto ela é frágil.' },
+  serpente: { name: 'Serpente das Dunas', spr: 'D:123', hp: 50, atk: 12, def: 5, res: 4, spd: 42, rng: 14, aggro: 120, cd: 1.5, wind: .4, xp: 1.5, gold: 1.2, ai: 'burrow', emergeT: .8, digCol: 0xe8c890, poison: 1, beast: 1, drops: [['escama', .6, 1, 1], ['ouro', .12, 1, 1]], tip: 'Nada sob a areia e surge embaixo de você com uma mordida venenosa. Saia do círculo.' },
+  cuspidor: { name: 'Cuspidor de Areia', spr: 'D:123', hp: 42, atk: 11, def: 3, res: 3, spd: 34, rng: 110, aggro: 130, cd: 2.4, wind: .6, xp: 1.4, gold: 1.2, ai: 'fan', fan: 3, fanFx: { fx: 'p_energy', tint: 0xf0c890, scale: .6, col: 0xe8b060 }, ranged: 1, beast: 1, drops: [['escama', .5, 1, 1], ['cristal', .12, 1, 1]], tip: 'Mantém distância e cospe 3 bolas de areia em leque. Ande para o lado.' },
+  caveira: { name: 'Caveira Errante', spr: 'D:121', hp: 28, atk: 16, dmg: 'mag', def: 2, res: 6, spd: 56, fly: 1, rng: 12, aggro: 130, cd: .6, wind: .3, xp: 1.3, gold: 1, ai: 'kamikaze', drops: [['po_osso', .7, 1, 1], ['essencia_sombria', .12, 1, 1]], tip: 'Voa até você, acende e explode. Derrube antes ou saia do círculo.' },
+  rex: { name: 'Rex Cinzento', spr: 'D:109', scale: 1.2, hp: 75, atk: 15, def: 7, res: 3, spd: 36, rng: 16, aggro: 110, cd: 1.8, wind: .55, xp: 1.8, gold: 1.5, ai: 'charge', beast: 1, enrage: 1, drops: [['presa', .55, 1, 2], ['escama', .4, 1, 1]], tip: 'Investidas em linha. Faça-o bater numa palmeira ou rocha.' },
+  morcego_ouro: { name: 'Morcego Dourado', spr: 'D:120', hp: 30, atk: 11, def: 2, res: 2, spd: 80, fly: 1, rng: 10, aggro: 120, cd: 1.1, wind: .25, xp: 1.1, gold: 1, ai: 'bat', beast: 1, drops: [['asa', .6, 1, 1], ['ouro', .15, 1, 1]], tip: 'Rasantes rápidos. Às vezes carrega pepitas de ouro.' },
+  toupeira_areia: { name: 'Toupeira de Areia', spr: 'D:124', hp: 55, atk: 13, def: 6, res: 3, spd: 42, rng: 14, aggro: 110, cd: 1.6, wind: .4, xp: 1.5, gold: 1.2, ai: 'burrow', digCol: 0xe8c890, beast: 1, drops: [['ouro', .35, 1, 1], ['runico', .15, 1, 1]], tip: 'Cava e emerge embaixo de você. Costuma trazer ouro.' },
+  chama: { name: 'Chama Viva', spr: 'D:110', hp: 40, atk: 13, dmg: 'mag', def: 3, res: 8, spd: 44, rng: 14, aggro: 120, cd: 1.4, wind: .4, xp: 1.4, gold: 1.2, ai: 'flame', burnHit: 1, weak: ['gelo'], drops: [['brasa_ardente', .6, 1, 1]], tip: 'Queima ao tocar e deixa rastro de fogo. Gelo funciona muito bem.' },
+  lagarto_magma: { name: 'Lagarto de Magma', spr: 'D:123', hp: 70, atk: 14, dmg: 'mag', def: 6, res: 6, spd: 34, rng: 16, aggro: 110, cd: 3.2, wind: .6, xp: 1.8, gold: 1.5, ai: 'breath', beast: 1, drops: [['brasa_ardente', .5, 1, 1], ['escama', .4, 1, 1]], tip: 'Para e sopra fogo em cone por 1,5 s, e o chão fica queimando. Saia da frente dele.' },
+  fera_brasa: { name: 'Fera de Brasa', spr: 'D:110', hp: 90, atk: 16, def: 8, res: 5, spd: 38, rng: 16, aggro: 110, cd: 1.8, wind: .55, xp: 2, gold: 1.6, ai: 'charge', burnHit: 1, beast: 1, enrage: 1, drops: [['brasa_ardente', .5, 1, 1], ['nucleo', .25, 1, 1]], tip: 'Investidas que queimam. Faça-a bater nos espinhos de rocha.' },
+  larva: { name: 'Larva Ígnea', spr: 'D:123', hp: 45, atk: 12, def: 4, res: 4, spd: 30, rng: 12, aggro: 100, cd: 1.5, wind: .45, xp: 1.4, gold: 1.1, ai: 'melee', split: 2, splitInto: 'larva', burnHit: 1, drops: [['brasa_ardente', .45, 1, 1]], tip: 'Ao morrer se divide em 2 larvas menores, que não se dividem de novo.' },
+  dragaozinho: { name: 'Dragãozinho', spr: 'D:110', hp: 55, atk: 13, dmg: 'mag', def: 4, res: 6, spd: 44, fly: 1, rng: 120, aggro: 140, cd: 2.6, wind: .6, xp: 1.8, gold: 1.5, ai: 'fan', fan: 3, fanFx: { fx: 'p_fire', scale: .7, glow: 1, col: 0xff7a3a }, ranged: 1, burnHit: 1, drops: [['brasa_ardente', .5, 1, 1], ['escama', .3, 1, 1]], tip: 'Voa longe e cospe bolas de fogo em leque.' },
+  olho_chama: { name: 'Olho Flamejante', spr: 'D:110', hp: 60, atk: 8, dmg: 'mag', def: 3, res: 8, spd: 26, fly: 1, rng: 140, aggro: 140, cd: 2.8, wind: .6, xp: 2, gold: 1.6, ai: 'totem', ranged: 1, drops: [['brasa_ardente', .5, 1, 1], ['cristal_mana', .08, 1, 1]], tip: 'Dá escudo aos monstros por perto (aura laranja). Derrube-o primeiro.' },
+  ciclope_areias: { name: 'Ciclope das Areias', spr: 'D:109', scale: 2.6, hp: 19500, /* ×3 (robô: lutas de 19 a 65 s; meta 1,5 a 4 min) */ atk: 38, def: 16, res: 14, spd: 30, rng: 30, aggro: 170, cd: 1.6, wind: .8, xp: 70, gold: 90, ai: 'boss_ciclope', boss: 1, music: 'boss2', drops: [['olho_ciclope', 1, 1, 1], ['ouro', 1, 3, 5], ['essencia_antiga', 1, 1, 2]], tip: 'Chefe do Deserto. Raio do olho que gira, pisão, serpentes e redemoinhos de areia.' },
+  senhor_chamas: { name: 'Senhor das Chamas', spr: 'D:110', scale: 2.6, hp: 21000, /* ×3 (robô: lutas de 21 a 40 s) */ atk: 40, dmg: 'mag', def: 12, res: 24, spd: 34, rng: 140, aggro: 180, cd: 1.8, wind: .7, xp: 80, gold: 100, ai: 'boss_chamas', boss: 1, music: 'boss2', burnHit: 1, weak: ['gelo'], drops: [['coracao_brasa', 1, 1, 1], ['obsidiana', 1, 3, 5], ['essencia_antiga', 1, 1, 2]], tip: 'Chefe da Cratera. Meteoros, ondas de fogo, lava que cresce e, no fim, se divide em 3 chamas.' },
   rei_gosma: { name: 'Rei Gosma', spr: 'gosma_rei', scale: 3, crown: 1, hp: 900, atk: 12, def: 4, res: 6, spd: 30, rng: 26, aggro: 160, cd: 1.6, wind: .7, xp: 30, gold: 30, ai: 'boss_gosma', boss: 1, weak: ['fogo'], drops: [['coroa_gosma', 1, 1, 1], ['gel', 1, 6, 10], ['cristal_mana', 1, 1, 2]], tip: 'Chefe da Campina. Saltos em área e chuva de gosma. Divide-se a cada fase.' },
   mae_aranha: { name: 'Mãe-Aranha', spr: 'aranha_mae', scale: 2.6, hp: 1800, atk: 18, def: 8, res: 8, spd: 44, rng: 26, aggro: 160, cd: 1.5, wind: .6, xp: 35, gold: 35, ai: 'boss_aranha', boss: 1, weak: ['fogo'], drops: [['glandula', 1, 1, 1], ['teia', 1, 6, 10], ['cristal_mana', 1, 1, 2]], tip: 'Chefe do Bosque. Rajadas de teia, veneno no chão e filhotes.' },
   golem_antigo: { name: 'Golem Ancestral', spr: 'golem_antigo', scale: 2.6, hp: 3200, atk: 26, def: 24, res: 6, spd: 24, rng: 30, aggro: 160, cd: 2, wind: .9, xp: 40, gold: 45, ai: 'boss_golem', boss: 1, posture: 400, drops: [['coracao_golem', 1, 1, 1], ['nucleo', 1, 3, 5], ['cristal', 1, 2, 4]], tip: 'Chefe da Mina. Postura altíssima, desabamentos e ondas de choque.' },
   bruxa_mae: { name: 'Bruxa-Mãe do Brejo', spr: 'bruxa', scale: 2.2, hp: 4200, atk: 30, dmg: 'mag', def: 10, res: 20, spd: 40, rng: 120, aggro: 170, cd: 2, wind: .7, xp: 45, gold: 55, ai: 'boss_bruxa', boss: 1, drops: [['olho_mae', 1, 1, 1], ['essencia_sombria', 1, 3, 5]], tip: 'Chefe do Pântano. Teleporta, chuva venenosa e invoca sapos.' },
-  lich: { name: 'Lich das Ruínas', spr: 'lich', scale: 2.3, crown: 1, hp: 6000, atk: 36, dmg: 'mag', def: 14, res: 26, spd: 36, rng: 130, aggro: 180, cd: 1.8, wind: .7, xp: 60, gold: 80, ai: 'boss_lich', boss: 1, drops: [['filacterio', 1, 1, 1], ['essencia_antiga', 1, 2, 3], ['essencia_sombria', 1, 3, 5]], tip: 'Chefe final. Invoca esqueletos e fica invulnerável enquanto seus filactérios existirem.' }
+  lich: { name: 'Lich das Ruínas', spr: 'lich', scale: 2.3, crown: 1, hp: 6000, atk: 36, dmg: 'mag', def: 14, res: 26, spd: 36, rng: 130, aggro: 180, cd: 1.8, wind: .7, xp: 60, gold: 80, ai: 'boss_lich', boss: 1, drops: [['filacterio', 1, 1, 1], ['essencia_antiga', 1, 2, 3], ['essencia_sombria', 1, 3, 5]], tip: 'Chefe final. Invoca esqueletos e fica invulnerável enquanto seus filactérios existirem.' },
+  /* masmorras (ajuste 10/12/2026, itens 12 e 13): chefes só aparecem na sala final da instância */
+  tengu_menor: { name: 'Tengu Discípulo', spr: 'D:110', hp: 80, atk: 15, def: 7, res: 6, spd: 46, rng: 16, aggro: 130, cd: 1.6, wind: .45, xp: 1.9, gold: 1.5, ai: 'charge', enrage: 1, drops: [['brasa_ardente', .4, 1, 1], ['obsidiana', .2, 1, 1]], tip: 'Discípulo do Tengu Rubro: investe em linha reta. Faça-o bater na parede.' },
+  tengu_clone: { name: 'Ilusão do Tengu', spr: 'D:110', scale: 3, hp: 60, atk: 20, def: 4, res: 4, spd: 40, rng: 130, aggro: 220, cd: 2.4, wind: .6, xp: 0, gold: 0, ai: 'clone', fan: 3, fanFx: { fx: 'p_energy', tint: 0xffb4a0, col: 0xff7a3a }, ranged: 1, drops: [], tip: 'Ilusão do Tengu Rubro: frágil e some sozinha.' },
+  guaxinim_rei: { name: 'Guaxinim-Rei', spr: 'duende', scale: 2.6, hp: 6000, atk: 20, def: 10, res: 8, spd: 46, rng: 22, aggro: 220, cd: 1.4, wind: .6, xp: 20, gold: 0, ai: 'boss_guaxinim', boss: 1, dgBoss: 1, music: 'boss', drops: [], tip: 'Chefe da Toca dos Guaxinins. Pula, investe e rouba 1 poção (acerte-o para recuperar). Na fase 2 chama capangas e joga bombas.' },
+  samurai_rubro: { name: 'Samurai Rubro', spr: 'D:110', scale: 2.4, hp: 12000, atk: 30, def: 16, res: 12, spd: 40, rng: 24, aggro: 220, cd: 1.6, wind: .6, xp: 55, gold: 0, ai: 'boss_samurai', boss: 1, dgBoss: 1, music: 'boss', drops: [], tip: 'Chefe do Templo Esquecido. Combo de 3 golpes em leque e investida longa; na fase 3 o Samurai Azul entra na luta.' },
+  samurai_azul: { name: 'Samurai Azul', spr: 'D:110', scale: 2.4, hp: 4000, atk: 28, def: 14, res: 16, spd: 44, rng: 24, aggro: 220, cd: 1.5, wind: .6, xp: 30, gold: 0, ai: 'boss_samurai', boss: 1, partner: 1, dgBoss: 1, reg: 'dg_templo', drops: [], tip: 'Entra na fase final do Samurai Rubro, com metade da vida que restava a ele.' },
+  tengu_rubro: { name: 'Tengu Rubro', spr: 'D:110', scale: 3, hp: 28000, atk: 40, def: 14, res: 16, spd: 42, rng: 140, aggro: 220, cd: 1.8, wind: .7, xp: 80, gold: 0, ai: 'boss_tengu', boss: 1, dgBoss: 1, music: 'boss2', fan: 5, fanFx: { fx: 'p_energy', tint: 0xff9a7a, col: 0xff5a4a }, ranged: 1, drops: [], tip: 'Chefe do Ninho do Tengu. Mergulho em linha e leque de penas; transforma-se, solta tornados e cria ilusões.' }
 };
+/* evento de mapa (Fase D): foge do herói; cada acerto conta 1 (hits) */
+MOBS.guaxinim_dourado = { name: 'Guaxinim Dourado', spr: 'D:123', hp: 5, atk: 1, def: 0, res: 0, spd: 60, rng: 10, aggro: 120, cd: 9, wind: 1, xp: 2, gold: 0, ai: 'ouro_foge', hits: 1, drops: [], tip: 'Aparece nos eventos de mapa. Acerte 5 vezes antes que ele fuja.' };
 const AFFIX = {
   rapido: ['Rápido', '#9fe2ff'], blindado: ['Blindado', '#c0cbdc'], vampirico: ['Vampírico', '#ff706d'], explosivo: ['Explosivo', '#feae34'],
-  regenerante: ['Regenerante', '#7bd389'], gelido: ['Gélido', '#75e3ff'], venenoso: ['Venenoso', '#9be15d']
+  regenerante: ['Regenerante', '#7bd389'], gelido: ['Gélido', '#75e3ff'], venenoso: ['Venenoso', '#9be15d'],
+  protetor: ['Protetor', '#ffd98a'], teleportador: ['Teleportador', '#d176d0'], invocador: ['Invocador', '#b9b2ff'], espinhoso: ['Espinhoso', '#c9a26a'] // ajuste 10/12/2026, item 10
 };
 
 /* ---------- tipos elementais dos monstros (ajuste 6/12/2026, item 1) ---------- */
@@ -329,10 +364,11 @@ const MTYPE = { fera: ['Fera', '#d9b48a'], natureza: ['Natureza', '#7bd389'], pe
 /* multiplicador do elemento do ataque contra o tipo do monstro; o que não está aqui é ×1 (o dano físico é sempre neutro) */
 const ELX = { fogo: { natureza: 1.5, fogo: .5, agua: .5 }, gelo: { fogo: 1.5, agua: .5 }, raio: { agua: 1.5, pedra: .5 }, arcano: { sombra: 1.25 } };
 const MOB_TYPE = {
-  fera: ['rato', 'javali', 'lobo', 'lobo_alfa', 'duende', 'morcego', 'ciclope'],
+  fera: ['rato', 'javali', 'lobo', 'lobo_alfa', 'duende', 'morcego', 'ciclope', 'guaxinim_rei', 'guaxinim_dourado'],
   natureza: ['gosma', 'gosma_grande', 'rei_gosma', 'vespa', 'ninho', 'cogumelo', 'toco', 'aranha', 'mae_aranha', 'bruxa', 'bruxa_mae'],
-  pedra: ['golem', 'golem_antigo', 'toupeira'], agua: ['lodo', 'sapo', 'croc'], fogo: ['wisp', 'demonio'],
-  sombra: ['esq_escudo', 'esq_arco', 'espectro', 'necro', 'lich']
+  pedra: ['golem', 'golem_antigo', 'toupeira', 'toupeira_areia', 'ciclope_areias'], agua: ['lodo', 'sapo', 'croc', 'samurai_azul'],
+  fogo: ['wisp', 'demonio', 'chama', 'lagarto_magma', 'fera_brasa', 'larva', 'dragaozinho', 'olho_chama', 'senhor_chamas', 'samurai_rubro', 'tengu_rubro', 'tengu_menor', 'tengu_clone'],
+  sombra: ['esq_escudo', 'esq_arco', 'espectro', 'necro', 'lich', 'caveira']
 };
 for (const [tp, l] of Object.entries(MOB_TYPE)) for (const k of l) MOBS[k].tp = tp;
 for (const k in MOBS) if (!MOBS[k].tp) MOBS[k].tp = 'fera';
@@ -345,7 +381,7 @@ const typeText = tp => { const f = [], w = []; for (const [el, t] of Object.entr
 const REGIONS = {
   vila: { name: 'Vila de Pedravale', sub: 'Zona segura', lv: [1, 1], w: 52, h: 40, safe: 1, music: 0 },
   campina: { name: 'Campina dos Ventos', sub: 'Nível 1 a 6', lv: [1, 6], w: 84, h: 60, biome: 'campina', boss: 'rei_gosma',
-    camps: [['gosma', 4, 1, 3, 5], ['gosma', 3, 2, 4, 3, 'gosma_grande'], ['rato', 3, 1, 3, 3], ['javali', 3, 3, 6, 4], ['vespa', 3, 3, 6, 3, 'ninho']],
+    camps: [['gosma', 4, 1, 3, 5], ['gosma', 3, 2, 4, 3, 'gosma_grande'], ['rato', 3, 1, 3, 3], ['javali', 3, 3, 6, 4], ['vespa', 3, 3, 6, 3, 'ninho'], ['cobra', 2, 3, 6, 3]],
     nodes: { arvore: 40, pedra: 14, cobre: 8, erva_doce: 14, algodao: 12, frutas: 8, cogumelo_n: 6, pesca_lago: 3 } },
   bosque: { name: 'Bosque Sombrio', sub: 'Nível 7 a 12', lv: [7, 12], w: 84, h: 64, biome: 'bosque', boss: 'mae_aranha',
     camps: [['lobo', 3, 7, 10, 4, 'lobo_alfa'], ['cogumelo', 3, 7, 11, 3], ['aranha', 4, 7, 12, 4], ['duende', 1, 7, 12, 2], ['lobo', 4, 8, 12, 3]],
@@ -358,9 +394,16 @@ const REGIONS = {
     nodes: { arvore_escura: 34, junco: 16, raiz: 12, pimenta: 10, pesca_brejo: 4 }, dark: .2 },
   ruinas: { name: 'Ruínas de Pedra', sub: 'Nível 18 a 25', lv: [18, 25], w: 84, h: 64, biome: 'ruinas', boss: 'lich',
     camps: [['esq_escudo', 2, 18, 24, 4, 'esq_arco'], ['espectro', 3, 19, 25, 3], ['necro', 1, 20, 25, 3, 'esq_escudo'], ['esq_arco', 3, 18, 24, 3]],
-    nodes: { arvore_antiga: 24, runico: 12, flor_lunar: 10, pedra: 10 }, dark: .3 }
+    nodes: { arvore_antiga: 24, runico: 12, flor_lunar: 10, pedra: 10 }, dark: .3 },
+  /* ajuste 10/12/2026, itens 8 e 9 */
+  deserto: { name: 'Deserto Rubro', sub: 'Nível 24 a 28', lv: [24, 28], w: 84, h: 64, biome: 'deserto', boss: 'ciclope_areias',
+    camps: [['serpente', 3, 24, 28, 4], ['cuspidor', 3, 24, 27, 3], ['caveira', 3, 25, 28, 3], ['rex', 2, 25, 28, 3], ['morcego_ouro', 3, 24, 27, 3], ['toupeira_areia', 2, 24, 28, 3]],
+    nodes: { palmeira: 26, ouro: 12, pedra: 10, runico: 6 } },
+  vulcao: { name: 'Cratera Vulcânica', sub: 'Nível 27 a 30', lv: [27, 30], w: 80, h: 64, biome: 'vulcao', boss: 'senhor_chamas',
+    camps: [['chama', 3, 27, 30, 4], ['lagarto_magma', 2, 27, 30, 3], ['fera_brasa', 2, 28, 30, 3], ['larva', 3, 27, 29, 3], ['dragaozinho', 2, 28, 30, 3], ['olho_chama', 1, 28, 30, 3, 'chama']],
+    nodes: { obsidiana: 12, runico: 8, pedra: 8, arvore_antiga: 10 }, dark: .35 }
 };
-const EXITS = { vila: { e: 'campina' }, campina: { w: 'vila', n: 'bosque' }, bosque: { s: 'campina', w: 'mina', e: 'pantano' }, mina: { e: 'bosque' }, pantano: { w: 'bosque', n: 'ruinas' }, ruinas: { s: 'pantano' } };
+const EXITS = { vila: { e: 'campina' }, campina: { w: 'vila', n: 'bosque' }, bosque: { s: 'campina', w: 'mina', e: 'pantano' }, mina: { e: 'bosque' }, pantano: { w: 'bosque', n: 'ruinas' }, ruinas: { s: 'pantano', e: 'deserto' }, deserto: { w: 'ruinas', n: 'vulcao' }, vulcao: { s: 'deserto' } };
 const NODES = {
   arvore: { name: 'Árvore', spr: 'T:16', prof: 'lenhador', tool: 'machado', tier: 1, item: 'madeira', n: [1, 2], hits: 3, regrow: 90, rare: ['ovo', .06], solid: 1 },
   carvalho: { name: 'Carvalho', spr: 'T:28', prof: 'lenhador', tool: 'machado', tier: 1, item: 'carvalho', n: [1, 2], hits: 3, regrow: 100, rare: ['seiva', .05], solid: 1 },
@@ -384,7 +427,10 @@ const NODES = {
   pesca_lago: { name: 'Cardume', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 1, item: 'peixe', n: [1, 1], hits: 3, regrow: 40, rare: ['gema_safira_0', .02], water: 1 },
   pesca_brejo: { name: 'Cardume do Brejo', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 2, item: 'bagre', n: [1, 1], hits: 3, regrow: 40, water: 1 },
   pesca_mina: { name: 'Lago Subterrâneo', spr: 'ondas', prof: 'pesca', tool: 'vara', tier: 3, item: 'peixe_cego', n: [1, 1], hits: 3, regrow: 50, water: 1 },
-  toco: { name: 'Bambuzal', spr: 'T:28', fake: 1, solid: 1 }
+  toco: { name: 'Bambuzal', spr: 'T:28', fake: 1, solid: 1 },
+  palmeira: { name: 'Palmeira', spr: 'T:15', prof: 'lenhador', tool: 'machado', tier: 3, item: 'madeira_antiga', n: [1, 2], hits: 3, regrow: 130, rare: ['fruta', .08], solid: 1 },
+  ouro: { name: 'Veio de Ouro', spr: 'no_runico', prof: 'mineracao', tool: 'picareta', tier: 3, item: 'ouro', n: [1, 2], hits: 5, regrow: 160, rare: ['gema_topazio_0', .03], solid: 1 },
+  obsidiana: { name: 'Veio de Obsidiana', spr: 'no_runico', prof: 'mineracao', tool: 'picareta', tier: 3, item: 'obsidiana', n: [1, 2], hits: 5, regrow: 170, rare: ['brasa_ardente', .1], solid: 1 }
 };
 
 /* ---------- NPCs ---------- */
@@ -398,7 +444,8 @@ const NPCS = {
   otto: { name: 'Mercador Otto', spr: 'D:98', role: 'Loja', at: [20, 24] },
   ze: { name: 'Pescador Zé', spr: 'F:108', role: 'Pesca', at: [45, 33] },
   ana: { name: 'Fazendeira Ana', spr: 'F:109', role: 'Horta', at: [17, 33] },
-  vera: { name: 'Caçadora Vera', spr: 'D:88', role: 'Bestiário e caça', at: [28, 8] }
+  vera: { name: 'Caçadora Vera', spr: 'D:88', role: 'Bestiário e Quadro de Caçadas', at: [28, 8] },
+  lia: { name: 'Arqueóloga Lia', spr: 'D:88', role: 'Masmorras e relíquias', at: [35, 22] } // ajuste 10/12/2026 (Fase D)
 };
 
 /* ---------- quests ---------- */
@@ -436,6 +483,20 @@ const QUESTS = [
     offer: ['Tudo começou nas Ruínas, ao norte do Pântano. Um Lich desperta os mortos.', 'Os necromantes revivem esqueletos. Derrote-os primeiro.'], done: 'O Lich sabe que você está chegando.' },
   { id: 'c5_lich', ch: 5, giver: 'lucia', req: ['c5_ruinas'], lvl: 23, title: 'O Lich das Ruínas', obj: [{ t: 'kill', mob: 'lich', n: 1, label: 'Derrote o Lich' }], rew: { xp: 14000, gold: 1500, rep: 60 },
     offer: ['Enquanto os filactérios existirem, o Lich não pode ser ferido.', 'Destrua os filactérios e então acabe com ele. Pedravale conta com você.'], done: 'Você salvou Pedravale. Seu nome vai ser cantado por gerações.' },
+  // Capítulo 6 (ajuste 10/12/2026)
+  { id: 'c6_deserto', ch: 6, giver: 'lucia', req: ['c5_lich'], lvl: 24, title: 'O Deserto Rubro', obj: [{ t: 'reach', region: 'deserto', n: 1, label: 'Entre no Deserto Rubro (leste das Ruínas)' }, { t: 'kill', mob: 'serpente', n: 8, label: 'Derrote serpentes das dunas' }], rew: { xp: 16000, gold: 900 },
+    offer: ['Com o Lich derrotado, as caravanas voltaram a falar de um deserto a leste das Ruínas.', 'Dizem que um Ciclope domina as areias. Vá ver com os próprios olhos e cuidado com as serpentes que nadam na areia.'], done: 'Então é verdade... as areias estão vivas.' },
+  { id: 'c6_ouro', ch: 6, giver: 'bruno', req: ['c6_deserto'], lvl: 24, title: 'Ouro nas dunas', obj: [{ t: 'gather', item: 'ouro', n: 8, label: 'Minere ouro no Deserto' }, { t: 'craft', item: 'lingote_ouro', n: 2, label: 'Funda lingotes de ouro' }], rew: { xp: 14000, gold: 700 },
+    offer: ['Ouro! Os veios do Deserto têm ouro de verdade.', 'Traga minério e funda 2 lingotes na fornalha. Com ouro dá para forjar o Anel do Sol.'], done: 'Que brilho! Agora a forja aceita ouro.' },
+  { id: 'c6_ciclope', ch: 6, giver: 'lucia', req: ['c6_deserto'], lvl: 27, title: 'O Ciclope das Areias', obj: [{ t: 'kill', mob: 'ciclope_areias', n: 1, label: 'Derrote o Ciclope das Areias' }], rew: { xp: 26000, gold: 1900, rep: 50 },
+    offer: ['O Ciclope das Areias vigia o leste do Deserto.', 'O olho dele dispara um raio que gira: ande para o lado, na mesma direção do giro.'], done: 'O olho do Ciclope se fechou. O caminho para o norte está livre.' },
+  // Capítulo 7
+  { id: 'c7_cratera', ch: 7, giver: 'vera', req: ['c6_ciclope'], lvl: 27, title: 'A Cratera Vulcânica', obj: [{ t: 'reach', region: 'vulcao', n: 1, label: 'Entre na Cratera (norte do Deserto)' }, { t: 'kill', mob: 'chama', n: 10, label: 'Derrote chamas vivas' }, { t: 'gather', item: 'obsidiana', n: 6, label: 'Minere obsidiana' }], rew: { xp: 22000, gold: 1000 },
+    offer: ['Ao norte do Deserto a terra ferve: é a Cratera Vulcânica.', 'Fuja dos círculos laranja no chão: são gêiseres de fogo.'], done: 'Você voltou chamuscado, mas voltou.' },
+  { id: 'c7_olho', ch: 7, giver: 'vera', req: ['c7_cratera'], lvl: 28, title: 'Olhos que protegem', obj: [{ t: 'kill', mob: 'olho_chama', n: 3, label: 'Derrote olhos flamejantes' }, { t: 'kill', mob: 'lagarto_magma', n: 6, label: 'Derrote lagartos de magma' }], rew: { xp: 20000, gold: 900 },
+    offer: ['Os Olhos Flamejantes dão escudo aos outros monstros. Derrube-os primeiro.', 'E não fique na frente dos lagartos de magma quando eles param: é sopro de fogo.'], done: 'Sem os olhos, a Cratera fica bem menos perigosa.' },
+  { id: 'c7_senhor', ch: 7, giver: 'lucia', req: ['c7_cratera'], lvl: 29, title: 'O Senhor das Chamas', obj: [{ t: 'kill', mob: 'senhor_chamas', n: 1, label: 'Derrote o Senhor das Chamas' }], rew: { xp: 36000, gold: 2600, rep: 70 },
+    offer: ['O Senhor das Chamas desperta no coração da Cratera.', 'Quando ele se dividir em três chamas, apague as três depressa, senão ele se recompõe.'], done: 'O fogo da Cratera se acalmou. Pedravale está a salvo, de verdade desta vez.' },
   // NPCs
   { id: 's_tiao1', giver: 'tiao', req: ['c1_chegada'], title: 'Lenha para o inverno', obj: [{ t: 'gather', item: 'madeira', n: 15, label: 'Corte madeira' }, { t: 'craft', item: 'tabua', n: 4, label: 'Faça tábuas na serraria' }], rew: { xp: 120, gold: 40, items: { tabua: 2 } },
     offer: ['O inverno vem aí. Corta 15 de madeira e transforma algumas em tábuas na serraria?'], done: 'Isso vai aquecer muitas casas. Obrigado!' },
@@ -464,7 +525,31 @@ const QUESTS = [
   { id: 's_rui1', giver: 'rui', req: ['c1_chegada'], lvl: 2, title: 'O Quadro de Contratos', obj: [{ t: 'contract', n: 1, label: 'Conclua um contrato do quadro' }], rew: { xp: 150, gold: 50 },
     offer: ['No quadro ao meu lado sempre há contratos da vila. Eles se renovam com o tempo.', 'Conclua um para eu ver do que você é capaz.'], done: 'Ótimo trabalho. Volte sempre ao quadro.' },
   { id: 's_spec', giver: 'vera', req: ['c1_chegada'], lvl: 15, title: 'Caminho do mestre', obj: [{ t: 'elite', n: 2, label: 'Derrote elites' }, { t: 'kill', mob: 'any', n: 40, label: 'Derrote monstros' }], rew: { xp: 3000, gold: 300, pts: 2 },
-    offer: ['Você chegou longe. Prove seu valor e ganhe 2 pontos de habilidade.'], done: 'Ganhou 2 pontos de habilidade. Abra a Árvore e fortaleça seu ramo.' }
+    offer: ['Você chegou longe. Prove seu valor e ganhe 2 pontos de habilidade.'], done: 'Ganhou 2 pontos de habilidade. Abra a Árvore e fortaleça seu ramo.' },
+  // Fase D (ajuste 10/12/2026, item 15): uma mecânica nova em cada missão — escolta, caçada, resgate, braseiros e defesa
+  { id: 's_otto1', giver: 'otto', req: ['c1_gosmas'], lvl: 3, title: 'O cavalo de carga do Otto', obj: [{ t: 'enc', k: 'escolta', region: 'campina', n: 1, label: 'Escolte o cavalo de carga pela Campina' }], rew: { xp: 260, gold: 60 },
+    offer: ['Meu cavalo de carga está parado na entrada da Campina e as gosmas não deixam ninguém passar.', 'Acompanhe o meu ajudante até o outro lado. Se ele parar, é emboscada: proteja o cavalo!'], done: 'Mercadoria entregue! Agora a loja vai ter mais coisa.' },
+  { id: 's_tiao3', giver: 'tiao', req: ['c2_bosque'], lvl: 8, title: 'Rastros no Bosque', obj: [{ t: 'enc', k: 'cacada', region: 'bosque', n: 1, label: 'Siga os rastros e cace a fera do Bosque' }], rew: { xp: 700, gold: 110 },
+    offer: ['Alguma coisa grande anda derrubando as árvores que eu marco no Bosque.', 'Siga as pegadas que brilham: são 3 rastros até a fera.'], done: 'Então era isso! Agora dá para trabalhar em paz.' },
+  { id: 's_ana2', giver: 'ana', req: ['c2_bosque'], lvl: 10, title: 'Pedrinho sumiu', obj: [{ t: 'enc', k: 'resgate', region: 'bosque', n: 1, label: 'Ache o Pedrinho no Bosque e leve-o até a pedra-guia' }], rew: { xp: 900, gold: 130 },
+    offer: ['Meu filho Pedrinho foi atrás de cogumelos no Bosque e não voltou!', 'Ache o menino e leve-o até a pedra-guia da entrada. Ele vai seguir você.'], done: 'Pedrinho! Obrigada, obrigada! Nunca mais vai sozinho.' },
+  { id: 's_bruno3', giver: 'bruno', req: ['c3_mina'], lvl: 13, title: 'Luz na mina', obj: [{ t: 'enc', k: 'ativar', region: 'mina', n: 1, label: 'Acenda os braseiros rúnicos da Mina' }], rew: { xp: 1700, gold: 200 },
+    offer: ['Os antigos mineiros deixaram braseiros rúnicos no fundo da Mina. Acesos, eles espantam os golems.', 'Toque na pedra rúnica e acenda todos em até 90 segundos. Há monstros guardando cada um.'], done: 'Dá para ver a luz daqui! Os mineiros vão voltar.' },
+  { id: 's_iris3', giver: 'iris', req: ['c4_pantano'], lvl: 17, title: 'O totem da Íris', obj: [{ t: 'enc', k: 'defesa', region: 'pantano', n: 1, label: 'Proteja o totem purificador no Pântano' }], rew: { xp: 3000, gold: 260 },
+    offer: ['Preparei um totem que purifica a água do Pântano, mas ele leva um tempo para fazer efeito.', 'Proteja o totem por 75 segundos. Três ondas de monstros vão tentar quebrá-lo.'], done: 'A água já está mais clara. Você foi incrível.' },
+  { id: 's_vera3', giver: 'vera', req: ['c5_ruinas'], lvl: 21, title: 'O Profanador', obj: [{ t: 'enc', k: 'cacada', region: 'ruinas', n: 1, label: 'Siga os rastros e cace a fera das Ruínas' }], rew: { xp: 6000, gold: 380 },
+    offer: ['Uma criatura está profanando os túmulos das Ruínas.', 'Siga os 3 rastros. Ela tem dois poderes de elite: cuidado.'], done: 'Os túmulos estão em paz. Bom trabalho, caçador.' },
+  { id: 's_otto2', giver: 'otto', req: ['c6_deserto'], lvl: 25, title: 'Caravana das dunas', obj: [{ t: 'enc', k: 'escolta', region: 'deserto', n: 1, label: 'Escolte a caravana pelo Deserto' }], rew: { xp: 11000, gold: 650 },
+    offer: ['Uma caravana com especiarias precisa atravessar o Deserto Rubro.', 'Fique perto do cavalo de carga: as serpentes atacam pela areia.'], done: 'Especiarias do deserto! A Dona Rosa vai adorar.' },
+  { id: 's_lia4', giver: 'lia', req: ['c7_cratera'], lvl: 28, title: 'Selos da Cratera', obj: [{ t: 'enc', k: 'ativar', region: 'vulcao', n: 1, label: 'Acenda os braseiros rúnicos da Cratera' }], rew: { xp: 16000, gold: 900 },
+    offer: ['Na Cratera há braseiros rúnicos antigos: selos que acalmam o fogo.', 'Acenda todos em até 90 segundos. Os monstros de fogo vão tentar impedir.'], done: 'Os selos brilham de novo. A Cratera vai ficar mais calma.' },
+  // apresentação das masmorras (Arqueóloga Lia)
+  { id: 'dg1_toca', giver: 'lia', req: ['c2_bosque'], lvl: 8, title: 'A Toca dos Guaxinins', obj: [{ t: 'dg', dg: 'dg_toca', n: 1, label: 'Vença a Toca dos Guaxinins (entrada no Bosque)' }], rew: { xp: 1300, gold: 150 },
+    offer: ['Sou arqueóloga e estudo as relíquias antigas de Pedravale.', 'Guaxinins ladrões fizeram uma toca no Bosque e levaram peças da minha escavação. Entre na toca e vença o rei deles.'], done: 'Minhas relíquias! E o rei guardava até peças de armadura. Fique com elas.' },
+  { id: 'dg2_templo', giver: 'lia', req: ['dg1_toca', 'c5_ruinas'], lvl: 18, title: 'O Templo Esquecido', obj: [{ t: 'dg', dg: 'dg_templo', n: 1, label: 'Vença o Templo Esquecido (entrada nas Ruínas)' }], rew: { xp: 5500, gold: 420 },
+    offer: ['Achei a entrada de um templo nas Ruínas. Dois samurais ainda guardam o salão principal.', 'Lá dentro há um desafio de lanternas e colunas que disparam dardos. Vá com cuidado.'], done: 'Um templo inteiro! Vou passar meses estudando o que você descreveu.' },
+  { id: 'dg3_tengu', giver: 'lia', req: ['dg2_templo', 'c7_cratera'], lvl: 27, title: 'O Ninho do Tengu', obj: [{ t: 'dg', dg: 'dg_tengu', n: 1, label: 'Vença o Ninho do Tengu (entrada na Cratera)' }], rew: { xp: 15000, gold: 950 },
+    offer: ['No alto da Cratera, o Tengu Rubro treina discípulos no meio do fogo.', 'Ele se transforma, solta tornados e se divide em cópias. Só os mais fortes voltam de lá.'], done: 'Você venceu o Tengu Rubro! Pedravale nunca teve um herói assim.' }
 ];
 
 /* contratos: modelos */

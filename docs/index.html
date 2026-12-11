@@ -138,6 +138,8 @@ body.pop #toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
 #toast .t{background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--tan);padding:4px 10px;font-size:16px;line-height:1.15;text-align:center;animation:tin .18s ease-out}
 @keyframes tin{from{opacity:0}to{opacity:1}}
 body.bossOn #toast{top:calc(env(safe-area-inset-top,0px) + 112px)}
+body.bossOn #zoneT{opacity:0!important}
+body.pop .banner{opacity:0!important}
 .banner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:29;text-align:center;pointer-events:none;animation:bn 2.6s forwards;width:max-content;max-width:90vw}
 .banner b{display:block;font-family:var(--fh);font-weight:normal;font-size:54px;line-height:1;color:var(--gold);text-shadow:3px 3px 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
 .banner small{font-size:20px;color:var(--white);text-shadow:2px 2px 0 var(--ink)}
@@ -181,6 +183,24 @@ body.bossOn #toast{top:calc(env(safe-area-inset-top,0px) + 112px)}
 .up{color:#2f8a3a}.dn{color:#c0302a}
 .q0{color:var(--q0)}.q1{color:var(--q1)}.q2{color:var(--q2)}.q3{color:var(--q3)}
 .tag{font-size:14px;background:var(--ink);color:var(--gold);padding:0 4px}.tag.ok{background:#2c6e3f;color:#d9ffe0}
+/* Fase D: barra do encontro/evento, mapa-múndi, conquistas, recompensas */
+#encbar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(50% + 20px);transform:translateX(-50%);width:min(340px,27vw);text-align:center;pointer-events:none}
+body.bossOn #encbar{top:calc(env(safe-area-inset-top,0px) + 56px)}
+#encbar b{font-weight:normal;font-size:16px;color:var(--sky);text-shadow:2px 2px 0 var(--ink)}
+#encbar .bar{height:10px}#encbar .bar i{background:linear-gradient(#3fa7d6 60%,#2a7aa0 60%)}
+.card.off{opacity:.55}
+.ttl{color:#a0522d}
+.drew{font-family:Rounded,var(--f);font-weight:700;font-size:15px;line-height:1.4;margin:2px 0 8px;padding:6px 10px;background:var(--paper2);border:2px solid var(--tan)}.drew .ok{color:#2e7d3a}
+.chestn{display:flex;gap:10px;align-items:center;padding:8px;margin-bottom:8px;border:3px solid var(--ink);background:#fee761;font-size:16px}
+.world{position:relative;width:100%;width:min(100%,760px,calc((100vh - 130px) * 1.6667));max-width:760px;margin:6px auto;aspect-ratio:5/3;border:3px solid var(--ink);background:#3b6fa0;overflow:hidden}
+.world img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.world svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.world line{stroke:#fff3d6;stroke-width:.8;stroke-dasharray:1.6 1.2;opacity:.9;vector-effect:non-scaling-stroke}
+.wreg{position:absolute;transform:translate(-50%,-50%);min-width:60px;padding:2px 6px 3px;border:2px solid var(--ink);background:rgba(255,243,214,.93);color:var(--ink);font:inherit;line-height:1.05;text-align:center;border-radius:6px;cursor:pointer}
+.wreg:disabled{opacity:1;cursor:default}.wreg.fog{background:rgba(110,100,115,.9);color:#eee}.wreg.here{background:#fee761;box-shadow:0 0 0 3px var(--gold)}
+.wreg b{display:block;font-weight:normal;font-size:15px}.wreg small{display:block;font-size:11px;opacity:.85}
+.wmk{display:block;font-size:12px;letter-spacing:2px}.wmk i{font-style:normal}.w-way{color:#1f6fb0}.w-boss{color:#c0302a}.w-ok{color:#2e7d3a}.w-dg{color:#6a3d8f}
+@media (max-width:760px){.wreg{min-width:0;padding:1px 4px 2px}.wreg b{font-size:12px}.wreg small{font-size:9px}.wmk{font-size:10px;letter-spacing:1px}}
 button,input,textarea,select{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
 .chip{display:inline-flex;align-items:center;gap:3px;padding:1px 6px 1px 2px;background:#fbecd2;border:2px solid var(--ink);font-size:15px;color:var(--ink)}
@@ -208,7 +228,7 @@ button.chip{min-height:30px}button.chip.on{background:var(--gold)}
 .mbar{display:grid;gap:3px;font-size:15px;color:#6a5058;margin:4px 0}
 .treewrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
 @media (max-width:760px){.treewrap{grid-template-columns:minmax(0,1fr)}}
-@media (orientation:landscape) and (max-width:760px){#bossbar{top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;width:44vw}#bossbar b{font-size:15px}}
+@media (orientation:landscape) and (max-width:760px){#bossbar{top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;width:44vw}#bossbar b{font-size:15px}#encbar{top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;width:40vw}body.bossOn #encbar{top:calc(env(safe-area-inset-top,0px) + 106px)}#encbar b{font-size:13px}}
 .treewrap .detail{position:sticky;top:0;align-self:start}
 .node .nm{font-size:13px}
 .tree{position:relative;height:360px;max-width:440px;width:100%;margin:0 auto}
@@ -271,6 +291,7 @@ textarea{min-height:90px;resize:vertical;font-size:13px}
   #pframe{width:calc(100vw - 130px)} #tracker{max-width:calc(100vw - 120px)}
   #topbtns{flex-direction:column;top:calc(env(safe-area-inset-top,0px) + 130px)} #minibox{top:calc(env(safe-area-inset-top,0px) + 8px)}
   #bossbar{top:calc(env(safe-area-inset-top,0px) + 34%);width:calc(100vw - 140px)}
+  #encbar{top:calc(env(safe-area-inset-top,0px) + 34%);width:calc(100vw - 140px)} body.bossOn #encbar{top:calc(env(safe-area-inset-top,0px) + 34% + 48px)}
   #feed{top:calc(env(safe-area-inset-top,0px) + 170px);width:calc(100vw - 120px)} #joy{left:max(8px,env(safe-area-inset-left,0px))}
   .pot{bottom:212px} #pH{right:24px} #pM{right:74px}
 }
@@ -299,6 +320,7 @@ textarea{min-height:90px;resize:vertical;font-size:13px}
   <div id="minibox"><canvas id="mini" width="132" height="132"></canvas><div id="clock"></div></div>
   <div id="zoneT"></div>
   <div id="bossbar" hidden><b id="bossN"></b><div class="bar"><i id="bossF"></i></div><div class="bar post"><i id="bossP"></i></div></div>
+  <div id="encbar" hidden><b id="encN"></b><div class="bar"><i id="encF"></i></div></div>
   <div id="chan" hidden><span id="chanT"></span><div class="bar"><i id="chanF"></i></div></div>
   <div id="actions">
     <button class="act atk" id="bAtk" type="button" aria-label="Ataque"></button>
