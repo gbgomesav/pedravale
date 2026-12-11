@@ -10,7 +10,7 @@ const EL = { fogo: ['Fogo', '#ff8a3a'], gelo: ['Gelo (água)', '#9fe2ff'], raio:
 
 const CLASSES = {
   esp: { name: 'Guerreiro', sprite: 'D:96', res: 'Vigor', css: '#e0634c', passive: ['Vigor de Batalha', '+20% de vida. Recupera 0,6% da vida por segundo, mesmo em combate, e 2% a cada abate. Recebe 15% menos dano, e mais 6% para cada inimigo colado além do primeiro (até 18%). +25% de dano em chefes. Vigor: +4 por golpe que acerta e +2 por golpe recebido.', 'vida volta em combate'], desc: 'Linha de frente. Muita vida e defesa, golpes em área e investidas. Dano físico.',
-    base: { FOR: 8, INT: 2, DES: 4, VIT: 7, ESP: 3 }, grow: { FOR: 1, VIT: 1 }, atkW: { FOR: 2, DES: .5 }, armor: 'placas',
+    base: { FOR: 8, INT: 2, DES: 4, VIT: 7, ESP: 3 }, grow: { FOR: 1, VIT: 1 }, atkW: { FOR: 2.3, DES: .5 } /* FOR 2 → 2,3: 2º passo do item 3 (Guerreiro com 63% da melhor classe no Deserto; ajuste 11/12/2026) */, armor: 'placas',
     basic: { name: 'Golpe', icon: 'D:104', kind: 'melee', range: 22, cd: .5, mult: 1, dmg: 'fis' },
     slots: ['investida', 'giro', 'grito', 'sismo'], cp: 'vigor', branches: ['Cavaleiro', 'Berserker', 'Comandante'] },
   mag: { name: 'Mago', sprite: 'D:84', res: 'Mana', css: '#8b8cf5', passive: ['Fluxo Arcano', '+30% de regeneração de mana. Barreira Arcana: absorve dano igual a 25% da vida e volta cheia após 5 s sem levar golpe. −15% de dano mágico em chefes.', '+30% de mana e barreira arcana'], desc: 'Magia à distância com fogo, gelo e raio. Pouca vida, muito controle. Dano mágico (ATKM).',
