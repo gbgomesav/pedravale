@@ -19,8 +19,9 @@ Sempre medir antes e depois com `tests/audit/grind.js` (e `bossfight.js` para ch
 | Profissões | coleta +4% vel./nível, 3%/nível item extra, marcos 5/10/15/20 (`PROF_MS`); Ferreiro +0,5% chance de aprimorar/nível; Culinária +3% duração/nível; Esfolar: só no corpo (1,5 s, 1 couro, elite/mini 2), extra 5%+2%/nível (`HIDE`, `finishSkin`) | `gather`, `finishGather`, `upgradeCost` |
 | Maestria | +5% dano, −2,5% recarga, −2% custo, **+4% área** por nível; visual 4/7/10 | `mDmg`, `mArea`, `mTier` |
 | Poções | recarga 12 s; vida 35%, energia 40%, maior 60% | `POT_CD`, `ITEMS` |
-| Guerreiro | +0,6% vida por golpe que acerta, +2% por abate, Grito cura 15% | `CAST.basic`, bus `kill` |
-| Chefes | vida ×3,5; presos à arena; voltam em 10 min; mago −15% contra chefes, guerreiro +25% | `BOSS_HP`, `hitMob` |
+| Guerreiro | +0,6% vida por golpe que acerta, +2% por abate, Grito cura 15%; Vigor +4 por golpe (+1 por alvo extra, até +2) e +2 por golpe recebido; Investida 7 m (0,37 s), recarga 4 s; Grito provoca comuns a até 8 m (não chefe nem mini); FOR → ATK 2,3; vida ×1,2 (11/12) | `CAST.basic`, bus `kill`, `hurtPlayer`, `tauntAround`, `CLASSES.esp` |
+| Atributos (11/12) | DES: +0,25% de crítico e +0,3% de vel. de ataque por ponto (as 3 classes; antes 0,4% e 0,6%); Mago cresce INT+VIT (antes INT+ESP); Arqueiro ATK = FOR + 2·DES (2º passo para 1,75 não foi preciso) | `calcStats`, `CLASSES.*.grow/atkW` |
+| Chefes | vida ×3,5 × fator por chefe (`BOSS_HPX`, 11/12): Rei Gosma 4,4 · Mãe-Aranha 3,2 · Golem 4,5 · Bruxa-Mãe 3,2 · Lich 3,5 · Ciclope 1,9 · Senhor das Chamas 1,2 (masmorra e mini fora da tabela); reinicia com o herói a mais de 15 ladrilhos da casa e 6 s sem acertá-lo; voltam em 10 min; magia −15% contra chefes, Guerreiro +25%; Bruxa-Mãe cura 4% a cada 12 s com sapos vivos (`selfHealCd`) | `BOSS_HP`, `BOSS_HPX`, `mobStats`, `hitMob`, `updateMob` |
 | Força (6/12) | ATK do chefe = máx(ATK base, 1,25 × comum mais forte da região no `BOSS_LVL`); mini = 1,2 × e vida ≤ 40% do chefe; elite ×1,15 | `mobStats`, `refAtk`, `makeMob` |
 | Elementos | `ELX` (×1,5 / ×0,5; arcano ×1,25 em Sombra); tipo em `MOB_TYPE`; Encharcado = Água por 4 s | `01_data.js`, `hitMob` |
 | Ramos | 3 × 4 nós (níveis 1/4/8/15, `TREE_LV`), 1 chave; passiva de classe 1–5; redefinir 60 × nível (1ª grátis); Efeito de Mestre em `M10` | `TREES`, `learnSkill`, `resetTree` |
