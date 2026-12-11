@@ -1024,7 +1024,7 @@ function updateSplit(m, dt) {
   if (Math.ceil(S.t) < S.sec) { S.sec = Math.ceil(S.t); if (S.sec <= 5) floatText(P.x, P.y - 34, S.sec + ' s', '#ffd25a', .9); }
 }
 function flameMerge(m, ok) {
-  const S = m.split; if (!S) return; m.split = null; m.invuln = 0; m.untargetable = 0; m.state = 'chase'; m.cd = 1.5;
+  const S = m.split; if (!S) return; m.split = null; m.invuln = 0; m.untargetable = 0; m.state = 'chase'; m.cd = 1.5; m.lastHit = 0; /* os 12 s dividido e imune não contam como "sem acertá-lo" (antes, ao se recompor, reiniciava com a vida cheia se o herói estivesse fora da arena; 11/12/2026) */
   for (const f of S.frags) if (!f.dead) despawnMob(f);
   if (ok === null) return; // luta reiniciada
   fxPlay('explo', m.x, m.y - 16, { scale: 2 }); burst(m.x, m.y - 16, 0xffd25a, 20, 80, 60);

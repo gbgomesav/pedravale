@@ -1,6 +1,6 @@
 // Equilíbrio das classes de 11/12/2026 (ajustes/2026-12-11-equilibrio-classes.md): Destreza, crescimento do Mago, Vigor do Guerreiro,
-// Investida de 7 m, cura da Bruxa-Mãe, vida própria de cada chefe (mini-chefes, caçadas e masmorras sem o fator), Grito que provoca
-// e aviso único de novidade nos saves antigos.
+// Investida de 7 m, cura da Bruxa-Mãe e o fim do recuo dela, vida própria de cada chefe (mini-chefes, caçadas e masmorras sem o fator),
+// Grito que provoca, o Senhor das Chamas que não reinicia ao se recompor e aviso único de novidade nos saves antigos.
 // uso: node tests/equilibrio_2026-12-11.js   (servidor do docs/ na porta 8790 ou PV_PORT; roda com o Guerreiro)
 const { start } = require('./audit/lib.js');
 (async () => {
@@ -123,6 +123,37 @@ const { start } = require('./audit/lib.js');
     return out;
   });
   ok(R.bruxa && Object.values(R.bruxa).every(c => c.curas >= 4 && c.curas <= 6) && R.bruxa.sapoFerido.sapos <= 8, 'curas da Bruxa-Mãe em 60 s: ' + JSON.stringify(R.bruxa));
+
+  /* 8b) Bruxa-Mãe não recua quando o herói chega perto (2º passo do item 4); a bruxa comum continua recuando */
+  R.recuo = await ev(() => {
+    const m = G.boss; if (!m) return null;
+    G.paused = true; const x0 = m.x, y0 = m.y, st0 = m.state, out = {};
+    const prova = (mob) => { mob.state = 'chase'; mob.cd = 99; mob.tpT = 99; mob.sumT = 99; mob.selfHealCd = 99; mob.healCd = 99; mob.hp = mob.maxhp;
+      P.x = mob.x + 40; P.y = mob.y; const d0 = Math.hypot(P.x - mob.x, P.y - mob.y);
+      for (let i = 0; i < 30; i++) { mob.dp = Math.hypot(P.x - mob.x, P.y - mob.y); mob.ap = Math.atan2(P.y - mob.y, P.x - mob.x); AI[mob.def.ai](mob, 1 / 30); }
+      return Math.round(Math.hypot(P.x - mob.x, P.y - mob.y) - d0); };
+    out.mae = prova(m); m.x = x0; m.y = y0; m.state = st0;
+    const b = makeMob('bruxa', 18, P.x + 60, P.y, { camp: null }); out.comum = prova(b); despawnMob(b);
+    G.tele.length = 0; G.paused = false; return out;
+  });
+  ok(R.recuo && R.recuo.mae <= 2 && R.recuo.comum >= 10, 'recuo da Bruxa-Mãe / bruxa comum (px que se afastou em 1 s): ' + JSON.stringify(R.recuo));
+
+  /* 8c) Senhor das Chamas: os 12 s dividido (imune e invisível) não contam como "sem acertá-lo". Antes, ao se recompor com o herói
+        a mais de 15 ladrilhos da casa, voltava na hora com a vida cheia; agora só reinicia se o herói continuar fora 6 s depois */
+  await region('vulcao'); await gwait(.3);
+  R.divisao = await ev(() => {
+    const m = G.boss; if (!m) return null;
+    G.paused = true; m.state = 'chase'; m.hp = Math.round(m.maxhp * .3); flameSplit(m);
+    P.x = m.home.x + 250; P.y = m.home.y; m.lastHit = 13; flameMerge(m, false);
+    const out = { lastHit: m.lastHit, hp: Math.round(m.hp / m.maxhp * 100) };
+    updateMob(m, 1 / 30); out.logo = m.state;
+    let t = 0; while (m.state !== 'return' && t < 10) { P.x = m.home.x + 250; P.y = m.home.y; updateMob(m, 1 / 30); t += 1 / 30; }
+    out.reinicioS = +t.toFixed(1);
+    for (const o of G.mobs) if (!o.dead && o !== m && (o.minion || o.fragOf)) despawnMob(o);
+    m.state = 'idle'; m.hp = m.maxhp; G.tele.length = 0; G.areas && (G.areas.length = 0); G.paused = false;
+    return out;
+  });
+  ok(R.divisao && R.divisao.lastHit === 0 && R.divisao.logo !== 'return' && R.divisao.reinicioS >= 5.9 && R.divisao.reinicioS <= 6.5, 'Senhor das Chamas depois da divisão: ' + JSON.stringify(R.divisao));
 
   /* 9) aviso único: save sem balV mostra a novidade uma vez; save novo não mostra */
   R.aviso = await ev(async () => {
