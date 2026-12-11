@@ -98,7 +98,7 @@ Mais fatos medidos:
 4. **Bruxa-Mãe: defeito.** O tempo de recarga da cura dela é descontado **duas vezes** por quadro: uma em `boss_bruxa` e outra em `AI.healer`. Resultado:
    - ela recupera 4% da vida a cada ~6 s (o código pretendia 12 s) enquanto houver sapo vivo;
    - para quem bate devagar, a vida volta mais rápido do que cai.
-5. **Chefes curtos demais.** Com equipamento comum, o Arqueiro vence os 6 chefes em 17 a 36 s; o Mago vence 5 em 18 a 65 s e cai no sexto.
+5. **Chefes curtos demais.** Com equipamento comum, o Arqueiro vence os 6 chefes em 17 a 36 s; o Mago (como hoje) vence 5 em 18 a 57 s e cai no sexto.
    Tudo abaixo da meta de 1,5 a 4 min (aprovada em 10/12, item 11). A vida ×3,5 dos chefes (`BOSS_HP`) foi decidida antes das árvores de 3 ramos, da maestria e dos conjuntos.
 
 ---
@@ -260,7 +260,7 @@ Ao Arqueiro, dá também +2 de ATK. Fica em `04_systems.js:calcStats`.
 
 **Como está hoje (fato):**
 - Vida dos chefes = vida base ×3,5 (`BOSS_HP`).
-- Com equipamento comum, o Arqueiro vence em 17 a 36 s, o Mago em 18 a 65 s e o Guerreiro em 33 a 148 s (tabela da seção 2).
+- Com equipamento comum, o Arqueiro vence em 17 a 36 s, o Mago (como hoje) em 18 a 57 s, caindo no Senhor das Chamas, e o Guerreiro em 33 a 148 s, sem vencer a Bruxa-Mãe (tabela da seção 2).
 
 **O que entendi (inferência):** "chefe é luta de verdade, não morre em segundos" (perfil do dono).
 
