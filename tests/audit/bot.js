@@ -183,7 +183,9 @@ window.BOT = {
     const cls = P.cls, rng = cls === 'esp' ? o.minRange : (o.keep || 90);
     if (typeof bfs === 'function' && !los(P.x, P.y - 6, t.x, t.y - 6) && bd > 30 + t.r) { const na = this.navTo(t.x, t.y); G.joy.x = Math.cos(na); G.joy.y = Math.sin(na); G.atkHeld = false; return; } // sem linha de visão: contorna a parede pelo caminho a pé
     const a = Math.atan2(t.y - P.y, t.x - P.x);
-    if (cls === 'esp') { if (bd > rng + t.r) { G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); } else { G.joy.x = G.joy.y = 0; } }
+    if (cls === 'esp') { if (bd > rng + t.r) { G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); } else if (window.DODGE_PROJ && t.phylOf) { G.joy.x = Math.cos(a) * .3; G.joy.y = Math.sin(a) * .3; } else { G.joy.x = G.joy.y = 0; } }
+    // filactério do Lich: o Guerreiro segura o direcional na direção dele, como um jogador, para o golpe automático não ir no esqueleto do lado
+    // (o alvo automático prefere quem está na direção do movimento; parado, o golpe seguia no último esqueleto e o Lich ficou 85 s invulnerável)
     else { if (bd > rng + 25) { G.joy.x = Math.cos(a); G.joy.y = Math.sin(a); } else if (bd < rng - 35) { G.joy.x = -Math.cos(a); G.joy.y = -Math.sin(a); } else { G.joy.x = G.joy.y = 0; } }
     // lutas de chefe: Mago e Arqueiro não pisam numa poça só para acertar a distância (atacam de até 170 px); ficam onde estão
     if (window.DODGE_PROJ && cls !== 'esp' && (G.joy.x || G.joy.y)) { const nx = P.x + G.joy.x * 16, ny = P.y + G.joy.y * 16; if ((G.areas || []).some(A => A.owner === 'm' && (A.dmg || A.burn || A.poison) && Math.hypot(nx - A.x, ny - A.y) < A.r + 8)) G.joy.x = G.joy.y = 0; }
