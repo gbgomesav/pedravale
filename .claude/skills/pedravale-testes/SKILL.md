@@ -50,11 +50,13 @@ Rodar sempre de dentro de `tests/` ou passar caminho absoluto; testes longos em 
   - rola só quando andando não daria tempo de sair do aviso, e assim guarda a rolagem para os anéis;
   - Mago e Arqueiro não pisam numa poça só para acertar a distância (atacam de até 170 px).
   - anel sem rolagem disponível: corre para fora dele (o do Senhor das Chamas abre a 73 px/s e o herói anda a 72), sem passar de 220 px
-    da casa do chefe (`ringRun`); com 190 px o Arqueiro não escapava do anel do Senhor e caía, sem limite saía da arena e o Lich reiniciava;
+    da casa do chefe; se reto para fora passaria disso, vai na direção que mais afasta do centro do anel (de lado); `ringRun` no resultado
+    = segundos correndo de anel. Com limite de 190 px o Arqueiro não escapava do anel do Senhor e caía; sem limite saía da arena e o Lich reiniciava;
   - fica na arena: a mais de 160 px (10 ladrilhos) da casa do chefe não anda para fora e a mais de 200 px só anda de volta (o chefe reinicia com o herói a mais de 15 ladrilhos
     e 6 s sem acertá-lo); ajudantes só viram alvo a até 190 px da casa e a Investida não mira alvo a mais de 185 px (o Guerreiro saía
     atrás dos esqueletos e o Lich reiniciava 4 vezes); nunca desiste do chefe (a regra dos 7 s sem progresso vale só para os outros)
-    e o chefe atrás de parede continua sendo o alvo; com filactérios vivos, eles são o alvo (o Guerreiro ficava 40 s preso no Lich);
+    e o chefe atrás de parede continua sendo o alvo; com filactérios vivos, só eles são alvo e o Guerreiro segura o direcional na direção
+    deles (o golpe automático prefere quem está na direção do movimento; antes o Guerreiro ficava até 85 s nos esqueletos com o Lich invulnerável);
   - usa a Nevasca no alcance real (150 px × alcance); na caça continua só a até 50 px, como no estudo de 11/12;
   - usa primeiro a magia do elemento que o chefe sente mais (`ELX`): no Senhor das Chamas, Nevasca e Raio antes de Meteoro e Inferno (na caça, a ordem da lista);
   - foge do pouso de salto só de chefe e mini-chefe (fugindo de cada gosma comum, o robô saía da arena).
