@@ -41,7 +41,21 @@ window.BOT = {
     for (const A of G.areas || []) { if (A.owner !== 'm' || !(A.dmg || A.burn || A.poison)) continue; if (tk >= 2 && P.hp > P.st.hp * .5) continue; const dx = P.x - A.x, dy = P.y - A.y; if (Math.hypot(dx, dy) < A.r + 8) return Math.atan2(dy, dx); }
     return null;
   },
-  tick() { this.tick0(); this.ring(); this.gap(); },
+  tick() { this.tick0(); this.proj(); this.ring(); this.gap(); },
+  // Projéteis de monstro (só com window.DODGE_PROJ, ligado nas lutas de chefe): dá um passo para o lado quando um projétil vai
+  // acertar em menos de 0,45 s, como um jogador atento. Não faz isso se já está fugindo de um aviso no chão.
+  proj() {
+    if (!window.DODGE_PROJ || !this.on || !this.opts.dodge || G.mode !== 'play' || G.paused || G.changing || !P || P.dead || P.dash || this.esc != null) return;
+    let best = null, bt = 1e9;
+    for (const pr of G.projs) {
+      if (pr.owner !== 'm' || !(pr.vx || pr.vy)) continue;
+      const rx = P.x - pr.x, ry = P.y - 6 - pr.y, along = rx * pr.vx + ry * pr.vy, perp = pr.vx * ry - pr.vy * rx;
+      if (along <= 0 || along > pr.speed * .45 || along > pr.range - pr.dist + 10 || Math.abs(perp) > (pr.r || 4) + 12) continue;
+      if (along / pr.speed < bt) { bt = along / pr.speed; best = { pr, s: perp >= 0 ? 1 : -1 }; }
+    }
+    if (!best) return;
+    G.joy.x = -best.pr.vy * best.s; G.joy.y = best.pr.vx * best.s; G.atkHeld = false; this.stats.projDodge = (this.stats.projDodge || 0) + 1;
+  },
   // Anéis que se abrem do chefe (Golem, Lich, Ciclope, Senhor das Chamas): rola através do anel quando ele está a ~25 px,
   // como um jogador faria (a rolagem dá 0,3 s de invulnerabilidade). Antes o robô não olhava anéis e levava todos.
   // window.NO_RING = 1 desliga (para comparar com o robô antigo).
@@ -78,7 +92,7 @@ window.BOT = {
     if (t && t === this.target) { if (t.hp < this.tHp - .5) { this.tHp = t.hp; this.tT = G.time; } else if (G.time - this.tT > 7) { this.ign.set(t, G.time + 25); this.target = null; return; } }
     else if (t) { this.tHp = t.hp; this.tT = G.time; }
     this.target = t;
-    const esc = o.avoid ? this.inTele() : null;
+    const esc = o.avoid ? this.inTele() : null; this.esc = esc;
     if (esc !== null) {
       if (o.dodge && P.dodgeCd <= 0 && Math.random() < .5) { G.joy.x = Math.cos(esc); G.joy.y = Math.sin(esc); dodge(); S.dodges++; }
       G.joy.x = Math.cos(esc); G.joy.y = Math.sin(esc); G.atkHeld = false; return;

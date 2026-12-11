@@ -1,7 +1,7 @@
 // luta contra o chefe da região (ou o mini-chefe) com o robô: todos os pontos gastos e equipamento comum (+0) do nível
 // uso: node bossfight.js cls diff região nível boss|mini [poções=5] [equipar=1]
 // env: PV_TANK=0|1|2 (Guerreiro; padrão 1), PV_ATTRS=INT,INT,VIT, PV_CAP=segundos de jogo (padrão 480), PV_SHOTS=1 (2 capturas),
-//      PV_RING=0 (robô não rola pelos anéis do chefe, como antes de 11/12)
+//      PV_RING=0 (robô não rola pelos anéis do chefe, como antes de 11/12), PV_PROJ=0 (não desvia de projéteis)
 //      PV_PATCH=arquivo.js (experimento: código carregado na página antes da medição, sem mexer no jogo)
 // O robô ataca também os filactérios do Lich e os ajudantes perto do chefe (sapos, fragmentos), como um jogador.
 const { start } = require('./lib');
@@ -15,6 +15,7 @@ const TANK = process.env.PV_TANK !== undefined ? +process.env.PV_TANK : (cls ===
   await g.page.addScriptTag({ content: BOT });
   if (process.env.PV_PATCH) await g.page.addScriptTag({ content: fs.readFileSync(process.env.PV_PATCH, 'utf8') });
   if (process.env.PV_RING === '0') await g.ev(() => { window.NO_RING = 1; });
+  if (process.env.PV_PROJ !== '0') await g.ev(() => { window.DODGE_PROJ = 1; }); // desvia de projéteis (PV_PROJ=0 desliga)
   await g.ev(([L, pots, gear]) => { for (let l = 1; l < L; l++) { P.lvl++; P.points++; P.free += 3; } AUTO.spend(); if (gear) AUTO.gearUp(); P.bag.pocao_vida = pots; P.hp = P.st.hp; P.mp = P.st.mp; }, [+L, +pots, gear !== '0']);
   await g.region(reg, 'way');
   const info = await g.ev(([what]) => {
@@ -44,7 +45,7 @@ const TANK = process.env.PV_TANK !== undefined ? +process.env.PV_TANK : (cls ===
     if (s.dead || s.deaths > 0 || s.map !== reg || s.t > CAP) { res = s; break; }
     if (Date.now() - rt0 > 1000 * 60 * 20) { console.log('real-time cap'); res = s; break; }
   }
-  const st = await g.ev(() => { const s = BOT.stop(); return { dur: +(G.time - s.t0).toFixed(1), dmgTaken: Math.round(s.dmgTaken), hpMinPct: Math.round(100 * s.hpMin / P.st.hp), pots: s.pots, deaths: s.deaths, casts: s.casts, rings: s.rings || 0, dodges: s.dodges, dpsBoss: Math.round(DM.out / Math.max(1, G.time - s.t0)), stunPct: Math.round(100 * DM.stunS / Math.max(1, DM.n)), brkPct: Math.round(100 * DM.brkS / Math.max(1, DM.n)), dmgSrc: Object.fromEntries(Object.entries(DM.src).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([k, v]) => [k, Math.round(v)])), death: DM.death || null, bySk: Object.fromEntries(Object.entries(DM.by).map(([k, v]) => [k, Math.round(100 * v / (DM.out || 1))])), st: { hp: P.st.hp, def: Math.round(P.st.def), res: Math.round(P.st.res), atk: Math.round(P.st.atk), atkm: Math.round(P.st.atkm), crit: +P.st.crit.toFixed(2) }, gear: P.gear.slice(FR.g0).map(x => GEAR[x.key].name), frag: (P.bag.fragmento_reliquia || 0) - FR.frag0, err: s.err, errs: G.errReport().map(e => e.m) }; });
+  const st = await g.ev(() => { const s = BOT.stop(); return { dur: +(G.time - s.t0).toFixed(1), dmgTaken: Math.round(s.dmgTaken), hpMinPct: Math.round(100 * s.hpMin / P.st.hp), pots: s.pots, deaths: s.deaths, casts: s.casts, rings: s.rings || 0, dodges: s.dodges, projDodge: Math.round((s.projDodge || 0) * .033 * 10) / 10, dpsBoss: Math.round(DM.out / Math.max(1, G.time - s.t0)), stunPct: Math.round(100 * DM.stunS / Math.max(1, DM.n)), brkPct: Math.round(100 * DM.brkS / Math.max(1, DM.n)), dmgSrc: Object.fromEntries(Object.entries(DM.src).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([k, v]) => [k, Math.round(v)])), death: DM.death || null, bySk: Object.fromEntries(Object.entries(DM.by).map(([k, v]) => [k, Math.round(100 * v / (DM.out || 1))])), st: { hp: P.st.hp, def: Math.round(P.st.def), res: Math.round(P.st.res), atk: Math.round(P.st.atk), atkm: Math.round(P.st.atkm), crit: +P.st.crit.toFixed(2) }, gear: P.gear.slice(FR.g0).map(x => GEAR[x.key].name), frag: (P.bag.fragmento_reliquia || 0) - FR.frag0, err: s.err, errs: G.errReport().map(e => e.m) }; });
   console.log('RESULT', cls, diff, reg, what, 'L' + L, gear !== '0' ? 'gear' : '', JSON.stringify(res), JSON.stringify(st));
   await g.close();
 })().catch(e => { console.error('FAIL', e); process.exit(1); });
